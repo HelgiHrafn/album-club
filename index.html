@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Album Club</title>
+<meta name="theme-color" content="#121014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121014;--card:#1c1920;--line:#322d38;--ink:#f3eee8;--dim:#a59dac;--hot:#ff7a45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.15}
+h1{font-size:32px;font-weight:900}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+button,input,select,textarea{font:inherit;color:inherit;background:#26222b;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--hot);border-color:var(--hot);color:#1b0d06}
+input,select,textarea{width:100%;font-size:16px}
+label{display:block;color:var(--dim);font-size:13px;margin-top:12px}
+.hero{position:relative;overflow:hidden;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.blur{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.45)}
+.in{position:relative;display:flex;gap:22px;padding:22px;flex-wrap:wrap}
+.cover{width:220px;aspect-ratio:1;border-radius:12px;object-fit:cover;background:#2a262f;box-shadow:0 12px 30px #0008}
+.info{flex:1;min-width:220px}
+.info h2{font-size:30px}
+.dim{color:var(--dim)}
+.score{display:inline-block;font:900 40px Fraunces,serif;color:var(--hot)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;font-weight:400;min-width:0}
+.tile img,.ph{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;display:block}
+.ph{display:grid;place-items:center;border:1px dashed var(--line);color:var(--dim);font:900 26px Fraunces,serif}
+.tile div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.now{border-color:var(--hot)}
+dialog{width:min(560px,94vw);max-height:90vh;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px}
+dialog::backdrop{background:#000a}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+ol{padding-left:22px;columns:2 200px}
+a{color:var(--hot)}
+.msg{color:var(--hot);min-height:1.5em;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Album Club</h1><div id="bar"></div></header>
+<div id="note" class="msg"></div>
+<div id="hero"></div>
+<h3 style="margin-top:30px">The year</h3>
+<div id="grid" class="grid"></div>
+</main>
+<dialog id="dlg"></dialog>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const C=window.CONFIG, LIVE=!!(C.SUPABASE_URL&&C.SUPABASE_KEY);
+const sb=LIVE?supabase.createClient(C.SUPABASE_URL,C.SUPABASE_KEY):null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const THEMES=["Debut albums","The 1970s","Icelandic albums","A genre you avoid","A friend's pick","Live albums","Another continent","The 1990s","Unheard classics","Soundtracks and scores","New in 2027","Ones you missed"];
+const iso=d=>d.toISOString().slice(0,10);
+const WEEKS=Array.from({length:56},(_,i)=>{const d=new Date(Date.UTC(2026,11,7+7*i));
+  return{date:iso(d),n:i+1,theme:d.getUTCFullYear()==2026?"Free choice":THEMES[d.getUTCMonth()]}});
+const nice=s=>new Date(s+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+function thisWeek(){const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());
+  const i=Math.floor((t-Date.UTC(2026,11,7))/6048e5);return WEEKS[Math.max(0,Math.min(55,i))]}
+let reviews=[],members=[],me=null,viewing=null,demo={};
+const isMember=()=>!LIVE||!!(me&&members.some(m=>m.user_id===me.id));
+const mine=()=>!LIVE||(isMember()&&viewing===me.id);
+const get=w=>reviews.find(r=>r.week===w&&(!LIVE||r.user_id===viewing));
+
+async function load(){
+  if(LIVE){
+    me=(await sb.auth.getSession()).data.session?.user??null;
+    const [m,r]=await Promise.all([sb.from("members").select(),sb.from("reviews").select()]);
+    if(m.error||r.error){$("#note").textContent="Couldn't load reviews: "+(m.error||r.error).message;return}
+    members=m.data;reviews=r.data;
+    if(!members.some(x=>x.user_id===viewing)) viewing=isMember()?me.id:members[0]?.user_id;
+  }else{
+    try{demo=JSON.parse(localStorage.getItem("demo")||"{}")}catch{}
+    reviews=Object.values(demo);
+    $("#note").textContent="Test mode: not set up yet, so anything you save stays in this browser.";
+  }
+  render();
+}
+
+function render(){
+  const bar=$("#bar");bar.innerHTML="";
+  if(LIVE){
+    if(members.length>1){const s=document.createElement("select");s.style.width="auto";
+      s.innerHTML=members.map(m=>`<option value="${esc(m.user_id)}" ${m.user_id===viewing?"selected":""}>${esc(m.name)}</option>`).join("");
+      s.onchange=()=>{viewing=s.value;render()};bar.append(s," ")}
+    const b=document.createElement("button");b.textContent=me?"Sign out":"Sign in";
+    b.onclick=me?async()=>{await sb.auth.signOut();load()}:signIn;bar.append(b);
+  }
+  const w=thisWeek(),r=get(w.date),a=r?.album;
+  $("#hero").innerHTML=`<div class="hero">${a?.cover?`<div class="blur" style="background-image:url('${esc(a.cover)}')"></div>`:""}
+  <div class="in">${a?`<img class="cover" src="${esc(a.cover)}" alt="">`:`<div class="ph cover">?</div>`}
+  <div class="info"><div class="dim">This week · ${nice(w.date)} · ${esc(w.theme)}</div>
+  <h2>${esc(a?.name||"Nothing picked yet")}</h2><div>${esc(a?.artist||"")} ${a?.year?"· "+esc(a.year):""}</div>
+  ${r?.score?`<div class="score">${r.score}<small class="dim">/10</small></div>`:""}
+  <p>${esc(r?.verdict||r?.first_impression||"")}</p>
+  <button class="primary" id="open">${mine()?(a?"Edit review":"Add album"):"View details"}</button></div></div></div>`;
+  $("#open").hidden=!a&&!mine();$("#open").onclick=()=>openWeek(w);
+  $("#grid").innerHTML=WEEKS.map(k=>{const x=get(k.date);return`<button class="tile ${k.date===w.date?"now":""}" data-w="${k.date}">
+   ${x?`<img loading="lazy" src="${esc(x.album.cover)}" alt="">`:`<span class="ph">${k.n}</span>`}
+   <div><b>${esc(x?.album.name||k.theme)}</b></div><div class="dim">${nice(k.date)}${x?.score?` · ${x.score}/10`:""}</div></button>`}).join("");
+  document.querySelectorAll("[data-w]").forEach(t=>t.onclick=()=>openWeek(WEEKS.find(k=>k.date===t.dataset.w)));
+}
+
+function signIn(){
+  const d=$("#dlg");d.innerHTML=`<form><h2>Sign in</h2><label>Email<input name="email" type="email" required autocomplete="username"></label>
+  <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+  <div class="msg"></div><div class="row"><button type="button" class="x">Cancel</button><button class="primary">Sign in</button></div></form>`;
+  d.querySelector(".x").onclick=()=>d.close();
+  d.querySelector("form").onsubmit=async e=>{e.preventDefault();
+    const {error}=await sb.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
+    if(error){d.querySelector(".msg").textContent=error.message;return}
+    d.close();viewing=null;load()};
+  d.showModal();
+}
+
+/* Spotify: authorization code with PKCE, no secret */
+const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,"");
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function spotifyLogin(pending){
+  const v=b64(crypto.getRandomValues(new Uint8Array(64))),state=b64(crypto.getRandomValues(new Uint8Array(16)));
+  const ch=b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+  localStorage.setItem("sp_pkce",JSON.stringify({v,state,pending}));
+  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,response_type:"code",
+    redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:ch,state});
+}
+async function token(params){
+  const res=await fetch("https://accounts.spotify.com/api/token",{method:"POST",body:new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,...params})});
+  if(!res.ok) return null;
+  const j=await res.json(),old=JSON.parse(localStorage.getItem("sp_tok")||"{}");
+  const t={access:j.access_token,refresh:j.refresh_token||old.refresh,exp:Date.now()+(j.expires_in-60)*1000};
+  localStorage.setItem("sp_tok",JSON.stringify(t));return t;
+}
+async function getAlbum(id,pending){
+  let t=JSON.parse(localStorage.getItem("sp_tok")||"null");
+  if(t&&Date.now()>t.exp) t=await token({grant_type:"refresh_token",refresh_token:t.refresh});
+  if(!t){await spotifyLogin(pending);return null}
+  const res=await fetch("https://api.spotify.com/v1/albums/"+id,{headers:{Authorization:"Bearer "+t.access}});
+  if(res.status===401){localStorage.removeItem("sp_tok");await spotifyLogin(pending);return null}
+  if(!res.ok) throw new Error("Spotify said "+res.status+(res.status===403?" - check the app's user list and Premium":""));
+  const j=await res.json();
+  return{id:j.id,name:j.name,artist:j.artists.map(a=>a.name).join(", "),year:(j.release_date||"").slice(0,4),
+    cover:j.images[0]?.url||"",url:j.external_urls.spotify,tracks:j.tracks.items.map(x=>x.name)};
+}
+const albumId=s=>s.match(/(?:open\.spotify\.com\/(?:intl-[\w-]+\/)?album\/|spotify:album:)([A-Za-z0-9]{22})/)?.[1];
+
+function openWeek(w,prefill){
+  const d=$("#dlg"),r=get(w.date)||{},can=mine();let album=r.album;
+  if(!album&&!can) return;
+  const field=(k,l,long)=>`<label>${l}${long?`<textarea name="${k}" rows="${long}">${esc(r[k])}</textarea>`:`<input name="${k}" value="${esc(r[k])}">`}</label>`;
+  d.innerHTML=`<form><div class="dim">Week ${w.n} · ${nice(w.date)} · ${esc(w.theme)}</div>
+  ${can?`<label>Spotify album link<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…"><button type="button" id="fetch" style="flex:0">Load</button></div></label>`:""}
+  <div id="card"></div>
+  ${can?`<div class="row"><label>Score<select name="score"><option value="">–</option>${[...Array(10)].map((_,i)=>`<option ${r.score===i+1?"selected":""}>${i+1}</option>`).join("")}</select></label>
+  <label>Replay?<select name="replay"><option value="">–</option>${["Yes","Maybe","No"].map(o=>`<option ${r.replay===o?"selected":""}>${o}</option>`).join("")}</select></label></div>
+  <div class="dim" style="font-size:12px">1–3 never again · 4–5 mostly not for me · 6–7 good · 8–9 great · 10 all-time</div>
+  ${field("first_impression","First impression",2)}<div class="row">${field("best_track","Best track")}${field("skip_track","Skip track")}</div>
+  <datalist id="tracks"></datalist>${field("picked_by","Picked by")}${field("verdict","Verdict",4)}`
+  :`<p>${r.score?`<span class="score">${r.score}/10</span> `:""}${r.replay?"Replay: "+esc(r.replay):""}</p>
+  ${[["First impression","first_impression"],["Best track","best_track"],["Skip track","skip_track"],["Picked by","picked_by"],["Verdict","verdict"]].filter(([,k])=>r[k]).map(([l,k])=>`<label>${l}</label><div>${esc(r[k])}</div>`).join("")}`}
+  <div class="msg"></div><div class="row"><button type="button" class="x">Close</button>
+  ${can&&r.album?`<button type="button" id="del">Delete</button>`:""}${can?`<button class="primary">Save</button>`:""}</div></form>`;
+  const q=s=>d.querySelector(s),msg=t=>q(".msg").textContent=t;
+  function card(){
+    q("#card").innerHTML=album?`<div class="row" style="margin-top:14px;align-items:center"><img src="${esc(album.cover)}" alt="" style="flex:0 0 96px;width:96px;border-radius:8px">
+    <div><h3>${esc(album.name)}</h3>${esc(album.artist)} · ${esc(album.year)}<br>${album.url?`<a href="${esc(album.url)}" target="_blank" rel="noopener">Open in Spotify</a>`:""}</div></div>
+    <ol class="dim">${album.tracks.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:"";
+    const list=q("#tracks");if(list&&album){list.innerHTML=album.tracks.map(t=>`<option value="${esc(t)}">`).join("");
+      ["best_track","skip_track"].forEach(n=>q(`[name=${n}]`).setAttribute("list","tracks"))}
+  }
+  async function fetchIt(){
+    const link=q("#link").value.trim(),id=albumId(link);
+    if(!id) return msg("Paste a full album link (open.spotify.com/album/…). Short spotify.link URLs don't work.");
+    if(!C.SPOTIFY_CLIENT_ID) return msg("Add your Spotify client ID in config.js first.");
+    msg("Loading…");
+    try{const a=await getAlbum(id,{week:w.date,link});if(a){album=a;card();msg("")}}catch(e){msg(e.message)}
+  }
+  q(".x").onclick=()=>d.close();
+  if(can){
+    q("#fetch").onclick=fetchIt;
+    q("#link").onpaste=()=>setTimeout(fetchIt);
+    q("#link").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fetchIt()}};
+    if(q("#del")) q("#del").onclick=async()=>{
+      if(!confirm("Delete this week's album and review?")) return;
+      if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
+      else{delete demo[w.date];localStorage.setItem("demo",JSON.stringify(demo))}
+      d.close();load()};
+    q("form").onsubmit=async e=>{e.preventDefault();
+      if(!album) return msg("Load an album first.");
+      const f=Object.fromEntries(new FormData(e.target));
+      const row={...f,score:f.score?+f.score:null,replay:f.replay||null,week:w.date,album,updated_at:new Date().toISOString()};
+      if(LIVE){const {error}=await sb.from("reviews").upsert({...row,user_id:me.id},{onConflict:"user_id,week"});if(error) return msg(error.message)}
+      else{demo[w.date]=row;localStorage.setItem("demo",JSON.stringify(demo))}
+      d.close();load()};
+  }
+  card();d.showModal();
+  if(prefill){q("#link").value=prefill;fetchIt()}
+}
+
+(async()=>{
+  const p=new URLSearchParams(location.search),saved=JSON.parse(localStorage.getItem("sp_pkce")||"null");
+  let resume=null;
+  if(saved&&p.get("state")===saved.state){
+    if(p.get("code")&&await token({grant_type:"authorization_code",code:p.get("code"),redirect_uri:REDIRECT,code_verifier:saved.v})) resume=saved.pending;
+    localStorage.removeItem("sp_pkce");history.replaceState(null,"",REDIRECT);
+  }
+  await load();
+  if(resume&&mine()) openWeek(WEEKS.find(k=>k.date===resume.week),resume.link);
+})();
+</script>
+</body>
+</html>
