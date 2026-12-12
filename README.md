@@ -10,7 +10,8 @@ Note the address, e.g. `https://you.github.io/album-club/` (keep the trailing sl
 
 ### 2. Supabase (stores reviews)
 1. Create a project at supabase.com.
-2. SQL Editor: run `schema.sql`.
+2. SQL Editor: run `schema.sql`. (A project set up before the v2 page instead runs
+   `migrations/002-stars-tracks-themes.sql` once.)
 3. Authentication > Sign In / Providers: turn OFF "Allow new users to sign up".
 4. Authentication > Users > Add user: your email and a password (auto-confirm).
 5. Run the `insert into public.members` line at the bottom of `schema.sql` with your email.
@@ -30,7 +31,15 @@ Add a user in Supabase, then:
 If they should load albums themselves, also add them under your Spotify app's User Management.
 Viewing needs no account at all.
 
+## Using it
+- Click a week to add an album. Paste a Spotify link, rate with stars (click the left half of a star for ½),
+  mark up to 3 favourite (♥) and 3 least favourite (👎) tracks.
+- "Add another album" adds more than one album to a week.
+- The pencil next to a week's theme edits it. Clear the text to go back to the default theme.
+- EN / IS in the top corner switches language.
+
 ## Notes
 - Without config the page runs in test mode and saves to this browser only.
+- Smoke test: `python tests/smoke.py` (needs `pip install playwright` and `playwright install chromium`).
 - Local testing with Spotify: serve on `http://127.0.0.1:8000/` (not `localhost`) and add it as a redirect URI.
 - Supabase free projects pause after a period of inactivity; restore from the dashboard if so.

@@ -1,4 +1,4 @@
-# Handover (12 Dec 2026)
+# Handover (12 Dec 2026, evening)
 
 ## Goal
 Helgi listens to about one album a week and logs a rating and review. Paste a Spotify album
@@ -6,19 +6,26 @@ link, the app loads the details. Used on PC and phone. Only Helgi edits for now;
 the link can read. A friend or two may get their own logins later.
 
 ## State
-- App written and committed. Not yet hosted or configured.
-- Smoke test covers PC (1100px) and phone (390px) layouts and editing in test mode.
-- **Never run against real Supabase or Spotify.** `schema.sql` has not been executed.
-- Test mode (empty `config.js`) saves to localStorage. Loading a new album needs a Spotify client ID.
+- Live at https://helgihrafn.github.io/album-club/ (repo HelgiHrafn/album-club, public, Pages from `main`).
+- Supabase project `oyzlasnckjcvzarqadtj` and Spotify app are set up; `config.js` is filled in.
+- Checked as a signed-out visitor: reads work; inserts, updates, deletes and sign-ups are refused.
+- Helgi signed in and saved a first album with the v1 page.
+- **v2 (stars, favourite tracks, several albums a week, editable themes, chrome look, Icelandic)**
+  needs `migrations/002-stars-tracks-themes.sql` run in Supabase before it is pushed. The page and
+  the database must change together.
+- Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
+- `.mcp.json` (git-ignored) points at Supabase's MCP server for this project. It loads in a new
+  session in this folder after approving and authenticating it.
 
 ## Files
 | File | Purpose |
 | --- | --- |
-| `index.html` | Whole app: UI, Supabase calls, Spotify PKCE login |
-| `config.js` | Supabase URL, publishable key, Spotify client ID (all empty) |
-| `schema.sql` | Tables, grants and row-level security |
+| `index.html` | Whole app: UI, Supabase calls, Spotify PKCE login, EN/IS text |
+| `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
+| `schema.sql` | Full schema for a new project |
+| `migrations/002-…sql` | Upgrade from the first schema |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
-| `tests/smoke.py` | Playwright smoke test |
+| `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify |
 | `README.md` | Setup steps |
 
 ## Decisions
@@ -26,22 +33,26 @@ the link can read. A friend or two may get their own logins later.
 - Spotify authorization code with PKCE, so there is no secret or server.
 - Album details are saved with each review, so visitors need no Spotify login.
 - Supabase email and password, with public sign-ups off.
-- Weeks and themes are generated in code: 56 weeks from Mon 7 Dec 2026, theme by month.
-- The earlier claude.ai sheet was empty, so nothing was migrated. The app is now the only log.
+- 56 weeks from Mon 7 Dec 2026. Default theme by month (in code, both languages); a row in
+  `themes` overrides one week, shared by the club, editable by any member. Empty input = default.
+- Score stays an integer 1–10, shown as half-stars (7 = 3½). Click the current value to clear.
+- One `thoughts` box replaces first impression and verdict (migration joins them).
+- Up to 3 favourite and 3 least favourite tracks, stored as track names (text arrays).
+- Several albums per person per week: no unique (user_id, week); rows ordered by id.
+- Dates are formatted in code, not with Intl: Chrome has no Icelandic date data.
+- Language: EN/IS toggle in the header, remembered per browser; default from the browser language.
 
 ## Spotify limits (checked 12 Dec 2026)
-- Development mode requires the app owner to have Premium (Helgi does) and allows five users.
+- "Development Mode" is now the Personal tier: owner needs Premium, up to 5 other users, one client ID per developer.
+- Refresh tokens expire 6 months after authorization; the app then sends you through Spotify login again.
 - https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
 
 ## Next steps
-1. Create the GitHub repo and push. On a free plan, GitHub Pages needs the repo to be public.
-2. Follow README.md: Pages, Supabase, Spotify app, then fill in `config.js`.
-3. Test: sign in, Spotify redirect and return, load, save, edit, delete.
-4. Test signed out: reviews visible, no edit controls, and writes rejected by RLS.
-5. Install on the phone and repeat the sign-in (home screen apps keep separate storage).
+1. Run migration 002, push v2, then test live: sign in, load, rate, favourites, second album, theme edit, delete.
+2. Install on the phone and sign in there (home screen apps keep separate storage).
 
 ## Known limits
 - Short `spotify.link` URLs are not supported.
 - Only the first page of an album's tracks is loaded (up to 50).
-- A Spotify login redirect discards unsaved form fields.
+- Duplicate track names on one album count as one for favourites.
 - No blind rating: members see each other's scores as soon as they are saved.
