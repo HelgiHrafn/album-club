@@ -62,7 +62,7 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
     box = await pg.locator("#rater .stars").bounding_box()
     await pg.mouse.click(box["x"] + box["width"] * 0.65, box["y"] + box["height"] / 2)  # 3.5 stars
-    await expect(pg.locator("#rater .val")).to_have_text("3½")
+    await expect(pg.locator("#rater .stars")).to_have_attribute("aria-valuetext", "3½")
     await pg.click(".tg.fav[data-i='1']"); await pg.click(".tg.least[data-i='2']"); await pg.click("#replay [data-v=Yes]")
     await pg.screenshot(path=f"{OUT}/{name}-2-editor.png")
     await pg.click("#save"); await pg.wait_for_timeout(300)
@@ -72,6 +72,9 @@ async def test_mode(b, name, width):
     await pg.click("#open"); await pg.click("#another")
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
+    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")  # new albums start planned
+    await expect(pg.locator("#lsec")).to_be_hidden()
+    await pg.click("#status [data-s=listened]")
     for i in ("0", "3", "5"): await pg.click(f".tg.fav[data-i='{i}']")
     await pg.click(".tg.fav[data-i='6']")
     await expect(pg.locator("#dlg .msg")).to_have_text("You can pick up to 3.")
@@ -83,10 +86,18 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#hero .alb.planned .pill")).to_have_text("Planned")
     await pg.screenshot(path=f"{OUT}/{name}-3-two.png")
 
-    # A future week defaults to planned
+    # Dialogs close with the corner X and by clicking outside
     await pg.click("[data-w='2027-03-15']")
-    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")
-    await pg.click("#dlg .x")
+    await expect(pg.locator("dialog[open]")).to_have_count(1)
+    await pg.click("#dlg .xclose")
+    await expect(pg.locator("dialog[open]")).to_have_count(0)
+    await pg.click("[data-w='2027-03-15']")
+    await pg.mouse.click(4, 400)
+    await expect(pg.locator("dialog[open]")).to_have_count(0)
+    await pg.click("[data-w='2027-03-15']")
+    await pg.click("#dlg [name=picked_by]")   # a click inside must not close it
+    await expect(pg.locator("dialog[open]")).to_have_count(1)
+    await pg.click("#dlg .xclose")
 
     # Week view, theme edit from the dialog header
     await pg.click("[data-w='2026-12-07']")
@@ -102,6 +113,7 @@ async def test_mode(b, name, width):
         await pg.screenshot(path=f"{OUT}/{name}-look-{k}.png")
     await pg.click(".looks [data-look=A]")
     await pg.click(".lang [data-l=is]")
+    await expect(pg.locator("header h1")).to_have_text("Plötuklúbburinn")
     kick = await pg.inner_text("#hero .kick"); tile = await pg.inner_text("[data-w='2027-03-15'] .td")
     assert "VIKA" in kick.upper() and tile == "15.–21. mar.", (kick, tile)
     await pg.screenshot(path=f"{OUT}/{name}-4-is.png")
