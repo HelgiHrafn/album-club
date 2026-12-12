@@ -40,8 +40,8 @@ the link can read. A friend or two may get their own logins later.
 - Spotify authorization code with PKCE, so there is no secret or server.
 - Album details are saved with each review, so visitors need no Spotify login.
 - Supabase email and password, with public sign-ups off.
-- 56 weeks from Mon 7 Dec 2026. Default theme by month (in code, both languages); a row in
-  `themes` overrides one week, shared by the club, editable by any member. Empty input = default.
+- 56 weeks from Mon 7 Dec 2026. No built-in themes: a week has a theme only when a row in `themes`
+  gives it one (shared by the club, editable by any member). Empty input removes it.
 - Score stays an integer 1–10, shown as half-stars (7 = 3½). Click the current value to clear.
 - One `thoughts` box replaces first impression and verdict (migration joins them).
 - Any number of favourite and least favourite tracks (limit dropped in migration 004), stored as track names.

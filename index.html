@@ -322,8 +322,7 @@ en:{club:"Album Club",thisWeek:"This week",nothing:"Nothing picked yet",addAlbum
   noClient:"Add your Spotify client ID in config.js first.",more:"Show more",less:"Show less",confirmDel:"Delete this album and its review?",
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
   spotifyErr:s=>"Spotify said "+s+(s===403?" – check the app's user list and Premium":""),rateLabel:"Rating out of 5 stars",
-  look:"Look",lang:"Language",
-  free:"Free choice",themes:["Debut albums","The 1970s","Icelandic albums","A genre you avoid","A friend's pick","Live albums","Another continent","The 1990s","Unheard classics","Soundtracks and scores","New in 2027","Ones you missed"]},
+  look:"Look",lang:"Language"},
 is:{club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
@@ -335,8 +334,7 @@ is:{club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",
   noClient:"Settu Spotify client ID í config.js fyrst.",more:"Sýna meira",less:"Sýna minna",confirmDel:"Eyða þessari plötu og umsögninni?",
   loadErr:"Gat ekki sótt umsagnir: ",testMode:"Prufuhamur: ekki búið að setja upp, svo það sem þú vistar geymist aðeins í þessum vafra.",
   spotifyErr:s=>"Spotify svaraði "+s+(s===403?" – athugaðu notendalista appsins og Premium":""),rateLabel:"Einkunn af 5 stjörnum",
-  look:"Útlit",lang:"Tungumál",
-  free:"Frjálst val",themes:["Fyrstu plötur","Áttundi áratugurinn","Íslenskar plötur","Stefna sem þú forðast","Val vinar","Tónleikaplötur","Önnur heimsálfa","Tíundi áratugurinn","Klassík sem þú hefur ekki heyrt","Kvikmyndatónlist","Nýtt árið 2027","Það sem fór fram hjá þér"]}};
+  look:"Útlit",lang:"Tungumál"}};
 let lang=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("is")?"is":"en");
 const t=(k,...a)=>{const v=T[lang][k]??T.en[k]??k;return typeof v==="function"?v(...a):v};
 
@@ -385,8 +383,7 @@ function range(w,year=true){
   if(a.getUTCFullYear()!==b.getUTCFullYear()) return `${d(a)} ${m(a)}${y(a)} – ${d(b)} ${m(b)}${y(b)}`;
   if(a.getUTCMonth()!==b.getUTCMonth()) return `${d(a)} ${m(a)} – ${d(b)} ${m(b)}${y(b)}`;
   return `${d(a)}–${d(b)} ${m(a)}${y(a)}`}
-const defTheme=w=>w.y===2026?t("free"):t("themes")[w.m];
-const theme=w=>themes[w.date]||defTheme(w);
+const theme=w=>themes[w.date]||""; // no built-in themes: a week has one only once someone writes it
 
 /* ---------- icons ---------- */
 const ico=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -474,7 +471,7 @@ function arm(root){root.querySelectorAll(".fold").forEach(f=>{const x=f.firstEle
 function themeLine(el,w){
   const show=()=>{el.innerHTML=`<span class="tt c">${esc(theme(w))}</span>${(!LIVE||isMember())?`<button type="button" class="pen" title="${t("editTheme")}" aria-label="${t("editTheme")}">${PEN}</button>`:""}`;
     el.querySelector(".pen")?.addEventListener("click",edit)};
-  const edit=()=>{el.innerHTML=`<input maxlength="60" value="${esc(theme(w))}" aria-label="${t("theme")}" placeholder="${esc(defTheme(w))}"><button type="button" class="pen" title="${t("save")}" aria-label="${t("save")}">${CHECK}</button>`;
+  const edit=()=>{el.innerHTML=`<input maxlength="60" value="${esc(theme(w))}" aria-label="${t("theme")}" placeholder="${t("theme")}"><button type="button" class="pen" title="${t("save")}" aria-label="${t("save")}">${CHECK}</button>`;
     const i=el.querySelector("input"),ok=el.querySelector(".pen");let done=false;i.focus();i.select();
     const commit=async save=>{if(done)return;done=true;if(save) await saveTheme(w,i.value.trim());show()};
     i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();commit(true)}else if(e.key==="Escape"){e.preventDefault();commit(false)}};
@@ -482,7 +479,7 @@ function themeLine(el,w){
   show();
 }
 async function saveTheme(w,v){
-  const custom=v&&v!==defTheme(w)?v:null;
+  const custom=v||null;
   if(custom===(themes[w.date]||null)) return;
   if(LIVE){const {error}=custom?await sb.from("themes").upsert({week:w.date,theme:custom}):await sb.from("themes").delete().eq("week",w.date);
     if(error){alert(error.message);return}}
