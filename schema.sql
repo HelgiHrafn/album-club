@@ -1,5 +1,5 @@
 -- Run once in the Supabase SQL editor for a NEW project.
--- (A project set up before Dec 2026 instead runs migrations/002-stars-tracks-themes.sql.)
+-- (A project set up with an older schema instead runs the files in migrations/ it hasn't run yet.)
 create table public.members (
   user_id uuid primary key references auth.users(id) on delete cascade,
   name text not null
@@ -15,6 +15,7 @@ create table public.reviews (
   fav_tracks text[] not null default '{}' check (cardinality(fav_tracks) <= 3),
   least_tracks text[] not null default '{}' check (cardinality(least_tracks) <= 3),
   picked_by text,
+  status text not null default 'listened' check (status in ('listened','planned')),
   updated_at timestamptz not null default now()
 );
 create index reviews_week_idx on public.reviews (week);

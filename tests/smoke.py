@@ -1,4 +1,6 @@
-"""Smoke test in test mode (no Supabase, fake Spotify). Run: python tests/smoke.py [screenshot-dir]"""
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir]
+1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
+2. Signed-in path against a fake Supabase client: in-page sign-in, add, save."""
 import asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from playwright.async_api import async_playwright, expect
 
@@ -16,75 +18,130 @@ OLD = {"2026-12-07": {"week": "2026-12-07", "score": 8, "first_impression": "Sou
 FAKE = {"id": "1234567890abcdefghijkl", "name": "Fake Second Album", "artists": [{"name": "Fake Band"}], "release_date": "2001-05-01",
         "images": [{"url": SVG.format("purple")}], "external_urls": {"spotify": "https://open.spotify.com/album/1234567890abcdefghijkl"},
         "tracks": {"items": [{"name": f"Song {i}"} for i in range(1, 9)]}}
+LINK = "https://open.spotify.com/album/1234567890abcdefghijkl"
+TOKEN = "localStorage.setItem('sp_tok',JSON.stringify({access:'x',refresh:'y',exp:Date.now()+3.6e6}));"
 
-async def run(b, name, width):
+FAKE_SB = """window.supabase={createClient(){
+ const db={members:[{user_id:'u1',name:'Helgi'}],reviews:[],themes:[]};let session=null,nid=1;
+ const from=tbl=>{let op='select',val=null;const f=[];const api={
+  select(){return api},order(){return api},eq(k,v){f.push([k,v]);return api},
+  insert(p){op='insert';val=p;return api},update(p){op='update';val=p;return api},delete(){op='delete';return api},upsert(p){op='upsert';val=p;return api},
+  then(ok,bad){const m=r=>f.every(([k,v])=>r[k]===v);let out={data:null,error:null};
+   if(op!=='select'&&!session) out.error={message:'permission denied'};
+   else if(op==='select') out.data=JSON.parse(JSON.stringify(db[tbl]));
+   else if(op==='insert') db[tbl].push({...val,id:nid++});
+   else if(op==='update') db[tbl].filter(m).forEach(r=>Object.assign(r,val));
+   else if(op==='delete') db[tbl]=db[tbl].filter(r=>!m(r));
+   else if(op==='upsert'){const i=db[tbl].findIndex(r=>r.week===val.week);i>=0?Object.assign(db[tbl][i],val):db[tbl].push(val)}
+   return Promise.resolve(out).then(ok,bad)}};return api};
+ return{from,auth:{getSession:async()=>({data:{session}}),
+  signInWithPassword:async({email,password})=>password==='pw'?(session={user:{id:'u1',email}},{error:null}):{error:{message:'Invalid login credentials'}},
+  signOut:async()=>{session=null}}}}};"""
+
+async def page(b, width, config, sb_js=""):
     pg = await b.new_page(viewport={"width": width, "height": 860})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await pg.clock.set_fixed_time("2026-12-10T12:00:00")
-    await pg.route("**/config.js", lambda r: r.fulfill(body="window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}", content_type="text/javascript"))
-    await pg.route("**/*supabase*", lambda r: r.fulfill(body="", content_type="text/javascript"))
+    await pg.route("**/config.js", lambda r: r.fulfill(body=config, content_type="text/javascript"))
+    await pg.route("**/*supabase*", lambda r: r.fulfill(body=sb_js, content_type="text/javascript"))
     await pg.route("https://api.spotify.com/**", lambda r: r.fulfill(json=FAKE))
-    await pg.add_init_script("if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('sp_tok',JSON.stringify({access:'x',refresh:'y',exp:Date.now()+3.6e6}));localStorage.setItem('lang','en')}" % json.dumps(json.dumps(OLD)))
-    await pg.goto("http://127.0.0.1:8765/")
-    await pg.wait_for_timeout(1200)
-    await pg.screenshot(path=f"{OUT}/{name}-1-home.png", full_page=False)
+    return pg, errs
+
+async def test_mode(b, name, width):
+    pg, errs = await page(b, width, "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}")
+    await pg.add_init_script("if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);%slocalStorage.setItem('lang','en');localStorage.setItem('look','A')}" % (json.dumps(json.dumps(OLD)), TOKEN))
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1500)
+    await expect(pg.locator("#yearh")).to_have_count(0)
+    await pg.screenshot(path=f"{OUT}/{name}-1-home.png")
 
     # Existing review: old fields carried over, then rate, pick tracks, save
     await pg.click("#open")
     await expect(pg.locator("[name=thoughts]")).to_have_value("Sounds big\n\nSample verdict")
-    await expect(pg.locator(".tg.fav.on")).to_have_count(1)
+    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
     box = await pg.locator("#rater .stars").bounding_box()
     await pg.mouse.click(box["x"] + box["width"] * 0.65, box["y"] + box["height"] / 2)  # 3.5 stars
     await expect(pg.locator("#rater .val")).to_have_text("3½")
-    await pg.click(".tg.fav[data-i='1']"); await pg.click(".tg.least[data-i='2']")
-    await pg.click("#replay [data-v=Yes]")
+    await pg.click(".tg.fav[data-i='1']"); await pg.click(".tg.least[data-i='2']"); await pg.click("#replay [data-v=Yes]")
     await pg.screenshot(path=f"{OUT}/{name}-2-editor.png")
     await pg.click("#save"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero .stars")).to_have_attribute("style", "--v:70%")
 
-    # Second album in the same week via the (fake) Spotify link
+    # Second album in the same week, marked planned
     await pg.click("#open"); await pg.click("#another")
-    await pg.fill("#link", "https://open.spotify.com/album/1234567890abcdefghijkl"); await pg.click("#fetch")
+    await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     for i in ("0", "3", "5"): await pg.click(f".tg.fav[data-i='{i}']")
     await pg.click(".tg.fav[data-i='6']")
     await expect(pg.locator("#dlg .msg")).to_have_text("You can pick up to 3.")
-    await pg.fill("[name=thoughts]", "Second one"); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await expect(pg.locator("[data-w='2026-12-07'] .badge")).to_have_text("+1")
-    await expect(pg.locator("#hero .also button")).to_have_count(1)
+    await pg.click("#status [data-s=planned]")
+    await expect(pg.locator("#lsec")).to_be_hidden()
+    await pg.fill("[name=picked_by]", "Anna"); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("[data-w='2026-12-07'].two .mini")).to_have_count(2)
+    await expect(pg.locator("#hero .alb")).to_have_count(2)
+    await expect(pg.locator("#hero .alb.planned .pill")).to_have_text("Planned")
+    await pg.screenshot(path=f"{OUT}/{name}-3-two.png")
 
-    # Week view with both albums, then edit the theme from the dialog header
+    # A future week defaults to planned
+    await pg.click("[data-w='2027-03-15']")
+    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")
+    await pg.click("#dlg .x")
+
+    # Week view, theme edit from the dialog header
     await pg.click("[data-w='2026-12-07']")
     await expect(pg.locator(".arow")).to_have_count(2)
     await pg.click("#dth .pen"); await pg.fill("#dth input", "Chrome core"); await pg.press("#dth input", "Enter")
-    await expect(pg.locator("#dth .tt")).to_have_text("Chrome core")
     await expect(pg.locator("#hth .tt")).to_have_text("Chrome core")
-    await pg.screenshot(path=f"{OUT}/{name}-3-week.png")
     await pg.click("#dlg .x")
 
-    # Icelandic
+    # Looks and Icelandic
+    for k in "BC":
+        await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
+        await expect(pg.locator("body")).to_have_class(f"t-{k}")
+        await pg.screenshot(path=f"{OUT}/{name}-look-{k}.png")
+    await pg.click(".looks [data-look=A]")
     await pg.click(".lang [data-l=is]")
-    await expect(pg.locator("#yearh")).to_have_text("Árið")
-    hero_kick = await pg.inner_text("#hero .kick")
-    tile_date = await pg.inner_text("[data-w='2027-03-15'] .td span")
-    await pg.screenshot(path=f"{OUT}/{name}-4-is.png", full_page=True)
+    kick = await pg.inner_text("#hero .kick"); tile = await pg.inner_text("[data-w='2027-03-15'] .td")
+    assert "VIKA" in kick.upper() and tile == "15.–21. mar.", (kick, tile)
+    await pg.screenshot(path=f"{OUT}/{name}-4-is.png")
 
     # Delete the second album
     await pg.click("[data-w='2026-12-07']"); await pg.click(".arow >> nth=1"); await pg.click("#del"); await pg.wait_for_timeout(300)
-    await expect(pg.locator("[data-w='2026-12-07'] .badge")).to_have_count(0)
+    await expect(pg.locator("[data-w='2026-12-07'].two")).to_have_count(0)
 
-    overflow = await pg.evaluate("document.documentElement.scrollWidth")
-    print(name, "errors:", errs, "| width:", overflow, "| hero:", hero_kick, "| tile:", tile_date)
-    assert not errs and overflow <= width
+    width_used = await pg.evaluate("document.documentElement.scrollWidth")
+    print(name, "errors:", errs, "| width:", width_used, "| hero:", kick, "| tile:", tile)
+    assert not errs and width_used <= width
+    await pg.close()
+
+async def signed_in(b):
+    pg, errs = await page(b, 1100, "window.CONFIG={SUPABASE_URL:'https://x.supabase.co',SUPABASE_KEY:'k',SPOTIFY_CLIENT_ID:'test'}", FAKE_SB)
+    await pg.add_init_script(TOKEN + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1200)
+    await expect(pg.locator("#open")).to_be_hidden()                     # visitor, empty week: no edit button
+    await pg.click("#auth")
+    await expect(pg.locator("#login")).to_be_visible()
+    await expect(pg.locator("dialog[open]")).to_have_count(0)            # not a modal
+    await pg.fill("#li-email", "h@example.com"); await pg.fill("#li-pw", "wrong"); await pg.click("#login button.primary")
+    await expect(pg.locator("#login .msg")).to_have_text("Invalid login credentials")
+    await pg.fill("#li-pw", "pw"); await pg.click("#login button.primary")
+    await expect(pg.locator("#login")).to_be_hidden()
+    await expect(pg.locator("#auth")).to_have_text("Sign out")
+    await pg.click("#open"); await pg.fill("#link", LINK); await pg.click("#fetch")
+    await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
+    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("#hero h2")).to_have_text("Fake Second Album")
+    print("signed-in errors:", errs)
+    assert not errs
     await pg.close()
 
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, w in (("pc", 1100), ("phone", 390)):
-            await run(b, name, w)
+            await test_mode(b, name, w)
+        await signed_in(b)
         await b.close()
     srv.shutdown()
     print("screenshots:", OUT)
