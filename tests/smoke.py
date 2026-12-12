@@ -112,10 +112,24 @@ async def test_mode(b, name, width):
     await pg.click("#dlg .x")
 
     # Looks and Icelandic
-    for k in "BC":
+    for k in "BCD":
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
         await expect(pg.locator("body")).to_have_class(f"t-{k}")
         await pg.screenshot(path=f"{OUT}/{name}-look-{k}.png")
+    # Look D: gloved hands hold the album in the album view; a blank sleeve before a link
+    await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1500)
+    await expect(pg.locator("#card .stage:not(.blank)")).to_have_count(1)
+    loaded = await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)")
+    assert loaded, "stage images did not load"
+    deco = await pg.evaluate("getComputedStyle(document.querySelector('ol.tracks li.l .tn')).textDecorationLine")
+    assert "line-through" not in deco, deco   # a least favourite is a dislike, not a deletion
+    await pg.screenshot(path=f"{OUT}/{name}-look-D-album.png")
+    await pg.click("#dlg .xclose")
+    await pg.click("[data-w='2027-03-15']")
+    await expect(pg.locator("#card .stage.blank")).to_have_count(1)
+    await pg.fill("#link", LINK); await pg.click("#fetch")
+    await expect(pg.locator("#card .stage:not(.blank) .cover")).to_have_count(1)
+    await pg.click("#dlg .xclose")
     await pg.click(".looks [data-look=A]")
     await pg.click(".lang [data-l=is]")
     await expect(pg.locator("header h1")).to_have_text("Plötuklúbburinn")

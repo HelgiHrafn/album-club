@@ -14,7 +14,12 @@ the link can read. A friend or two may get their own logins later.
 - v3: three looks (A Lilac melt default, B Holo ice, C Black chrome; swatches in the header, saved per
   browser), Planned/Listened status, albums side by side, sign-in as an in-page panel (1Password could
   not save the login from the old modal), no year heading. Needs `migrations/003-planned.sql` first.
-- Look mockups: Documents\Album Club\looks\looks.html (outside the repo).
+- Look D "Latex lace" (Hatari-inspired): paper background with star grid and line ornaments, Pirata One
+  titles, square hairline cards, black latex primary button, four-point stars. In its album view
+  (viewer and editor) gloved hands hold the sleeve with the record half out; a blank sleeve shows
+  before a link is loaded. No database change.
+- Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
+- Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
 - `.mcp.json` (git-ignored) points at Supabase's MCP server for this project. It loads in a new
   session in this folder after approving and authenticating it.
@@ -39,11 +44,15 @@ the link can read. A friend or two may get their own logins later.
   `themes` overrides one week, shared by the club, editable by any member. Empty input = default.
 - Score stays an integer 1–10, shown as half-stars (7 = 3½). Click the current value to clear.
 - One `thoughts` box replaces first impression and verdict (migration joins them).
-- Up to 3 favourite and 3 least favourite tracks, stored as track names (text arrays).
+- Any number of favourite and least favourite tracks (limit dropped in migration 004), stored as track names.
 - Several albums per person per week: no unique (user_id, week); rows ordered by id.
 - Dates are formatted in code, not with Intl: Chrome has no Icelandic date data.
 - Language: EN/IS toggle in the header, remembered per browser; default from the browser language.
-- Looks are CSS custom properties on `body.t-A/B/C`; the liquid background is an SVG filter built in JS.
+- Looks are CSS custom properties on `body.t-A/B/C/D`; the liquid background is an SVG filter built in JS
+  (look D has `paper:true` and no liquid; its ornaments are the `.orn` layer).
+- Look D's hands are layered images in `stage/` (record, back, cover, shade, thumbs) positioned by
+  `stage/geometry.css`. To use a new hands image, rerun `python tools/cut-stage.py <image> stage`:
+  it finds the sleeve, label and hole and rewrites the layers and geometry.
   Page colour goes on `<html>`: a `<body>` background would paint over the fixed liquid layer.
 - Status: 'planned' hides rating/thoughts/track picks in the editor (values are kept). New albums in a
   future week default to planned.

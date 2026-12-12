@@ -9,9 +9,10 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,800&family=Michroma&family=UnifrakturCook:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,800&family=Pirata+One&family=Michroma&family=UnifrakturCook:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stage/geometry.css"><!-- look D stage positions, written by tools/cut-stage.py -->
 <style>
-/* ---------- three looks: A lilac melt (default), B holo ice, C black chrome ---------- */
+/* ---------- four looks: A lilac melt (default), B holo ice, C black chrome, D latex lace ---------- */
 body,body.t-A{
   --ink:#f1eefb;--dim:#c8c1e6;--glass:rgba(16,12,26,.62);--rim:linear-gradient(135deg,#fff,#b9b0e6 20%,#6f7fb8 40%,#fff 55%,#d9b9a0 75%,#8e86c4);
   --tile:rgba(16,12,26,.74);--tile-rim:linear-gradient(135deg,#ffffffaa,#8e86c4 40%,#d9b9a066);
@@ -50,6 +51,18 @@ body.t-C{
   --well:#05060cd9;--well-line:#2a3060;--ph:#0a0c18;--ph-ink:#2a3060;--ph-line:#1a1f3d;
   --planned:grayscale(1) brightness(.55);--spark:#e9efff;--star:url(#gC);--star-empty:#ffffff12;--star-line:#8ea0ff77;
   --msg:#ffb3c4;--dlg:rgba(6,7,14,.96);--link:#c9d2ff;--focus:#c9d2ff;--veil:radial-gradient(80% 70% at 85% 8%,#02030600 0%,#020306cc 55%,#020306 80%);
+}
+body.t-D{
+  --ink:#111;--dim:#5d5a55;--glass:#fbfaf7;--rim:linear-gradient(#111,#111);
+  --tile:#fbfaf7;--tile-rim:linear-gradient(#111,#111);
+  --chrome:linear-gradient(#111,#111);--chrome-fx:none;
+  --logo:400 clamp(40px,6vw,56px)/1 'Pirata One',serif;--h:400 31px/1.04 'Pirata One',serif;--h-sm:400 24px/1.1 'Pirata One',serif;
+  --btn:linear-gradient(#fbfaf7,#fbfaf7);--btn-rim:linear-gradient(#111,#111);--btn-ink:#111;
+  --pri:linear-gradient(180deg,#3d3d44 0%,#121215 34%,#000 58%,#1b1b20 100%);--pri-rim:linear-gradient(#000,#000);--pri-ink:#fff;--pri-fx:inset 0 1px 0 #ffffff40,0 3px 8px #0003;
+  --metal:#111;--metal-ink:#fff;
+  --well:#fff;--well-line:#111;--ph:transparent;--ph-ink:#aaa;--ph-line:#b5b2ab;
+  --planned:grayscale(1) contrast(.9) brightness(1.05);--spark:#111;--star:url(#gD);--star-empty:none;--star-line:#111;
+  --msg:#a3122a;--dlg:#fbfaf7;--link:#111;--focus:#111;--veil:none;
 }
 
 *{box-sizing:border-box}
@@ -201,7 +214,7 @@ ol.tracks{list-style:none;margin:0;padding:4px;border-radius:8px;background:var(
 ol.tracks li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px}
 ol.tracks li+li{border-top:1px solid #8881}
 ol.tracks li.f{background:linear-gradient(90deg,#ffffff18,#ffffff03)}
-ol.tracks li.l .tn{opacity:.55;text-decoration:line-through;text-decoration-color:#8888}
+ol.tracks li.l .tn{color:var(--dim)}
 .no{width:1.8em;text-align:right;color:var(--dim);opacity:.7;font-variant-numeric:tabular-nums;font-size:13px;flex:none}
 .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tg{padding:0;width:32px;height:32px;display:inline-grid;place-items:center;flex:none;background:var(--well);border:1px solid var(--well-line);box-shadow:none;color:var(--dim)}
@@ -214,7 +227,47 @@ ol.tracks li.l .tn{opacity:.55;text-decoration:line-through;text-decoration-colo
 .thoughts{white-space:pre-line;margin-top:14px;padding:14px 16px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);line-height:1.6}
 .vrate{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .tag{font-size:13px;padding:4px 11px;border-radius:6px;border:1px solid var(--well-line);color:var(--dim)}
+/* ---------- look D: paper, hairlines, black latex ---------- */
+.orn{display:none}
+.t-D .orn{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none}
+.t-D .orn svg{position:absolute;inset:0;width:100%;height:100%}
+.t-D .liquid,.t-D .veil{display:none}
+.t-D::before{content:"";position:fixed;inset:0;z-index:-2;opacity:.35;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D #note:not(:empty){border-radius:0}
+.t-D .glass{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px #111}
+.t-D button:not(.primary){box-shadow:none}
+.t-D .looks button[aria-pressed=true]{box-shadow:0 0 0 2px #111 inset}
+.t-D button.primary{position:relative;overflow:hidden}
+.t-D button.primary::after{content:"";position:absolute;left:10%;right:30%;top:3px;height:5px;border-radius:9px;background:linear-gradient(90deg,#fff0,#fffc 40%,#fff0);opacity:.55;pointer-events:none}
+.t-D .cov::after{display:none}
+.t-D .sp{filter:none}
+.t-D .s-fg svg{stroke:none;filter:none}
+.t-D .tg.on{box-shadow:none}
+.t-D ol.tracks li.f{background:#11111108}
+.t-D dialog{box-shadow:0 30px 60px #0002}
+.t-D dialog::backdrop{background:#f3f2efcc;backdrop-filter:blur(6px)}
+/* gloved hands holding the album (look D album view); positions come from stage/geometry.css */
+.acard.d{display:block}
+.stage-w{display:flex;justify-content:center;overflow:hidden;height:300px;margin:14px -22px 16px;border-block:1px solid #111;
+  background:radial-gradient(ellipse at 50% 60%,#fff 0%,#f3f2ef 70%)}
+.stage{position:relative;aspect-ratio:1;height:100%;flex:none}
+.stage>*,.stage .hands>*,.stage .rec>*{position:absolute}
+.stage .hands,.stage .rec,.stage .lay{inset:0;width:100%;height:100%}
+.stage .label{border-radius:50%;object-fit:cover}.stage .hole{border-radius:50%;background:#2a2a2a}
+.stage .cover{object-fit:cover}.stage .shade{mix-blend-mode:multiply}
+.stage .hands{animation:handsIn .6s cubic-bezier(.2,.8,.2,1) both}
+.stage:not(.blank) .rec{animation:recIn .7s cubic-bezier(.2,.8,.2,1) .25s both}
+.stage.blank .rec{transform:translateY(26%)}
+@keyframes handsIn{from{transform:translateY(5%);opacity:0}}
+@keyframes recIn{from{transform:translateY(26%)}}
+@media (prefers-reduced-motion:reduce){.stage .hands,.stage .rec{animation:none!important}}
+.acard.planned .stage .cover,.acard.planned .stage .label{filter:var(--planned)}
+.acard.d .ai2{display:flex;flex-direction:column;gap:2px}
+.t-D .acard h3{font:var(--h)}
 @media (max-width:560px){
+  .stage-w{height:250px;margin:12px -18px 14px}
   .hero{padding:16px}
   .albums{grid-template-columns:1fr 1fr;gap:14px}
   .albums.one .alb{flex-direction:column;align-items:stretch;gap:10px}
@@ -227,10 +280,19 @@ ol.tracks li.l .tn{opacity:.55;text-decoration:line-through;text-decoration-colo
 </head>
 <body class="t-A">
 <div class="liquid" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
+<div class="orn" aria-hidden="true">
+ <svg><defs><pattern id="starGrid" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M60 52C60.4 57 63 59.6 68 60C63 60.4 60.4 63 60 68C59.6 63 57 60.4 52 60C57 59.6 59.6 57 60 52Z" fill="#111" opacity=".5"/></pattern></defs>
+  <rect width="100%" height="100%" fill="url(#starGrid)"/>
+  <g fill="none" stroke="#111" stroke-width="1" opacity=".35" transform="translate(-60 120)"><path d="M0 520V160A160 160 0 0 1 320 160V520"/><circle cx="160" cy="160" r="110"/></g></svg>
+ <svg preserveAspectRatio="xMaxYMax meet" viewBox="0 0 1400 900"><g fill="none" stroke="#111" stroke-width="1" opacity=".35" transform="translate(1110 560)">
+  <path d="M0 400V120A120 120 0 0 1 240 120V400"/><path d="M120 0V400M0 160H240M0 280H240"/>
+  <circle cx="60" cy="220" r="60"/><circle cx="180" cy="220" r="60"/><circle cx="120" cy="160" r="60"/><circle cx="120" cy="280" r="60"/></g></svg>
+</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#d4cdf5"/><stop offset=".5" stop-color="#5d5283"/><stop offset=".62" stop-color="#f1edff"/><stop offset="1" stop-color="#e2cdbb"/></linearGradient>
   <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c7fb0"/><stop offset=".45" stop-color="#1b2240"/><stop offset=".55" stop-color="#5f7fb5"/><stop offset="1" stop-color="#28304f"/></linearGradient>
   <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#8ea0ff"/><stop offset=".5" stop-color="#0d1030"/><stop offset=".6" stop-color="#c6b9ff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55555c"/><stop offset=".4" stop-color="#111"/><stop offset=".6" stop-color="#000"/><stop offset="1" stop-color="#2a2a30"/></linearGradient>
   <path id="spk" d="M12 0C12.7 7.2 16.8 11.3 24 12 16.8 12.7 12.7 16.8 12 24 11.3 16.8 7.2 12.7 0 12 7.2 11.3 11.3 7.2 12 0Z"/>
 </defs></svg>
 <main>
@@ -288,7 +350,8 @@ const LOOKS={
   B:{name:"Holo ice",meta:"#dfe9f7",sw:"linear-gradient(135deg,#fff,#bfe3f2 40%,#c7b8ee 70%,#8aa6cf)",
      stops:["#ffffff","#d6ecf7","#9ab8dc","#5a6c9c","#e9e2ff","#ffffff","#bfe3f2","#c7b8ee","#ffffff","#8aa6cf"],o:{seed:9,band:.1,spec:.7}},
   C:{name:"Black chrome",meta:"#020306",sw:"radial-gradient(circle at 35% 30%,#dfe6ff,#4f63ff 35%,#0d1030 70%,#000)",
-     stops:["#05060c","#1a2350","#6f86ff","#e9efff","#ffffff","#8f7cff","#1a1430","#05060a","#3b4fb8","#dfe6ff"],o:{seed:2,band:.12,spec:1.1}}};
+     stops:["#05060c","#1a2350","#6f86ff","#e9efff","#ffffff","#8f7cff","#1a1430","#05060a","#3b4fb8","#dfe6ff"],o:{seed:2,band:.12,spec:1.1}},
+  D:{name:"Latex lace",meta:"#f3f2ef",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,#fbfaf7",paper:true}};
 let look=LOOKS[localStorage.getItem("look")]?localStorage.getItem("look"):"A";
 function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={}){
   const st=stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join("");
@@ -304,7 +367,7 @@ function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={
 <rect x="-300" y="-300" width="2000" height="2000" fill="url(#g)" filter="url(#w)"/></svg>`}
 function applyLook(){
   const L=LOOKS[look];document.body.className="t-"+look;
-  L.bg??=`url("data:image/svg+xml,${encodeURIComponent(liquid(L.stops,L.o))}")`;
+  if(!L.paper) L.bg??=`url("data:image/svg+xml,${encodeURIComponent(liquid(L.stops,L.o))}")`; // D is paper: no liquid
   $(".liquid").style.backgroundImage=L.bg;
   document.querySelector('meta[name=theme-color]').content=L.meta;
   document.documentElement.style.background=L.meta; // on <html>, not <body>: a body background would cover the liquid layer
@@ -335,7 +398,8 @@ const DOWN=ico('<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9
 const PEN=ico('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>');
 const CHECK=ico('<polyline points="20 6 9 17 4 12"/>');
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
-const starsHTML=(s,cls="")=>`<span class="stars ${cls}" style="--v:${(s||0)*10}%"><span class="s-bg">${STAR.repeat(5)}</span><span class="s-fg">${STAR.repeat(5)}</span></span>`;
+const STAR4='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.8 8.4 15.6 11.2 22.5 12C15.6 12.8 12.8 15.6 12 22.5C11.2 15.6 8.4 12.8 1.5 12C8.4 11.2 11.2 8.4 12 1.5Z"/></svg>';
+const starsHTML=(s,cls="")=>{const S=look==="D"?STAR4:STAR;return`<span class="stars ${cls}" style="--v:${(s||0)*10}%"><span class="s-bg">${S.repeat(5)}</span><span class="s-fg">${S.repeat(5)}</span></span>`};
 const half=s=>s?(Math.floor(s/2)||"")+(s%2?"½":""):"–";
 const spark=(x,y,s,d=0)=>`<svg class="sp" viewBox="0 0 24 24" style="left:${x};top:${y};--s:${s}px;--d:${d}s" aria-hidden="true"><use href="#spk"/></svg>`;
 $("header").insertAdjacentHTML("afterbegin",spark("-14px","-6px",22)+spark("min(300px,55%)","4px",13,1.3));
@@ -509,7 +573,13 @@ function weekView(w){
   d.querySelector("#another")?.addEventListener("click",()=>editor(w));
 }
 
-const albumCard=(a,pl)=>a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(a.cover)}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
+const stageHTML=a=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
+  <div class="rec"><img class="lay" src="stage/record.webp" alt="">${a?`<img class="label" src="${esc(a.cover)}" alt=""><span class="hole"></span>`:""}</div>
+  <img class="lay" src="stage/back.webp" alt="">${a?`<img class="cover" src="${esc(a.cover)}" alt=""><img class="lay shade" src="stage/shade.webp" alt="">`:""}
+  <img class="lay" src="stage/thumbs.webp" alt=""></div></div></div>`;
+const albumCard=(a,pl)=>look==="D"?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
+  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${t("openSpotify")} ↗</a>`:""}</div>`:""}</div>`
+  :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(a.cover)}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${t("openSpotify")} ↗</a>`:""}</div></div>`:"";
 function trackList(a,fav,least,edit){
   if(!a?.tracks?.length) return "";
@@ -558,7 +628,7 @@ function editor(w,r,prefill,draft){
 
   const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
   const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#phint").hidden=s!=="planned";
-    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));card()};
+    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
   q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   function tracks(focus){
     q("#trk").innerHTML=trackList(album,fav,least,true);
@@ -618,7 +688,7 @@ function editor(w,r,prefill,draft){
     else{const all=demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x);
       if(r.id){const i=all.findIndex(x=>x.id===r.id);all[i]={...all[i],...row}}else all.push({...row,id:Date.now()});store.set("demo",all)}
     d.close();load()};
-  setStatus(status);tracks();
+  card();setStatus(status);tracks();
   if(prefill){q("#link").value=prefill;fetchIt()}
 }
 

@@ -33,9 +33,9 @@ Viewing needs no account at all.
 
 ## Using it
 - Click a week to add an album. Paste a Spotify link, rate with stars (click the left half of a star for ½),
-  mark up to 3 favourite (♥) and 3 least favourite (👎) tracks.
+  mark favourite (♥) and least favourite (👎) tracks.
 - "Add another album" adds more than one album to a week. Mark each one Listened or Planned.
-- The three round swatches in the header switch the look.
+- The four round swatches in the header switch the look. The last, Latex lace, shows gloved hands holding the album.
 - The pencil next to a week's theme edits it. Clear the text to go back to the default theme.
 - EN / IS in the top corner switches language.
 
