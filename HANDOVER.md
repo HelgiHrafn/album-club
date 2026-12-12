@@ -55,7 +55,7 @@ the link can read. A friend or two may get their own logins later.
 - https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
 
 ## Next steps
-1. Run migration 003, push v3, then test live: 1Password save on sign-in, planned album, looks.
+1. Run migration 004 (drops the 3-song limit), then push the commit that lifts it in the page.
 2. Install on the phone and sign in there (home screen apps keep separate storage).
 
 ## Known limits

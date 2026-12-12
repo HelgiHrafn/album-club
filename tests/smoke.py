@@ -65,8 +65,13 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#rater .stars")).to_have_attribute("aria-valuetext", "3½")
     await pg.click(".tg.fav[data-i='1']"); await pg.click(".tg.least[data-i='2']"); await pg.click("#replay [data-v=Yes]")
     await pg.screenshot(path=f"{OUT}/{name}-2-editor.png")
+    await pg.fill("[name=thoughts]", "\n".join(f"line {i}" for i in range(30)))  # long review folds
     await pg.click("#save"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero .stars")).to_have_attribute("style", "--v:70%")
+    await expect(pg.locator("#hero .fold.long")).to_have_count(1)
+    await pg.click("#hero .more")
+    await expect(pg.locator("#hero .fold.open")).to_have_count(1)
+    await expect(pg.locator("#hero .more")).to_have_text("Show less")
 
     # Second album in the same week, marked planned
     await pg.click("#open"); await pg.click("#another")
@@ -77,7 +82,7 @@ async def test_mode(b, name, width):
     await pg.click("#status [data-s=listened]")
     for i in ("0", "3", "5"): await pg.click(f".tg.fav[data-i='{i}']")
     await pg.click(".tg.fav[data-i='6']")
-    await expect(pg.locator("#dlg .msg")).to_have_text("You can pick up to 3.")
+    await expect(pg.locator(".tg.fav.on")).to_have_count(4)   # no limit on picks
     await pg.click("#status [data-s=planned]")
     await expect(pg.locator("#lsec")).to_be_hidden()
     await pg.fill("[name=picked_by]", "Anna"); await pg.click("#save"); await pg.wait_for_timeout(300)

@@ -12,8 +12,8 @@ create table public.reviews (
   score int check (score between 1 and 10),          -- half-stars: 7 = 3.5 stars
   replay text check (replay in ('Yes','Maybe','No')),
   thoughts text,
-  fav_tracks text[] not null default '{}' check (cardinality(fav_tracks) <= 3),
-  least_tracks text[] not null default '{}' check (cardinality(least_tracks) <= 3),
+  fav_tracks text[] not null default '{}',
+  least_tracks text[] not null default '{}',
   picked_by text,
   status text not null default 'listened' check (status in ('listened','planned')),
   updated_at timestamptz not null default now()
