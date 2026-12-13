@@ -122,6 +122,7 @@ label>input,label>textarea,label>.row{margin-top:6px;text-transform:none;letter-
 .looks button{padding:4px;display:grid;place-items:center}
 .looks i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #fff6}
 .looks button[aria-pressed=true]{background:none;box-shadow:0 0 0 2px var(--focus) inset}
+#wk{display:block;margin-top:6px;max-width:100%}#whint:empty{display:none}
 select.who,select.sel{width:auto;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--well-line);border-radius:8px;padding:8px 14px}
 
 /* glass panels */
@@ -391,7 +392,7 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   rating:"Rating",replay:"Replay?",Yes:"Yes",Maybe:"Maybe",No:"No",thoughts:"Thoughts",thoughtsPh:"First impressions, verdict, anything",
   tracks:"Tracks",fav:"Favourite",least:"Least favourite",favs:"Favourites",leasts:"Least favourites",pickedBy:"Picked by",
   close:"Close",del:"Delete",save:"Save",saving:"Saving…",back:"Back",addAnother:"Add another album",
-  listened:"Listened",planned:"Planned",plannedHint:"Switch to Listened to rate and review it.",
+  listened:"Listened",planned:"Planned",plannedHint:"Switch to Listened to rate and review it.",moveWeek:"Moves to Week {n} when you save",moveQueue:"Moves to your queue when you save",queueListened:"A listened album needs a week. Pick a week, or switch to Planned for the queue.",
   editTheme:"Edit theme",theme:"Theme",openSpotify:"Open in Spotify",src_spotify:"Spotify link",src_search:"Search",src_manual:"Manual",srcLabel:"Album source",
   searchLabel:"Artist and album",searchPh:"Tinashe Popstar",searchGo:"Search",noResults:"No albums found.",mbBusy:"MusicBrainz is busy – try again in a moment.",
   openMB:"Open in MusicBrainz",openOn:h=>"Open on "+h,tAlbum:"Album",tEP:"EP",tSingle:"Single",
@@ -425,7 +426,7 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
   tracks:"Lög",fav:"Uppáhald",least:"Síst í uppáhaldi",favs:"Uppáhaldslög",leasts:"Síst í uppáhaldi",pickedBy:"Valið af",
   close:"Loka",del:"Eyða",save:"Vista",saving:"Vistar…",back:"Til baka",addAnother:"Bæta við annarri plötu",
-  listened:"Hlustað",planned:"Á dagskrá",plannedHint:"Veldu Hlustað til að gefa einkunn og skrifa umsögn.",
+  listened:"Hlustað",planned:"Á dagskrá",plannedHint:"Veldu Hlustað til að gefa einkunn og skrifa umsögn.",moveWeek:"Færist á viku {n} þegar þú vistar",moveQueue:"Færist í biðröðina þína þegar þú vistar",queueListened:"Hlustuð plata þarf viku. Veldu viku eða skiptu í Á dagskrá fyrir biðröðina.",
   editTheme:"Breyta þema",theme:"Þema",openSpotify:"Opna í Spotify",src_spotify:"Spotify-hlekkur",src_search:"Leita",src_manual:"Handvirkt",srcLabel:"Uppruni plötu",
   searchLabel:"Flytjandi og plata",searchPh:"Tinashe Popstar",searchGo:"Leita",noResults:"Engar plötur fundust.",mbBusy:"MusicBrainz er upptekið – reyndu aftur eftir augnablik.",
   openMB:"Opna í MusicBrainz",openOn:h=>"Opna á "+h,tAlbum:"Plata",tEP:"EP",tSingle:"Smáskífa",
@@ -1083,6 +1084,7 @@ function editor(w,r,prefill,draft){
   r=r||{};const rows=w?weekRows(w):[],src={...r,...(draft||{})},queue=!r.id&&w?myQueue():[];
   let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
   let status=w?src.status||"planned":"planned";
+  const home=w?w.date:"",back0=w?w.date:thisWeek().date;let sel=typeof draft?.week==="string"&&(draft.week===""||wk(draft.week))?draft.week:home;
   let first=src.first_listen??null;
   const man=r.album?.source==="manual"?r.album:{};
   const stored=store.get("albumSource",null),osrc=r.album?.source;
@@ -1102,7 +1104,8 @@ function editor(w,r,prefill,draft){
    <label>${t("mTracks")}<textarea id="m-tracks" rows="5">${esc((man.tracks||[]).join("\n"))}</textarea></label>
    <button type="button" id="m-use">${t("mUse")}</button></div>
   <div id="card"></div>
-  ${w?`<div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>`:""}
+  <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${WEEKS.map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
+  <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
   <div id="lsec">
    <div class="rate"><div><div class="lab">${t("rating")}</div><div class="rater" id="rater"></div></div>
    <div><div class="lab">${t("replay")}</div><div class="seg" id="replay">${["Yes","Maybe","No"].map(o=>`<button type="button" data-v="${o}" aria-pressed="${replay===o}">${t(o)}</button>`).join("")}</div></div></div>
@@ -1121,9 +1124,11 @@ function editor(w,r,prefill,draft){
   const q=s=>d.querySelector(s),msg=m=>q(".msg").textContent=m;
 
   const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
-  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#phint").hidden=s!=="planned"||!w;
-    q("#status")?.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
-  q("#status")?.querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
+  const showSel=()=>{const o=q("#wk");o.value=sel;q("#whint").textContent=sel===home?"":sel?t("moveWeek").replace("{n}",wk(sel).n):t("moveQueue");q("#phint").hidden=status!=="planned"||!sel};
+  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#wk").options[0].disabled=s==="listened";if(s==="listened"&&!sel) sel=back0;showSel();
+    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
+  q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
+  q("#wk").onchange=e=>{sel=e.target.value;msg("");showSel()};
   function tracks(focus){
     q("#trk").innerHTML=trackList(album,fav,least,true);
     q("#trk").querySelectorAll(".tg").forEach(b=>b.onclick=()=>{
@@ -1156,7 +1161,7 @@ function editor(w,r,prefill,draft){
     q("#first").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===String(first)));
   });
 
-  const draftNow=()=>({thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,fav_tracks:fav,least_tracks:least});
+  const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,fav_tracks:fav,least_tracks:least});
   async function fetchIt(){
     const link=q("#link").value.trim(),id=albumId(link);
     if(!id) return msg(t("badLink"));
@@ -1223,7 +1228,8 @@ function editor(w,r,prefill,draft){
   q("form").onsubmit=async e=>{e.preventDefault();
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
-    const row={week:w?w.date:null,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
+    if(!sel&&status==="listened") return msg(t("queueListened"));
+    const row={week:sel||null,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
       picked_by:f.get("picked_by").trim()||null,fav_tracks:fav,least_tracks:least,updated_at:new Date().toISOString()};
     btn.disabled=true;btn.textContent=t("saving");
     if(LIVE){const {error}=r.id?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,user_id:me.id});
