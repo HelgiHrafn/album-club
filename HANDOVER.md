@@ -26,6 +26,7 @@ the link can read. A friend or two may get their own logins later.
   (`--white`: record = geometric disc fitted to its rim light, back/thumbs = luminance key on the black). Looks A–C have no dark mode.
 - Album sources: each album has `source` (`spotify`, `musicbrainz`, `manual`; none = Spotify). The editor has a Spotify link / Search (MusicBrainz + Cover Art Archive, no login) / Manual picker. Stored in the existing jsonb `album`, no migration. Empty `cover` shows a placeholder star.
 - Phase B (branch `feature/members-invites`, not merged or pushed; needs `migrations/006-members-invites-queue.sql` first): invite links (`?invite=<code>` opens an in-page Join panel; `create_invite` / `redeem_invite` SQL functions), member profiles (`#/members`, `#/u/<handle>`: name, handle, bio, stats, sections; edit own profile), and a personal queue (reviews with `week` null, planned only; schedule into a week or pull from "From my queue" in a week editor). The header member `<select>` is replaced by a Members button. Accounts without an invite can sign up but have no `members` row, so they stay read-only.
+- Phase C (branch `feature/now-playing-stats`, on top of B, not merged or pushed; needs `migrations/007-now-playing.sql` first): Spotify now playing chip in the header (polls `currently-playing` every 30 s while the page is visible), opt-in sharing with the club (`now_playing` table, members-only read; shown on `#/members` and profiles), and a Stats page (`#/stats`: club stats from reviews, plus your own Spotify top artists/tracks and recently played, nothing saved). Spotify login now asks for `user-read-currently-playing user-read-recently-played user-top-read`; old tokens have no scopes and show a Connect Spotify button.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
@@ -38,7 +39,7 @@ the link can read. A friend or two may get their own logins later.
 | `index.html` | Whole app: UI, Supabase calls, Spotify PKCE login, EN/IS text |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
-| `migrations/002-…sql` … `006-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue |
+| `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
 | `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify |
 | `README.md` | Setup steps |
@@ -74,8 +75,10 @@ the link can read. A friend or two may get their own logins later.
 ## Next steps
 1. Install on the phone and sign in there (home screen apps keep separate storage).
 2. Phase B: run `migrations/006-members-invites-queue.sql` in the SQL Editor, then merge. In Supabase turn ON "Allow new users to sign up" (Authentication → Sign In / Providers), keep "Confirm email" on, and add the Pages URL to Authentication → URL Configuration (Site URL + Redirect URLs). Strangers can then create accounts, but without an invite they have no `members` row and cannot write anything.
+3. Phase C: run `migrations/007-now-playing.sql` in the SQL Editor before merging. Everyone then reconnects Spotify once (sign-in asks for new permissions: use Connect Spotify on the Stats page or your profile). Friends who should use Spotify features must be added in the Spotify app's User Management (max 5 besides the owner).
 
 ## Known limits
+- Now playing only updates while the member has Album Club open (and visible); rows older than 60 minutes are not shown. Stats and now playing need the Spotify personal tier's user list: members beyond it see nothing, silently.
 - Friends beyond Spotify's 5-user limit can't load Spotify links; they use Search or Manual.
 - MusicBrainz allows about 1 request/second and often answers 503 (busy); the app spaces calls 1.1 s apart and retries twice. Cover Art Archive covers are often missing (stored empty, placeholder shown).
 - Manual albums have no track data unless typed in.

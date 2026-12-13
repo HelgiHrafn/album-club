@@ -1,7 +1,8 @@
 """Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
-3. Joining with an invite link."""
+3. Joining with an invite link.
+4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase)."""
 import base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from playwright.async_api import async_playwright, expect
 
@@ -22,18 +23,29 @@ FAKE = {"id": "1234567890abcdefghijkl", "name": "Fake Second Album", "artists": 
 LINK = "https://open.spotify.com/album/1234567890abcdefghijkl"
 TOKEN = "localStorage.setItem('sp_tok',JSON.stringify({access:'x',refresh:'y',exp:Date.now()+3.6e6}));"
 
+TOKEN_SC = "localStorage.setItem('sp_tok',JSON.stringify({access:'x',refresh:'y',scope:'user-read-currently-playing user-read-recently-played user-top-read',exp:Date.now()+3.6e6}));"
+def trk(i, name, artist):
+    return {"name": name, "artists": [{"name": artist}], "external_urls": {"spotify": f"https://open.spotify.com/track/{i}"},
+            "album": {"name": "Album " + name, "images": [{"url": "https://i.scdn.co/image/big"}, {"url": "https://i.scdn.co/image/mid"}, {"url": "https://i.scdn.co/image/small"}]}}
+def playing(i, name, artist, is_playing=True, typ="track"):
+    return {"is_playing": is_playing, "currently_playing_type": typ, "item": trk(i, name, artist)}
+TOP_ARTISTS = {"items": [{"name": f"Top Artist {i}", "external_urls": {"spotify": f"https://open.spotify.com/artist/a{i}"},
+                          **({"images": [{"url": "https://i.scdn.co/image/artist"}]} if i % 2 else {})} for i in range(1, 6)]}
+TOP_TRACKS = {"items": [trk(f"t{i}", f"Top Track {i}", f"Top Artist {i}") for i in range(1, 6)]}
+RECENT = {"items": [{"track": trk(f"r{i}", f"Recent Track {i}", "Recent Artist"), "played_at": "2026-12-10T11:%02d:00Z" % (50 - i)} for i in range(1, 4)]}
+
 FAKE_SB = """window.supabase={createClient(){
- const db={members:[{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}],reviews:[],themes:[],invites:[]};let session=null,nid=1;window.__calls=[];
+ const db={members:[{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}],reviews:[],themes:[],invites:[],now_playing:[]};let session=null,nid=1;window.__calls=[];window.__db=db;window.__npw=0;
  const from=tbl=>{let op='select',val=null;const f=[];const api={
   select(){return api},order(){return api},eq(k,v){f.push([k,v]);return api},
   insert(p){op='insert';val=p;return api},update(p){op='update';val=p;return api},delete(){op='delete';return api},upsert(p){op='upsert';val=p;return api},
   then(ok,bad){const m=r=>f.every(([k,v])=>r[k]===v);let out={data:null,error:null};
    if(op!=='select'&&!session) out.error={message:'permission denied'};
-   else if(op==='select') out.data=JSON.parse(JSON.stringify(db[tbl]));
+   else if(op==='select') out.data=tbl==='now_playing'&&!session?[]:JSON.parse(JSON.stringify(db[tbl]));
    else if(op==='insert') db[tbl].push({...val,id:nid++});
    else if(op==='update') db[tbl].filter(m).forEach(r=>Object.assign(r,val));
    else if(op==='delete') db[tbl]=db[tbl].filter(r=>!m(r));
-   else if(op==='upsert'){const i=db[tbl].findIndex(r=>r.week===val.week);i>=0?Object.assign(db[tbl][i],val):db[tbl].push(val)}
+   else if(op==='upsert'){const k=tbl==='now_playing'?'user_id':'week';if(tbl==='now_playing') window.__npw++;const i=db[tbl].findIndex(r=>r[k]===val[k]);i>=0?Object.assign(db[tbl][i],val):db[tbl].push(val)}
    return Promise.resolve(out).then(ok,bad)}};return api};
  const rpc=async(fn,a)=>{window.__calls.push(fn);
   if(!session) return{data:null,error:{message:'permission denied'}};
@@ -67,13 +79,26 @@ async def page(b, width, config, sb_js=""):
     await pg.clock.install(time="2026-12-10T12:00:00"); await pg.clock.resume()   # starts at this date, then runs normally (timers need it)
     await pg.route("**/config.js", lambda r: r.fulfill(body=config, content_type="text/javascript"))
     await pg.route("**/*supabase*", lambda r: r.fulfill(body=sb_js, content_type="text/javascript"))
-    await pg.route("https://api.spotify.com/**", lambda r: r.fulfill(json=FAKE))
+    pg.cp = []; pg.sp_urls = []; pg.cp_calls = 0; pg.top_status = 200
+    def spotify(r):
+        u = r.request.url; pg.sp_urls.append(u)
+        if "/me/player/currently-playing" in u:
+            pg.cp_calls += 1
+            x = pg.cp[min(pg.cp_calls, len(pg.cp)) - 1] if pg.cp else 204
+            return r.fulfill(status=x, body="") if isinstance(x, int) else r.fulfill(json=x)
+        if "/me/top/" in u or "/me/player/recently-played" in u:
+            if pg.top_status != 200: return r.fulfill(status=pg.top_status, body="")
+            return r.fulfill(json=TOP_ARTISTS if "/top/artists" in u else TOP_TRACKS if "/top/tracks" in u else RECENT)
+        return r.fulfill(json=FAKE)
+    await pg.route("https://api.spotify.com/**", spotify)
+    await pg.route("https://accounts.spotify.com/**", lambda r: r.fulfill(body="<html>spotify login</html>", content_type="text/html"))
     calls = {"rg": 0}
     def rg(r):
         calls["rg"] += 1
         return r.fulfill(status=503, body="busy") if calls["rg"] == 1 else r.fulfill(json=GROUPS, headers={"access-control-allow-origin": "*"})
     await pg.route("https://musicbrainz.org/ws/2/release-group*", rg)
     await pg.route("https://musicbrainz.org/ws/2/release?*", lambda r: r.fulfill(json=RELEASE, headers={"access-control-allow-origin": "*"}))
+    await pg.route("https://i.scdn.co/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
     await pg.route("https://coverartarchive.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png") if "aaaaaaaa" in r.request.url else r.fulfill(status=404, body=""))
     pg.mb_calls = calls
     return pg, errs
@@ -448,13 +473,209 @@ async def joining(b, name, width):
     assert not errs, errs
     await pg.close()
 
+def seeded(extra_members="", np_rows="[]", session="{user:{id:'u1',email:'h@example.com'}}"):
+    cov = lambda c: SVG.format(c).replace("'", "\\'")
+    def rv(i, uid, wk, name, artist, score, first, src="spotify", aid=None, status="listened"):
+        a = {"name": name, "artist": artist, "year": "2020", "cover": SVG.format("teal"), "source": src, "tracks": []}
+        if aid: a["id"] = aid
+        return {"id": i, "user_id": uid, "week": wk, "status": status, "score": score, "first_listen": first, "album": a, "thoughts": "", "fav_tracks": [], "least_tracks": []}
+    rows = [rv(1, "u1", "2026-12-07", "Alpha", "Artist X", 9, True, aid="A1"), rv(2, "u2", "2026-12-07", "Alpha", "Artist X", 3, False, aid="A1"),
+            rv(3, "u1", "2026-12-14", "Beta", "Artist Y", 7, None, aid="B1"), rv(4, "u2", "2026-12-14", "beta", "artist y", 7, None, "manual"),
+            rv(5, "u1", "2026-12-21", "Gamma", "Artist X", 5, True, aid="G1"), rv(6, "u1", "2026-12-28", "Delta", "Artist Z", 2, False, aid="D1"),
+            rv(7, "u2", "2027-01-04", "Epsilon", "Artist Q", 10, True, aid="E1"), rv(8, "u1", "2027-01-11", "Zeta", "Artist W", 6, True, aid="Z1"),
+            rv(9, "u2", "2027-01-11", "Eta", "Artist V", 4, False, aid="H1"), rv(10, "u1", "2027-01-18", "Planned One", "Artist P", None, None, aid="P1", status="planned")]
+    sb = FAKE_SB.replace("session=null,nid=1", f"session={session},nid=1")
+    sb = sb.replace("reviews:[],", "reviews:" + json.dumps(rows) + ",")
+    sb = sb.replace("{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}", "{user_id:'u1',name:'Helgi',handle:'helgi',bio:null},{user_id:'u2',name:'Anna',handle:'anna',bio:null}" + extra_members)
+    return sb.replace("now_playing:[]", "now_playing:" + np_rows)
+NP_ROWS = ("[{user_id:'u2',track:'Anna Song',artist:'Anna Band',album:'X',cover:null,url:'https://open.spotify.com/track/anna',is_playing:true,updated_at:new Date(Date.now()-60000).toISOString()},"
+           "{user_id:'u3',track:'Old Song',artist:'Old Band',album:null,cover:null,url:null,is_playing:true,updated_at:new Date(Date.now()-90*60000).toISOString()},"
+           "{user_id:'u4',track:'Mid Song',artist:'Mid Band',album:null,cover:null,url:null,is_playing:false,updated_at:new Date(Date.now()-20*60000).toISOString()}]")
+MORE = ",{user_id:'u3',name:'Old Timer',handle:'oldtimer',bio:null},{user_id:'u4',name:'Cleo',handle:'cleo',bio:null}"
+SBCFG = "window.CONFIG={SUPABASE_URL:'https://x.supabase.co',SUPABASE_KEY:'k',SPOTIFY_CLIENT_ID:'test'}"
+async def visible(pg):
+    await pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(500)
+
+async def spotify_feature(b, name, width):
+    # 1. Opt-in "Not now": nothing is written, but the chip still shows (one 204 first, then a playing track)
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS))
+    pg.cp = [204, playing("t1", "Track One", "Artist A")]
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1200)
+    await expect(pg.locator("#np")).to_have_count(0)                      # 204: nothing playing, chip hidden
+    await expect(pg.locator("#npask")).to_be_visible()
+    await expect(pg.locator("#npask")).to_contain_text("Share what you're playing with the club")
+    await visible(pg)
+    await expect(pg.locator("#np")).to_have_attribute("href", "https://open.spotify.com/track/t1")
+    await expect(pg.locator("#np .nt")).to_have_text("Track One — Artist A")
+    await expect(pg.locator("#np img")).to_have_count(1); await expect(pg.locator("#np .eq.on")).to_have_count(1)
+    await pg.screenshot(path=f"{OUT}/{name}-np-chip.png")
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "chip overflow"
+    await pg.click("#npask [data-a=n]")
+    await expect(pg.locator("#npask")).to_be_hidden()
+    assert await pg.evaluate("localStorage.getItem('shareNP')") == "false"
+    await visible(pg)
+    assert await pg.evaluate("window.__db.now_playing.some(r=>r.user_id==='u1')") is False and await pg.evaluate("window.__npw") == 0, "Not now wrote a row"
+    await expect(pg.locator("#np")).to_be_visible()
+    # long names truncate, no horizontal overflow
+    pg.cp = [playing("t2", "A very long track title " * 6, "An equally long artist name " * 5)]
+    await visible(pg)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "long chip overflow"
+    await pg.screenshot(path=f"{OUT}/{name}-np-chip-long.png")
+    # others' now playing on the members page and on profiles
+    await pg.click("#membersBtn")
+    await expect(pg.locator("[data-npu=u2]")).to_have_text("Listening to Anna Song — Anna Band")
+    await expect(pg.locator("[data-npu=u4]")).to_have_text("Last played Mid Song — Mid Band · 20 min ago")
+    await expect(pg.locator("[data-npu=u3]")).to_have_text("")            # older than 60 min: nothing
+    await expect(pg.locator("[data-npu=u1]")).to_have_text("")
+    await pg.screenshot(path=f"{OUT}/{name}-members-np.png")
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "members overflow"
+    await pg.locator(".mem", has_text="@anna").click()
+    await expect(pg.locator(".phead [data-npu=u2] a")).to_have_attribute("href", "https://open.spotify.com/track/anna")
+    await pg.screenshot(path=f"{OUT}/{name}-profile-np.png")
+    # a row that changes while the page is open shows up on the next refresh
+    await pg.evaluate("window.__db.now_playing.find(r=>r.user_id==='u2').track='Anna Song 2'")
+    await pg.clock.run_for(61000); await pg.wait_for_timeout(600)
+    await expect(pg.locator("[data-npu=u2]")).to_contain_text("Anna Song 2")
+    assert not errs, errs
+    await pg.close()
+
+    # 2. Share: writes on start, no write for the same track, one is_playing:false when it stops, switch off deletes
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS))
+    pg.cp = [204, playing("t1", "Track One", "Artist A"), playing("t1", "Track One", "Artist A"), 204, 204, playing("t3", "Track Three", "Artist C", False)]
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1200)
+    await visible(pg)
+    await pg.click("#npask [data-a=y]"); await pg.wait_for_timeout(400)
+    assert await pg.evaluate("localStorage.getItem('shareNP')") == "true"
+    row = await pg.evaluate("window.__db.now_playing.find(r=>r.user_id==='u1')")
+    assert row and row["track"] == "Track One" and row["artist"] == "Artist A" and row["is_playing"] is True and row["url"] == "https://open.spotify.com/track/t1" and row["cover"] == "https://i.scdn.co/image/mid", row
+    assert await pg.evaluate("window.__npw") == 1
+    await visible(pg); assert await pg.evaluate("window.__npw") == 1, "same track, no new write"
+    await visible(pg)                                                       # 204: stopped
+    assert await pg.evaluate("window.__npw") == 2 and not await pg.evaluate("window.__db.now_playing.find(r=>r.user_id==='u1').is_playing")
+    await expect(pg.locator("#np")).to_have_count(0)
+    await visible(pg); assert await pg.evaluate("window.__npw") == 2, "stopped is written once"
+    await visible(pg)                                                       # paused track (item present, is_playing false): chip stays, dimmed
+    await expect(pg.locator("#np.off")).to_have_count(1); await expect(pg.locator("#np .eq.on")).to_have_count(0)
+    assert await pg.evaluate("window.__npw") == 3
+    await pg.evaluate("location.hash='#/u/helgi'")
+    await expect(pg.locator("#shsw")).to_have_attribute("aria-checked", "true")
+    await pg.screenshot(path=f"{OUT}/{name}-profile-share.png")
+    await pg.click("#shsw")
+    await expect(pg.locator("#shsw")).to_have_attribute("aria-checked", "false")
+    await pg.wait_for_timeout(300)
+    assert await pg.evaluate("window.__db.now_playing.some(r=>r.user_id==='u1')") is False and await pg.evaluate("localStorage.getItem('shareNP')") == "false"
+    assert not errs, errs
+    await pg.close()
+
+    # 3. Signed out: nobody's now playing, no chip, no Spotify call
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS, session="null"))
+    pg.cp = [playing("t1", "Track One", "Artist A")]
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/#/members"); await pg.wait_for_timeout(1200)
+    await expect(pg.locator(".mem")).to_have_count(4)
+    await expect(pg.locator(".npl:not(:empty)")).to_have_count(0)
+    await expect(pg.locator("#np, #npask:visible")).to_have_count(0); assert pg.cp_calls == 0
+    await pg.evaluate("location.hash='#/u/anna'"); await expect(pg.locator(".phead h2")).to_have_text("Anna")
+    await expect(pg.locator(".phead .npl:not(:empty)")).to_have_count(0)
+    assert not errs, errs
+    await pg.close()
+
+    # 4. Old token without the new scopes: Connect button, no polling, album loading unchanged
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS))
+    await pg.add_init_script(TOKEN + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/#/stats"); await pg.wait_for_timeout(1200)
+    await expect(pg.locator("#spc")).to_be_visible(); assert pg.cp_calls == 0 and not any("/me/top" in u for u in pg.sp_urls)
+    await expect(pg.locator("#np, #npask:visible")).to_have_count(0)
+    await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#spconn")).to_be_visible(); await expect(pg.locator("#shsw")).to_have_count(0)
+    await pg.evaluate("location.hash='#/stats'")
+    await pg.screenshot(path=f"{OUT}/{name}-stats-connect.png", full_page=True)
+    asked = []
+    pg.on("request", lambda r: asked.append(r.url) if "accounts.spotify.com/authorize" in r.url else None)
+    await pg.click("#spc"); await pg.wait_for_timeout(800)
+    assert asked and "scope=user-read-currently-playing+user-read-recently-played+user-top-read" in asked[0], asked
+    assert "code_challenge=" in asked[0] and "state=" in asked[0]
+    assert not errs, errs
+    await pg.close()
+
+    # 5. 403 (not on the app's user list): chip never shows, polling stops, one quiet note on the stats page
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS))
+    pg.cp = [403]; pg.top_status = 403
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1200)
+    await visible(pg); await visible(pg)
+    assert pg.cp_calls == 1, pg.cp_calls
+    await expect(pg.locator("#np, #npask:visible")).to_have_count(0)
+    await pg.evaluate("location.hash='#/stats'"); await expect(pg.locator("#spquiet")).to_contain_text("isn't available")
+    assert not errs, errs
+    await pg.close()
+
+    # 6. Stats page
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS))
+    pg.cp = [204]
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1000)
+    await pg.click("#statsBtn")
+    await expect(pg.locator("#hero h2").first).to_have_text("Stats")
+    tot = await pg.locator("#totals .stat b").all_inner_texts()
+    assert tot[0] == "9" and tot[1] == "4" and tot[2].strip() == "2.9" and tot[3].startswith("57%") and "(4 of 7)" in tot[3], tot   # 9 listened, avg 53/9=5.89 -> 2.9 stars
+    cols = await pg.locator(".chart .n").all_inner_texts()
+    assert cols == ["", "1", "1", "1", "1", "1", "2", "", "1", "1"], cols
+    await expect(pg.locator(".chart .col")).to_have_count(10)
+    await pg.select_option("#distSel", "u2")
+    assert (await pg.locator(".chart .n").all_inner_texts()).count("1") >= 3
+    await pg.select_option("#distSel", "")
+    await expect(pg.locator(".hrow").first).to_contain_text("Artist X")
+    await expect(pg.locator(".hrow .hn").first).to_have_text("3")                    # Alpha x2 + Gamma
+    await expect(pg.locator(".hrow")).to_have_count(5)
+    await expect(pg.locator(".mrow")).to_have_count(4)
+    await expect(pg.locator(".mrow", has_text="Anna")).to_contain_text("Epsilon")
+    await expect(pg.locator("#disagree .drow")).to_have_count(1)
+    await expect(pg.locator("#disagree .drow")).to_contain_text("Alpha"); await expect(pg.locator("#disagree .drow")).to_contain_text("spread 3.0")
+    await expect(pg.locator("#disagree .drow")).to_contain_text("Helgi 4½"); await expect(pg.locator("#disagree .drow")).to_contain_text("Anna 1½")
+    cards = [c.lower() for c in await pg.locator(".scard").all_inner_texts()]
+    assert any("top albums" in c and "epsilon" in c for c in cards) and any("lowest rated" in c and "delta" in c for c in cards), "ranking cards"
+    # Spotify section (nothing is saved): top artists/tracks, recently played, range switch
+    await expect(pg.locator("#splists .scard")).to_have_count(3)
+    await expect(pg.locator("#splists .scard").first.locator(".srow")).to_have_count(5)
+    await expect(pg.locator("#splists .scard").first.locator(".mono")).to_have_count(2)      # artists without an image get a letter
+    await expect(pg.locator("#splists .scard").nth(2)).to_contain_text("Recent Track 1")
+    assert any("time_range=medium_term&limit=10" in u for u in pg.sp_urls)
+    await pg.click("[data-r=short_term]"); await expect(pg.locator("[data-r=short_term]")).to_have_attribute("aria-pressed", "true")
+    await expect(pg.locator("#splists .scard")).to_have_count(3)
+    assert any("time_range=short_term&limit=10" in u for u in pg.sp_urls)
+    await pg.screenshot(path=f"{OUT}/{name}-stats.png", full_page=True)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats overflow"
+    await pg.click(".lang [data-l=is]"); await expect(pg.locator("#hero h2").first).to_have_text("Tölfræði")
+    await pg.click(".lang [data-l=en]")
+    for k in "BCD":
+        await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats overflow " + k
+        if k != "D": await pg.screenshot(path=f"{OUT}/{name}-stats-{k}.png", full_page=True)
+    await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f"{OUT}/{name}-stats-D.png", full_page=True)
+    await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f"{OUT}/{name}-stats-D-dark.png", full_page=True)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats dark overflow"
+    assert not errs, errs
+    await pg.close()
+    # fresh club: empty state
+    pg, errs = await page(b, width, SBCFG, FAKE_SB)
+    await pg.add_init_script("localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/#/stats"); await pg.wait_for_timeout(1000)
+    await expect(pg.locator("#nostats")).to_be_visible(); await expect(pg.locator("#spsec")).to_have_count(0)
+    assert not errs, errs
+    await pg.close()
+    print(name, "spotify feature ok")
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, w in (("pc", 1100), ("phone", 390)):
             await test_mode(b, name, w)
         for name, w in (("pc", 1100), ("phone", 390)):
-            await signed_in(b, name, w); await joining(b, name, w)
+            await signed_in(b, name, w); await joining(b, name, w); await spotify_feature(b, name, w)
         await b.close()
     srv.shutdown()
     print("screenshots:", OUT)
