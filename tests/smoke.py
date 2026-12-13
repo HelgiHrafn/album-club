@@ -293,6 +293,25 @@ async def test_mode(b, name, width):
     assert await pg.evaluate(key) == "dark"
     await pg.click("#tmode"); await expect(pg.locator("body")).to_have_class("t-D")
     assert await pg.evaluate(key) is None   # back to following the system
+    # Look E (Red latex): Look D's layout, always dark, red gloves from stage/red/, no sun/moon toggle
+    await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(600)
+    await expect(pg.locator("body")).to_have_class("t-D dark red"); await expect(pg.locator("#tmode")).to_have_count(0)
+    assert await pg.evaluate("document.querySelector('meta[name=theme-color]').content") == "#0d0d0d"
+    await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(300)   # the system setting does not matter
+    await expect(pg.locator("body")).to_have_class("t-D dark red")
+    await pg.screenshot(path=f"{OUT}/{name}-look-E.png")
+    await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1500)
+    srcs = await pg.evaluate("[...document.querySelectorAll('#card .stage img.lay')].map(i=>i.getAttribute('src'))")
+    assert srcs and all(x.startswith("stage/red/") for x in srcs), srcs
+    assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "red stage images did not load"
+    await pg.screenshot(path=f"{OUT}/{name}-look-E-album.png")
+    await pg.click("#dlg .xclose")
+    await pg.click(".looks [data-look=D]"); await expect(pg.locator("body")).to_have_class("t-D"); await expect(pg.locator("#tmode")).to_have_count(1)
+    await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(300)
+    await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1500)
+    srcs = await pg.evaluate("[...document.querySelectorAll('#card .stage img.lay')].map(i=>i.getAttribute('src'))")
+    assert srcs and all(x.startswith("stage/dark/") for x in srcs), srcs   # D dark still has the white gloves
+    await pg.click("#dlg .xclose"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(300)
     await pg.click(".looks [data-look=C]")
     await expect(pg.locator("body")).to_have_class("t-C"); await expect(pg.locator("#tmode")).to_have_count(0)
     await pg.click(".looks [data-look=D]"); await expect(pg.locator("body")).to_have_class("t-D")
@@ -376,6 +395,9 @@ async def test_mode(b, name, width):
     await pg.evaluate("location.hash='#/members'"); await pg.wait_for_timeout(300)
     assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "members overflow"
     await pg.screenshot(path=f"{OUT}/{name}-members-D-dark.png")
+    await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f"{OUT}/{name}-profile-E.png", full_page=True)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "profile E overflow"
     await pg.evaluate("location.hash='#/'"); await pg.click(".looks [data-look=A]"); await pg.emulate_media(color_scheme="light")
     width_used = await pg.evaluate("document.documentElement.scrollWidth")
     print(name, "errors:", errs, "| width:", width_used, "| hero:", kick, "| tile:", tile)
@@ -707,6 +729,9 @@ async def spotify_feature(b, name, width):
     await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(600)
     await pg.screenshot(path=f"{OUT}/{name}-stats-D-dark.png", full_page=True)
     assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats dark overflow"
+    await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(700)
+    await pg.screenshot(path=f"{OUT}/{name}-stats-E.png", full_page=True)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats E overflow"
     assert not errs, errs
     await pg.close()
     # fresh club: empty state

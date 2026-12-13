@@ -21,9 +21,11 @@ the link can read. A friend or two may get their own logins later.
 - Look D dark mode: white gloves in `stage/dark/` (scoped `.t-D.dark` geometry), follows the system setting
   (`prefers-color-scheme`); the sun/moon toggle in the header overrides it, stored as `lookDMode` (`dark`/`light`,
   removed when it matches the system again). The source is
-  `looks\hands-white-black-source.webp` (white gloves on flat black, outside the repo). Recreate the layers with
-  `python tools/cut-stage.py "<path>\looks\hands-white-black-source.webp" stage/dark --white --scope ".t-D.dark"`
-  (`--white`: record = geometric disc fitted to its rim light, back/thumbs = luminance key on the black). Looks A–C have no dark mode.
+  `looks\hands-white-blue-source.webp` (white gloves holding a flat blue sleeve on flat black, outside the repo). Recreate the layers with
+  `python tools/cut-stage.py "<path>\looks\hands-white-blue-source.webp" stage/dark --blue-sleeve --scope ".t-D.dark"`
+  (`--blue-sleeve`: sleeve = the blue blob's bounding box; record = geometric disc fitted to its rim light; back = key on the black by luminance or chroma; thumbs = the non-blue subject inside the sleeve box, recoloured away from blue; shade = the blue's lighting). Looks A–C have no dark mode. (`--white` still works for the older white-on-white-sleeve images.)
+- Look E "Red latex": Look D's layout and materials, always dark (`body.t-D.dark.red`, page `#0d0d0d`, red accents, glossy red primary button and stars, red-tinted ornaments), red gloves in `stage/red/` (scoped `.t-D.dark.red` geometry, linked after the dark one). Source `looks\hands-red-blue-source.webp`; recreate with
+  `python tools/cut-stage.py "<path>\looks\hands-red-blue-source.webp" stage/red --blue-sleeve --scope ".t-D.dark.red"`. In code `latex()` means "Look D's style" (D or E) and `stageDir()` picks `stage/`, `stage/dark/` or `stage/red/`; no sun/moon toggle in E.
 - Album sources: each album has `source` (`spotify`, `musicbrainz`, `manual`; none = Spotify). The editor has a Spotify link / Search (MusicBrainz + Cover Art Archive, no login) / Manual picker. Stored in the existing jsonb `album`, no migration. Empty `cover` shows a placeholder star.
 - Phase B (branch `feature/members-invites`, not merged or pushed; needs `migrations/006-members-invites-queue.sql` first): invite links (`?invite=<code>` opens an in-page Join panel; `create_invite` / `redeem_invite` SQL functions), member profiles (`#/members`, `#/u/<handle>`: name, handle, bio, stats, sections; edit own profile), and a personal queue (reviews with `week` null, planned only; schedule into a week or pull from "From my queue" in a week editor). The header member `<select>` is replaced by a Members button. Accounts without an invite can sign up but have no `members` row, so they stay read-only.
 - Phase C (branch `feature/now-playing-stats`, on top of B, not merged or pushed; needs `migrations/007-now-playing.sql` first): Spotify now playing chip in the header (polls `currently-playing` every 30 s while the page is visible), opt-in sharing with the club (`now_playing` table, members-only read; shown on `#/members` and profiles), and a Stats page (`#/stats`: club stats from reviews, plus your own Spotify top artists/tracks and recently played, nothing saved). Spotify login now asks for `user-read-currently-playing user-read-recently-played user-top-read`; old tokens have no scopes and show a Connect Spotify button.
@@ -60,7 +62,7 @@ the link can read. A friend or two may get their own logins later.
 - Language: EN/IS toggle in the header, remembered per browser; default from the browser language.
 - Looks are CSS custom properties on `body.t-A/B/C/D`; the liquid background is an SVG filter built in JS
   (look D has `paper:true` and no liquid; its ornaments are the `.orn` layer).
-- Look D's hands are layered images in `stage/` (record, back, cover, shade, thumbs) positioned by
+- Look D's hands are layered images in `stage/` (record, back, cover, shade, thumbs; also `stage/dark/` and `stage/red/`) positioned by
   `stage/geometry.css`. To use a new hands image, rerun `python tools/cut-stage.py <image> stage`:
   it finds the sleeve, label and hole and rewrites the layers and geometry.
   Page colour goes on `<html>`: a `<body>` background would paint over the fixed liquid layer.
