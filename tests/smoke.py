@@ -60,8 +60,14 @@ async def test_mode(b, name, width):
     await pg.click("#open")
     await expect(pg.locator("[name=thoughts]")).to_have_value("Sounds big\n\nSample verdict")
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
-    box = await pg.locator("#rater .stars").bounding_box()
-    await pg.mouse.click(box["x"] + box["width"] * 0.65, box["y"] + box["height"] / 2)  # 3.5 stars
+    await expect(pg.locator("#first [aria-pressed=true]")).to_have_count(0)
+    await pg.click("#first [data-v=true]")
+    await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "true")
+    await pg.click("#first [data-v=true]")
+    await expect(pg.locator("#first [aria-pressed=true]")).to_have_count(0)
+    await pg.click("#first [data-v=true]")
+    await pg.locator("#rater .stars").focus()
+    await pg.keyboard.press("ArrowLeft")
     await expect(pg.locator("#rater .stars")).to_have_attribute("aria-valuetext", "3½")
     await pg.click(".tg.fav[data-i='1']"); await pg.click(".tg.least[data-i='2']"); await pg.click("#replay [data-v=Yes]")
     await pg.screenshot(path=f"{OUT}/{name}-2-editor.png")
@@ -72,6 +78,9 @@ async def test_mode(b, name, width):
     await pg.click("#hero .more")
     await expect(pg.locator("#hero .fold.open")).to_have_count(1)
     await expect(pg.locator("#hero .more")).to_have_text("Show less")
+    await pg.click("#hero .cov")
+    await expect(pg.locator("#dlg #first [aria-pressed=true]")).to_have_attribute("data-v", "true")
+    await pg.click("#dlg .xclose")
 
     # Second album in the same week, marked planned
     await pg.click("#open"); await pg.click("#another")
@@ -80,6 +89,8 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")  # new albums start planned
     await expect(pg.locator("#lsec")).to_be_hidden()
     await pg.click("#status [data-s=listened]")
+    await pg.click("#first [data-v=false]")
+    await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "false")
     for i in ("0", "3", "5"): await pg.click(f".tg.fav[data-i='{i}']")
     await pg.click(".tg.fav[data-i='6']")
     await expect(pg.locator(".tg.fav.on")).to_have_count(4)   # no limit on picks
