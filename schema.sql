@@ -2,12 +2,14 @@
 -- (A project set up with an older schema instead runs the files in migrations/ it hasn't run yet.)
 create table public.members (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  name text not null
+  name text not null check (length(name) between 1 and 40),
+  handle text not null unique check (handle ~ '^[a-z0-9_-]{2,24}$'),
+  bio text check (bio is null or length(bio) <= 280)
 );
 create table public.reviews (
   id bigint generated always as identity primary key,
   user_id uuid not null default auth.uid() references public.members(user_id) on delete cascade,
-  week date not null,
+  week date,                                          -- null = in the member's personal queue
   album jsonb not null,
   score int check (score between 1 and 10),          -- half-stars: 7 = 3.5 stars
   replay text check (replay in ('Yes','Maybe','No')),
@@ -17,7 +19,8 @@ create table public.reviews (
   picked_by text,
   status text not null default 'listened' check (status in ('listened','planned')),
   first_listen boolean,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint reviews_queue_planned check (week is not null or status = 'planned')
 );
 create index reviews_week_idx on public.reviews (week);
 create table public.themes (
@@ -25,13 +28,24 @@ create table public.themes (
   theme text not null check (length(theme) between 1 and 60),
   updated_by uuid not null default auth.uid() references public.members(user_id) on delete cascade
 );
+create table public.invites (
+  code text primary key,
+  created_by uuid not null references public.members(user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '14 days',
+  used_by uuid references auth.users(id) on delete set null,
+  used_at timestamptz
+);
 
 alter table public.members enable row level security;
 alter table public.reviews enable row level security;
 alter table public.themes enable row level security;
+alter table public.invites enable row level security;
 
 grant select on public.members, public.reviews, public.themes to anon, authenticated;
 grant insert, update, delete on public.reviews, public.themes to authenticated;
+grant update (name, handle, bio) on public.members to authenticated;
+grant select, delete on public.invites to authenticated;
 
 -- Anyone with the link can read.
 create policy "read members" on public.members for select using (true);
@@ -55,5 +69,42 @@ create policy "members change themes" on public.themes for update to authenticat
 create policy "members remove themes" on public.themes for delete to authenticated
   using (exists (select 1 from public.members where user_id = auth.uid()));
 
+-- Members edit only their own profile.
+create policy "update own profile" on public.members for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Invites: created and redeemed only through the two functions below.
+create policy "see own invites" on public.invites for select to authenticated using (created_by = auth.uid());
+create policy "revoke own unused invites" on public.invites for delete to authenticated using (created_by = auth.uid() and used_by is null);
+
+create or replace function public.create_invite() returns text
+language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  if not exists (select 1 from public.members where user_id = auth.uid()) then raise exception 'Only members can invite'; end if;
+  if (select count(*) from public.invites where created_by = auth.uid() and used_by is null and expires_at > now()) >= 10 then
+    raise exception 'Too many open invites'; end if;
+  c := encode(extensions.gen_random_bytes(12), 'hex');
+  insert into public.invites (code, created_by) values (c, auth.uid());
+  return c;
+end $$;
+
+create or replace function public.redeem_invite(p_code text, p_name text, p_handle text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare inv public.invites%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if exists (select 1 from public.members where user_id = auth.uid()) then return; end if;
+  select * into inv from public.invites where code = p_code for update;
+  if not found or inv.used_by is not null or inv.expires_at < now() then raise exception 'This invite is used or has expired'; end if;
+  insert into public.members (user_id, name, handle) values (auth.uid(), p_name, lower(p_handle));
+  update public.invites set used_by = auth.uid(), used_at = now() where code = p_code;
+end $$;
+
+revoke all on function public.create_invite() from public, anon;
+revoke all on function public.redeem_invite(text, text, text) from public, anon;
+grant execute on function public.create_invite() to authenticated;
+grant execute on function public.redeem_invite(text, text, text) to authenticated;
+
 -- After creating your login under Authentication > Users, run:
--- insert into public.members select id, 'Helgi' from auth.users where email = 'YOU@EXAMPLE.COM';
+-- insert into public.members (user_id, name, handle) select id, 'Helgi', 'helgi' from auth.users where email = 'YOU@EXAMPLE.COM';

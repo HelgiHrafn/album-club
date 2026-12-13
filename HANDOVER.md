@@ -1,4 +1,4 @@
-# Handover (12 Dec 2026, evening)
+# Handover (13 Dec 2026)
 
 ## Goal
 Helgi listens to about one album a week and logs a rating and review. Paste a Spotify album
@@ -25,6 +25,7 @@ the link can read. A friend or two may get their own logins later.
   `python tools/cut-stage.py "<path>\looks\hands-white-black-source.webp" stage/dark --white --scope ".t-D.dark"`
   (`--white`: record = geometric disc fitted to its rim light, back/thumbs = luminance key on the black). Looks A–C have no dark mode.
 - Album sources: each album has `source` (`spotify`, `musicbrainz`, `manual`; none = Spotify). The editor has a Spotify link / Search (MusicBrainz + Cover Art Archive, no login) / Manual picker. Stored in the existing jsonb `album`, no migration. Empty `cover` shows a placeholder star.
+- Phase B (branch `feature/members-invites`, not merged or pushed; needs `migrations/006-members-invites-queue.sql` first): invite links (`?invite=<code>` opens an in-page Join panel; `create_invite` / `redeem_invite` SQL functions), member profiles (`#/members`, `#/u/<handle>`: name, handle, bio, stats, sections; edit own profile), and a personal queue (reviews with `week` null, planned only; schedule into a week or pull from "From my queue" in a week editor). The header member `<select>` is replaced by a Members button. Accounts without an invite can sign up but have no `members` row, so they stay read-only.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
@@ -37,7 +38,7 @@ the link can read. A friend or two may get their own logins later.
 | `index.html` | Whole app: UI, Supabase calls, Spotify PKCE login, EN/IS text |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
-| `migrations/002-…sql` … `005-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen |
+| `migrations/002-…sql` … `006-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
 | `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify |
 | `README.md` | Setup steps |
@@ -72,8 +73,10 @@ the link can read. A friend or two may get their own logins later.
 
 ## Next steps
 1. Install on the phone and sign in there (home screen apps keep separate storage).
+2. Phase B: run `migrations/006-members-invites-queue.sql` in the SQL Editor, then merge. In Supabase turn ON "Allow new users to sign up" (Authentication → Sign In / Providers), keep "Confirm email" on, and add the Pages URL to Authentication → URL Configuration (Site URL + Redirect URLs). Strangers can then create accounts, but without an invite they have no `members` row and cannot write anything.
 
 ## Known limits
+- Friends beyond Spotify's 5-user limit can't load Spotify links; they use Search or Manual.
 - MusicBrainz allows about 1 request/second and often answers 503 (busy); the app spaces calls 1.1 s apart and retries twice. Cover Art Archive covers are often missing (stored empty, placeholder shown).
 - Manual albums have no track data unless typed in.
 - Short `spotify.link` URLs are not supported.

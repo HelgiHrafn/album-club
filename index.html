@@ -122,7 +122,7 @@ label>input,label>textarea,label>.row{margin-top:6px;text-transform:none;letter-
 .looks button{padding:4px;display:grid;place-items:center}
 .looks i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #fff6}
 .looks button[aria-pressed=true]{background:none;box-shadow:0 0 0 2px var(--focus) inset}
-select.who{width:auto;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--well-line);border-radius:8px;padding:8px 14px}
+select.who,select.sel{width:auto;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--well-line);border-radius:8px;padding:8px 14px}
 
 /* glass panels */
 .glass{position:relative;border-radius:14px;background:linear-gradient(var(--glass),var(--glass)) padding-box,var(--rim) border-box;border:1px solid transparent;
@@ -237,6 +237,36 @@ ol.tracks li.l .tn{color:var(--dim)}
 .thoughts{white-space:pre-line;margin-top:14px;padding:14px 16px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);line-height:1.6}
 .vrate{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .tag{font-size:13px;padding:4px 11px;border-radius:6px;border:1px solid var(--well-line);color:var(--dim)}
+/* pages: members, profile, join */
+.page{padding:22px}
+.back{display:inline-block;margin-bottom:12px;font-size:14px}
+.mlist{display:grid;gap:10px;margin-top:14px}
+.mem{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:10px;text-decoration:none;color:var(--ink);
+  background:linear-gradient(var(--well),var(--well)) padding-box,var(--tile-rim) border-box;border:1px solid transparent}
+.mem:hover{filter:brightness(1.1)}.mem:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mi{display:flex;flex-direction:column;min-width:0;flex:1}.mi b{overflow-wrap:anywhere}.ms{text-align:right;flex:none}
+.mono{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;background:var(--metal);color:var(--metal-ink);font:var(--h-sm);line-height:1}
+.mono.big{width:76px;height:76px;font-size:34px}
+.phead{display:flex;gap:18px;align-items:center}.phead>div:last-child{min-width:0}
+.phead h2{font:var(--h);overflow-wrap:anywhere}
+.bio{white-space:pre-line;margin:8px 0 0;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.stat{padding:10px 12px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);min-width:0}
+.stat .lab{margin:0 0 4px;font-size:11px}.stat b{display:block;font-weight:600;overflow-wrap:anywhere}
+.pact{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.psec h3{font:var(--h-sm);margin:26px 0 10px}
+.plist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.pi{display:flex;gap:12px;padding:10px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);min-width:0}
+.pi .cov{width:72px;flex:none;align-self:flex-start;cursor:inherit}.pi button.cov{cursor:pointer}
+.pt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}.pt b{overflow-wrap:anywhere}
+.qc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qc button,.qc select{padding:6px 12px;font-size:13px}.qc select{max-width:100%}
+.pf{margin-top:12px;padding-top:2px}
+.irow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.irow input{flex:1 1 220px;font-size:13px;min-width:0}
+.irow button{padding:8px 14px;font-size:13px}
+.inv{margin-top:14px}.inv .sub{margin-top:8px}
+#fq{margin:14px 0 16px}#fq .alist{margin-top:6px}#fq .arow img{width:44px;height:44px}
+#login p.sub{margin:6px 0 0}
+#login a.have{font-size:14px;display:inline-block;margin-top:12px}
 /* ---------- look D: paper, hairlines, black latex ---------- */
 .orn{display:none}
 .t-D .orn{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none}
@@ -244,7 +274,7 @@ ol.tracks li.l .tn{color:var(--dim)}
 .t-D .liquid,.t-D .veil{display:none}
 .t-D::before{content:"";position:fixed;inset:0;z-index:-2;opacity:.35;pointer-events:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D #note:not(:empty){border-radius:0}
+.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D .pi,.t-D .stat,.t-D .mem,.t-D #note:not(:empty){border-radius:0}
 .t-D .glass{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 .t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px var(--on)}
 .t-D button:not(.primary){box-shadow:none}
@@ -286,6 +316,7 @@ ol.tracks li.l .tn{color:var(--dim)}
   .alb h2{font:var(--h-sm)}
   dialog{padding:18px}
   .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .page{padding:16px}.phead{gap:14px}.mono.big{width:60px;height:60px;font-size:28px}
 }
 </style>
 </head>
@@ -340,7 +371,16 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   noClient:"Add your Spotify client ID in config.js first.",more:"Show more",less:"Show less",confirmDel:"Delete this album and its review?",
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
   spotifyErr:s=>"Spotify said "+s+(s===403?" – check the app's user list and Premium":""),rateLabel:"Rating out of 5 stars",
-  look:"Look",lang:"Language",darkMode:"Dark mode"},
+  look:"Look",lang:"Language",darkMode:"Dark mode",
+  members:"Members",home:"Home",noMember:"No such member",goHome:"Back to the club",albumsListened:"Albums listened",avgRating:"Average rating",firstShare:"First listens",favArtist:"Favourite artist",
+  ofN:(a,b)=>a+" of "+b,secWeek:"This week",secQueue:"Queue",secPlanned:"Planned",secReviews:"Reviews",noneYet:"Nothing here yet",viewWeeks:"View their weeks",viewMine:"View my weeks",
+  editProfile:"Edit profile",handle:"Handle",name:"Name",bio:"Bio",handleHint:"2–24 characters: a–z, 0–9, _ and -",badHandle:"Handle: 2–24 characters, a–z, 0–9, _ or -.",badName:"Name: 1–40 characters.",badBio:"Bio: at most 280 characters.",
+  handleTaken:"That handle is taken",invite:"Invite a friend",openInvites:"Open invites",copy:"Copy",copied:"Copied",revoke:"Revoke",expires:d=>"Expires "+d,inviteLink:"Invite link",
+  addQueue:"Add to queue",fromQueue:"From my queue",schedule:"Schedule",queue:"Queue",edit:"Edit",scheduleTo:"Schedule in week",
+  join:"Join Album Club",joinHint:"You've been invited. Create your account.",haveAccount:"I already have an account → Sign in",createAccount:"Create account",
+  checkEmail:"Check your email to confirm, then come back and sign in.",notMember:"Your account isn't a club member yet – ask a member for an invite link.",
+  passwordMin:"Password: at least 8 characters.",emailNeed:"Enter your email.",inviteBad:"This invite is used or has expired.",albumsShort:"albums",
+  profile:"Profile",},
 is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
@@ -356,7 +396,16 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   noClient:"Settu Spotify client ID í config.js fyrst.",more:"Sýna meira",less:"Sýna minna",confirmDel:"Eyða þessari plötu og umsögninni?",
   loadErr:"Gat ekki sótt umsagnir: ",testMode:"Prufuhamur: ekki búið að setja upp, svo það sem þú vistar geymist aðeins í þessum vafra.",
   spotifyErr:s=>"Spotify svaraði "+s+(s===403?" – athugaðu notendalista appsins og Premium":""),rateLabel:"Einkunn af 5 stjörnum",
-  look:"Útlit",lang:"Tungumál",darkMode:"Dökk stilling"}};
+  look:"Útlit",lang:"Tungumál",darkMode:"Dökk stilling",
+  members:"Meðlimir",home:"Heim",noMember:"Enginn slíkur meðlimur",goHome:"Aftur í klúbbinn",albumsListened:"Plötur hlustaðar",avgRating:"Meðaleinkunn",firstShare:"Fyrsta hlustun",favArtist:"Uppáhaldsflytjandi",
+  ofN:(a,b)=>a+" af "+b,secWeek:"Þessi vika",secQueue:"Biðröð",secPlanned:"Á dagskrá",secReviews:"Umsagnir",noneYet:"Ekkert hér enn",viewWeeks:"Skoða vikurnar þeirra",viewMine:"Skoða mínar vikur",
+  editProfile:"Breyta prófíl",handle:"Notandanafn",name:"Nafn",bio:"Um mig",handleHint:"2–24 stafir: a–z, 0–9, _ og -",badHandle:"Notandanafn: 2–24 stafir, a–z, 0–9, _ eða -.",badName:"Nafn: 1–40 stafir.",badBio:"Um mig: mest 280 stafir.",
+  handleTaken:"Þetta notandanafn er tekið",invite:"Bjóddu vini",openInvites:"Opin boð",copy:"Afrita",copied:"Afritað",revoke:"Afturkalla",expires:d=>"Rennur út "+d,inviteLink:"Boðshlekkur",
+  addQueue:"Bæta í biðröð",fromQueue:"Úr minni biðröð",schedule:"Setja á viku",queue:"Biðröð",edit:"Breyta",scheduleTo:"Setja á viku",
+  join:"Skráðu þig í Plötuklúbbinn",joinHint:"Þér hefur verið boðið. Búðu til aðgang.",haveAccount:"Ég á nú þegar aðgang → Skrá inn",createAccount:"Stofna aðgang",
+  checkEmail:"Athugaðu tölvupóstinn þinn til að staðfesta og komdu svo aftur og skráðu þig inn.",notMember:"Aðgangurinn þinn er ekki í klúbbnum enn – biddu meðlim um boðshlekk.",
+  passwordMin:"Lykilorð: að minnsta kosti 8 stafir.",emailNeed:"Settu inn netfangið þitt.",inviteBad:"Þetta boð er notað eða útrunnið.",albumsShort:"plötur",
+  profile:"Prófíll",}};
 let lang=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("is")?"is":"en");
 const t=(k,...a)=>{const v=T[lang][k]??T.en[k]??k;return typeof v==="function"?v(...a):v};
 
@@ -428,7 +477,7 @@ const spark=(x,y,s,d=0)=>`<svg class="sp" viewBox="0 0 24 24" style="left:${x};t
 $("header").insertAdjacentHTML("afterbegin",spark("-14px","-6px",22)+spark("min(300px,55%)","4px",13,1.3));
 
 /* ---------- data ---------- */
-let reviews=[],members=[],themes={},me=null,viewing=null,note="";
+let reviews=[],members=[],themes={},invites=[],me=null,viewing=null,note="";
 const norm=r=>({...r,status:r.status||"listened",
   thoughts:r.thoughts??[r.first_impression,r.verdict].filter(Boolean).join("\n\n"),
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
@@ -446,8 +495,25 @@ async function load(){
     if(m.error||r.error){note=t("loadErr")+(m.error||r.error).message;render();return}
     members=m.data;reviews=r.data.map(norm);themes=Object.fromEntries((th.data||[]).map(x=>[x.week,x.theme]));note="";
     if(!members.some(x=>x.user_id===viewing)) viewing=isMember()?me.id:members[0]?.user_id;
-  }else{reviews=demoRows().map(norm);themes=store.get("themes",{});note="testMode"}
+    invites=isMember()?((await sb.from("invites").select()).data||[]).filter(i=>i.created_by===me.id&&!i.used_by&&new Date(i.expires_at)>Date.now()).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))):[];
+  }else{reviews=demoRows().map(norm);themes=store.get("themes",{});note="testMode";
+    members=[{user_id:"demo",name:"You",handle:"you",bio:"",...store.get("profile",{})}]}
   render();
+  if(LIVE) await pendingInvite();
+}
+/* ---------- routes: #/ (home), #/members, #/u/<handle> ---------- */
+const route=()=>{const [a,b]=location.hash.replace(/^#\/?/,"").split("/");
+  return a==="members"?{p:"members"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
+addEventListener("hashchange",()=>{$("#dlg").close();render();scrollTo(0,0)});
+const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
+const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
+const rowsOf=m=>LIVE?reviews.filter(r=>r.user_id===m.user_id):reviews;
+const isOwn=m=>!LIVE||(!!me&&m.user_id===me.id);
+const wk=d=>WEEKS.find(k=>k.date===d);
+const myQueue=()=>reviews.filter(r=>!r.week&&(!LIVE||r.user_id===me?.id));
+async function setWeek(id,date){ // move an album into a week (or null = back to the queue)
+  if(LIVE){const {error}=await sb.from("reviews").update({week:date,updated_at:new Date().toISOString()}).eq("id",id);return error?.message||""}
+  store.set("demo",demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x).map(x=>x.id===id?{...x,week:date}:x));return "";
 }
 
 /* ---------- page ---------- */
@@ -461,15 +527,21 @@ function render(){
   if(look==="D"){const d=dark();bar.insertAdjacentHTML("beforeend",`<div class="seg"><button type="button" class="tmode" id="tmode" aria-pressed="${d}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${d?SUN:MOON}</button></div>`);
     $("#tmode").onclick=()=>{const n=d?"light":"dark";if(n==="dark"===mq.matches) localStorage.removeItem("lookDMode"); else localStorage.setItem("lookDMode",n);applyLook();render()}}
   bar.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{look=b.dataset.look;localStorage.setItem("look",look);applyLook();render()});
-  bar.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem("lang",lang);$("#dlg").close();if(!$("#login").hidden) signIn(true);render()});
+  bar.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem("lang",lang);$("#dlg").close();if(!$("#login").hidden) (panel==="join"?joinPanel(true):signIn(true));render()});
+  const rt=route();
+  bar.insertAdjacentHTML("beforeend",(rt.p!=="home"?`<button type="button" id="homeBtn">${t("home")}</button>`:"")+`<button type="button" id="membersBtn" aria-pressed="${rt.p==="members"}">${t("members")}</button>`);
+  $("#membersBtn").onclick=()=>{location.hash="#/members"};
+  if($("#homeBtn")) $("#homeBtn").onclick=()=>{location.hash="#/"};
   if(LIVE){
-    if(members.length>1){const s=document.createElement("select");s.className="who";
-      s.innerHTML=members.map(m=>`<option value="${esc(m.user_id)}" ${m.user_id===viewing?"selected":""}>${esc(m.name)}</option>`).join("");
-      s.onchange=()=>{viewing=s.value;render()};bar.append(s)}
     const b=document.createElement("button");b.id="auth";b.textContent=me?t("signOut"):t("signIn");
     b.onclick=me?async()=>{await sb.auth.signOut();load()}:()=>signIn();bar.append(b);
   }
-
+  if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
+  if(rt.p==="members") return membersPage();
+  if(rt.p==="user") return profilePage(members.find(m=>m.handle===rt.h));
+  renderHome();
+}
+function renderHome(){
   const w=thisWeek(),rows=weekRows(w);
   const card=r=>{const a=r.album,pl=planned(r);return`<article class="alb${pl?" planned":""}">
     <button type="button" class="cov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(coverSrc(a))}" alt=""><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></button>
@@ -520,9 +592,11 @@ async function saveTheme(w,v){
 }
 
 /* ---------- sign in: an in-page form, not a modal, so password managers can offer to save ---------- */
+let panel="",joinShown=false;
 function signIn(keep){
   const p=$("#login");
-  if(!p.hidden&&!keep){p.hidden=true;return}
+  if(!p.hidden&&!keep&&panel==="in"){p.hidden=true;return}
+  panel="in";
   p.innerHTML=`<form method="post" action="#" autocomplete="on"><h2 class="c">${t("signIn")}</h2>
   <label for="li-email">${t("email")}</label><input id="li-email" name="email" type="email" required autocomplete="username">
   <label for="li-pw">${t("password")}</label><input id="li-pw" name="password" type="password" required autocomplete="current-password">
@@ -534,6 +608,148 @@ function signIn(keep){
     if(error){p.querySelector(".msg").textContent=error.message;return}
     p.hidden=true;viewing=null;load()};
   if(!keep) p.querySelector("#li-email").focus();
+}
+
+/* ---------- join with an invite: same in-page panel (a modal would lose the password manager prompt) ---------- */
+function joinPanel(keep,err){
+  const p=$("#login"),old=keep&&panel==="join"&&!p.hidden&&p.querySelector("form");
+  const prev=old?Object.fromEntries(new FormData(old)):{},info=store.get("inviteInfo",{}),signed=!!me;
+  const v=k=>esc(prev[k]??info[k]??"");
+  panel="join";
+  p.innerHTML=`<form method="post" action="#" autocomplete="on" novalidate><h2 class="c">${t("join")}</h2><p class="sub sm">${t("joinHint")}</p>
+  <label for="jn-name">${t("name")}</label><input id="jn-name" name="name" maxlength="40" required autocomplete="name" value="${v("name")}">
+  <label for="jn-handle">${t("handle")}</label><input id="jn-handle" name="handle" maxlength="24" required autocomplete="off" autocapitalize="none" spellcheck="false" value="${v("handle")}" aria-describedby="jn-hint">
+  <div class="sub sm" id="jn-hint" style="margin-top:4px">${t("handleHint")}</div>
+  ${signed?"":`<label for="jn-email">${t("email")}</label><input id="jn-email" name="email" type="email" required autocomplete="username" value="${v("email")}">
+  <label for="jn-pw">${t("password")}</label><input id="jn-pw" name="password" type="password" minlength="8" required autocomplete="new-password">`}
+  <div class="msg" role="status">${esc(err||"")}</div>
+  ${signed?"":`<a href="#" class="have">${t("haveAccount")}</a>`}
+  <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("cancel")}</button><button class="primary">${t("createAccount")}</button></div></form>`;
+  p.hidden=false;
+  const f=p.querySelector("form"),msg=p.querySelector(".msg"),say=m=>msg.textContent=m;
+  const nm=f.elements.name,hd=f.elements.handle;let touched=!!hd.value;
+  nm.oninput=()=>{if(!touched) hd.value=slug(nm.value);check()};
+  const check=()=>say(hd.value&&!HANDLE.test(hd.value)?t("badHandle"):"");
+  hd.oninput=()=>{touched=true;if(hd.value!==hd.value.toLowerCase()) hd.value=hd.value.toLowerCase();check()};
+  p.querySelector(".x").onclick=()=>p.hidden=true;
+  p.querySelector(".have")?.addEventListener("click",e=>{e.preventDefault();signIn(true)});
+  f.onsubmit=async e=>{e.preventDefault();
+    const d=Object.fromEntries(new FormData(f)),name=d.name.trim(),handle=d.handle.trim().toLowerCase(),btn=f.querySelector(".primary");
+    if(!name||name.length>40) return say(t("badName"));
+    if(!HANDLE.test(handle)) return say(t("badHandle"));
+    if(!me&&!d.email.trim()) return say(t("emailNeed"));
+    if(!me&&d.password.length<8) return say(t("passwordMin"));
+    const code=localStorage.getItem("invite");if(!code) return say(t("inviteBad"));
+    store.set("inviteInfo",{name,handle});btn.disabled=true;say("");
+    if(!me){const {data,error}=await sb.auth.signUp({email:d.email.trim(),password:d.password,options:{emailRedirectTo:REDIRECT}});
+      if(error){btn.disabled=false;return say(error.message)}
+      if(!data?.session){btn.disabled=false;return say(t("checkEmail"))}}
+    const e2=await redeem(code,name,handle);if(e2){btn.disabled=false;say(e2)}};
+  if(!keep) (nm.value?hd:nm).focus();
+}
+async function redeem(code,name,handle){ // "" on success, else the message to show
+  const {error}=await sb.rpc("redeem_invite",{p_code:code,p_name:name,p_handle:handle});
+  if(error){if(taken(error.message)) return t("handleTaken");
+    if(/used or has expired/i.test(error.message)){localStorage.removeItem("invite");localStorage.removeItem("inviteInfo");return t("inviteBad")}
+    return error.message}
+  localStorage.removeItem("invite");localStorage.removeItem("inviteInfo");
+  $("#login").hidden=true;viewing=null;await load();return "";
+}
+let inviteTried=false;
+async function pendingInvite(){ // signed in, not a member, holding an invite code: redeem it
+  const code=localStorage.getItem("invite");if(!code) return;
+  if(isMember()){localStorage.removeItem("invite");localStorage.removeItem("inviteInfo");return}
+  if(!me){if(!joinShown){joinShown=true;joinPanel()}return}
+  const info=store.get("inviteInfo",null);
+  if(info?.name&&info?.handle&&!inviteTried){inviteTried=true;const e=await redeem(code,info.name,info.handle);if(!e) return;joinPanel(false,e);return}
+  if($("#login").hidden||panel!=="join") joinPanel(false,"");
+}
+
+/* ---------- members and profile pages (they replace the home content) ---------- */
+const mono=(m,cls="")=>`<span class="mono ${cls}" aria-hidden="true">${esc([...(m.name||"").trim()][0]?.toUpperCase()||"?")}</span>`;
+function stats(m){
+  const rs=rowsOf(m).filter(r=>!planned(r)&&r.week),sc=rs.filter(r=>r.score),fl=rs.filter(r=>r.first_listen!=null),arts={};
+  rs.forEach(r=>{const a=r.album?.artist;if(a) arts[a]=(arts[a]||0)+1});
+  const fav=Object.entries(arts).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]))[0];
+  return{n:rs.length,nsc:sc.length,avg:sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,fl:fl.length,first:fl.filter(r=>r.first_listen===true).length,fav:fav?fav[0]:""};
+}
+function page(title,html){
+  document.title=title+" · "+t("club");$("#grid").innerHTML="";$("#hero").innerHTML=html;arm($("#hero"));
+}
+function membersPage(){
+  const list=[...members].sort((a,b)=>a.name.localeCompare(b.name));
+  page(t("members"),`<section class="glass page"><a class="back" href="#/">‹ ${t("home")}</a><h2 class="c">${t("members")}</h2><div class="mlist">${list.map(m=>{const s=stats(m);
+    return`<a class="mem" href="#/u/${encodeURIComponent(m.handle)}">${mono(m)}<span class="mi"><b>${esc(m.name)}</b><span class="sub sm">@${esc(m.handle)}</span></span>
+    <span class="ms sm sub">${s.n} ${t("albumsShort")}<br>${s.nsc?(s.avg/2).toFixed(1)+" ★":"–"}</span></a>`}).join("")}</div></section>`);
+}
+function profilePage(m){
+  if(!m) return page(t("noMember"),`<section class="glass page"><h2 class="c">${t("noMember")}</h2><p><a href="#/">‹ ${t("goHome")}</a></p></section>`);
+  const own=isOwn(m),s=stats(m),rs=rowsOf(m),cur=thisWeek().date;
+  const byWeek=(a,b)=>a.week.localeCompare(b.week)||a.id-b.id;
+  const secs=[["secWeek",rs.filter(r=>r.week===cur).sort(byWeek)],["secQueue",rs.filter(r=>!r.week).sort((a,b)=>a.id-b.id)],
+    ["secPlanned",rs.filter(r=>r.week>cur&&planned(r)).sort(byWeek)],["secReviews",rs.filter(r=>r.week&&!planned(r)).sort((a,b)=>b.week.localeCompare(a.week)||b.id-a.id)]];
+  const opts=WEEKS.filter(k=>k.date>=cur).map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("");
+  const item=r=>{const a=r.album,pl=planned(r),k=r.week&&wk(r.week),q=!r.week,img=`<img src="${esc(coverSrc(a))}" alt="">`;
+    return`<article class="pi${pl?" planned":""}" data-id="${r.id}">${own||!q?`<button type="button" class="cov" data-open="${r.id}" aria-label="${esc(a.name)}">${img}</button>`:`<div class="cov">${img}</div>`}
+    <div class="pt"><b>${esc(a.name)}</b><div class="sub sm">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
+    ${k?`<div class="sub sm">${t("week")} ${k.n} · ${esc(range(k,false))}</div>`:""}
+    ${!pl&&r.score?starsHTML(r.score,"sm"):""}${!pl&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"6em"):""}
+    ${own&&q?`<div class="qc"><select class="sel" aria-label="${t("scheduleTo")}">${opts}</select><button type="button" data-act="sched">${t("schedule")}</button><button type="button" data-act="edit">${t("edit")}</button><button type="button" data-act="del">${t("del")}</button></div>`:""}</div></article>`};
+  const link=c=>REDIRECT+"?invite="+c;
+  const inv=own&&LIVE?`<div class="inv"><div class="lab">${t("openInvites")}</div>${invites.map(i=>`<div class="irow"><input readonly value="${esc(link(i.code))}" aria-label="${t("inviteLink")}"><button type="button" data-copy="${esc(i.code)}">${t("copy")}</button><button type="button" data-revoke="${esc(i.code)}">${t("revoke")}</button></div>`).join("")}</div>`:"";
+  page(m.name,`<section class="glass page"><a class="back" href="#/members">‹ ${t("members")}</a>
+   <div class="phead">${mono(m,"big")}<div><h2><span class="c">${esc(m.name)}</span></h2><div class="sub">@${esc(m.handle)}</div></div></div>
+   ${m.bio?`<p class="bio">${esc(m.bio)}</p>`:""}
+   <div class="stats"><div class="stat"><div class="lab">${t("albumsListened")}</div><b>${s.n}</b></div>
+    <div class="stat"><div class="lab">${t("avgRating")}</div><b>${s.nsc?`${starsHTML(s.avg,"sm")} ${(s.avg/2).toFixed(1)}`:"–"}</b></div>
+    <div class="stat"><div class="lab">${t("firstShare")}</div><b>${s.fl?`${Math.round(100*s.first/s.fl)}% <span class="sub sm">(${t("ofN",s.first,s.fl)})</span>`:"–"}</b></div>
+    <div class="stat"><div class="lab">${t("favArtist")}</div><b>${s.fav?esc(s.fav):"–"}</b></div></div>
+   <div class="pact"><button type="button" id="vw">${own?t("viewMine"):t("viewWeeks")}</button>
+   ${own?`<button type="button" id="pedit">${t("editProfile")}</button>${LIVE?`<button type="button" id="pinv" class="primary">${t("invite")}</button>`:""}`:""}</div>
+   <div class="msg" id="pmsg" role="status"></div>
+   ${own?`<form class="pf" id="pform" hidden novalidate><label>${t("name")}<input name="name" maxlength="40" value="${esc(m.name)}" autocomplete="off"></label>
+    <label>${t("handle")}<input name="handle" maxlength="24" value="${esc(m.handle)}" autocomplete="off" autocapitalize="none" spellcheck="false"></label><div class="sub sm">${t("handleHint")}</div>
+    <label>${t("bio")}<textarea name="bio" rows="3" maxlength="280">${esc(m.bio)}</textarea></label><div class="msg" role="status"></div>
+    <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("cancel")}</button><button class="primary">${t("save")}</button></div></form>`:""}
+   ${inv}
+   ${secs.map(([k,list])=>`<div class="psec" data-sec="${k}"><h3 class="c">${t(k)}</h3>${list.length?`<div class="plist">${list.map(item).join("")}</div>`:`<div class="sub">${t("noneYet")}</div>`}</div>`).join("")}
+   ${own?`<button type="button" class="ghost" id="addq">＋ ${t("addQueue")}</button>`:""}</section>`);
+  bindProfile(m);
+}
+function bindProfile(m){
+  const R=$("#hero"),$$=s=>R.querySelector(s),pmsg=$$("#pmsg");
+  $$("#vw").onclick=()=>{viewing=m.user_id;location.hash="#/"};
+  const addq=$$("#addq");if(addq) addq.onclick=()=>editor(null);
+  R.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const r=reviews.find(x=>x.id===+b.dataset.open);if(!r) return;
+    if(!r.week) return editor(null,r);viewing=m.user_id;openReview(wk(r.week),r.id)});
+  R.querySelectorAll(".pi .qc").forEach(c=>{const r=reviews.find(x=>x.id===+c.closest(".pi").dataset.id);
+    c.querySelector("[data-act=sched]").onclick=async()=>{const e=await setWeek(r.id,c.querySelector("select").value);if(e) pmsg.textContent=e;else load()};
+    c.querySelector("[data-act=edit]").onclick=()=>editor(null,r);
+    c.querySelector("[data-act=del]").onclick=async()=>{if(!confirm(t("confirmDel"))) return;
+      if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error){pmsg.textContent=error.message;return}}
+      else store.set("demo",demoRows().filter(x=>x.id!==r.id));
+      load()}});
+  const form=$$("#pform");
+  if(form){const say=x=>form.querySelector(".msg").textContent=x;
+    $$("#pedit").onclick=()=>{form.hidden=!form.hidden;if(!form.hidden) form.elements.name.focus()};
+    form.querySelector(".x").onclick=()=>form.hidden=true;
+    form.onsubmit=async e=>{e.preventDefault();
+      const f=Object.fromEntries(new FormData(form)),name=f.name.trim(),handle=f.handle.trim().toLowerCase(),bio=f.bio.trim();
+      if(!name||name.length>40) return say(t("badName"));
+      if(!HANDLE.test(handle)) return say(t("badHandle"));
+      if(bio.length>280) return say(t("badBio"));
+      if(LIVE){const {error}=await sb.from("members").update({name,handle,bio:bio||null}).eq("user_id",me.id);
+        if(error) return say(taken(error.message)?t("handleTaken"):error.message)}
+      else store.set("profile",{name,handle,bio});
+      if(handle!==m.handle) history.replaceState(null,"","#/u/"+handle);
+      await load()}}
+  const pinv=$$("#pinv");
+  if(pinv) pinv.onclick=async()=>{const {error}=await sb.rpc("create_invite");if(error){pmsg.textContent=error.message;return}await load()};
+  R.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const i=b.closest(".irow").querySelector("input");
+    try{await navigator.clipboard.writeText(i.value)}catch{i.select();document.execCommand?.("copy")}
+    b.textContent=t("copied");setTimeout(()=>{if(b.isConnected) b.textContent=t("copy")},1500)});
+  R.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=async()=>{const {error}=await sb.from("invites").delete().eq("code",b.dataset.revoke);
+    if(error){pmsg.textContent=error.message;return}await load()});
 }
 
 /* ---------- Spotify: authorization code with PKCE, no secret ---------- */
@@ -590,8 +806,8 @@ const albumId=s=>s.match(/(?:open\.spotify\.com\/(?:intl-[\w-]+\/)?album\/|spoti
  d.addEventListener("click",e=>{if(downOut&&e.target===d&&outside(e)) d.close();downOut=false})}
 function shell(w,body){
   const d=$("#dlg");
-  d.innerHTML=`<button type="button" class="xclose x" aria-label="${t("close")}" title="${t("close")}">×</button><div class="dh"><div class="kick">${t("week")} ${w.n} · ${esc(range(w))}</div><div class="theme-line" id="dth"></div></div>${body}`;
-  themeLine(d.querySelector("#dth"),w);
+  d.innerHTML=`<button type="button" class="xclose x" aria-label="${t("close")}" title="${t("close")}">×</button><div class="dh"><div class="kick">${w?`${t("week")} ${w.n} · ${esc(range(w))}`:t("queue")}</div>${w?`<div class="theme-line" id="dth"></div>`:""}</div>${body}`;
+  if(w) themeLine(d.querySelector("#dth"),w);
   d.querySelectorAll(".x").forEach(b=>b.onclick=()=>d.close());
   if(!d.open) d.showModal();
   arm(d);d.scrollTop=0;return d;
@@ -647,15 +863,16 @@ function viewer(w,r){
 }
 
 function editor(w,r,prefill,draft){
-  r=r||{};const rows=weekRows(w),src={...r,...(draft||{})};
+  r=r||{};const rows=w?weekRows(w):[],src={...r,...(draft||{})},queue=!r.id&&w?myQueue():[];
   let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
-  let status=src.status||"planned";
+  let status=w?src.status||"planned":"planned";
   let first=src.first_listen??null;
   const man=r.album?.source==="manual"?r.album:{};
   const stored=store.get("albumSource",null),osrc=r.album?.source;
   let pane=osrc==="musicbrainz"?"search":osrc==="manual"?"manual":r.album||prefill||draft?"spotify":!C.SPOTIFY_CLIENT_ID?"search":["spotify","search","manual"].includes(stored)?stored:"spotify";
-  const showBack=r.id?rows.length>1:rows.length>0;
+  const showBack=w&&(r.id?rows.length>1:rows.length>0);
   const d=shell(w,`<form novalidate>
+  ${queue.length?`<div id="fq"><div class="lab">${t("fromQueue")}</div><div class="alist">${queue.map(x=>`<button type="button" class="arow" data-id="${x.id}"><img src="${esc(coverSrc(x.album))}" alt=""><span><b>${esc(x.album.name)}</b><br><span class="sub">${esc(x.album.artist)}</span></span></button>`).join("")}</div></div>`:""}
   <div class="seg" id="srcseg" role="group" aria-label="${t("srcLabel")}">${["spotify","search","manual"].map(p=>`<button type="button" data-p="${p}" aria-pressed="${pane===p}">${t("src_"+p)}</button>`).join("")}</div>
   <div class="pane" id="p-spotify"><label>${t("link")}<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…" autocomplete="off" inputmode="url"><button type="button" id="fetch">${t("load")}</button></div></label></div>
   <div class="pane" id="p-search"><label>${t("searchLabel")}<div class="row"><input id="sq" placeholder="${t("searchPh")}" autocomplete="off"><button type="button" id="sgo">${t("searchGo")}</button></div></label><div class="alist sres" id="sres" role="status"></div></div>
@@ -668,7 +885,7 @@ function editor(w,r,prefill,draft){
    <label>${t("mTracks")}<textarea id="m-tracks" rows="5">${esc((man.tracks||[]).join("\n"))}</textarea></label>
    <button type="button" id="m-use">${t("mUse")}</button></div>
   <div id="card"></div>
-  <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
+  ${w?`<div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>`:""}
   <div id="lsec">
    <div class="rate"><div><div class="lab">${t("rating")}</div><div class="rater" id="rater"></div></div>
    <div><div class="lab">${t("replay")}</div><div class="seg" id="replay">${["Yes","Maybe","No"].map(o=>`<button type="button" data-v="${o}" aria-pressed="${replay===o}">${t(o)}</button>`).join("")}</div></div></div>
@@ -681,15 +898,15 @@ function editor(w,r,prefill,draft){
   </div></div>
   <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label>
   <div class="msg" role="status"></div>
-  ${r.id?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
+  ${r.id&&w?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
   <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button>`:""}
   <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></form>`);
   const q=s=>d.querySelector(s),msg=m=>q(".msg").textContent=m;
 
   const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
-  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#phint").hidden=s!=="planned";
-    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
-  q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
+  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#phint").hidden=s!=="planned"||!w;
+    q("#status")?.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
+  q("#status")?.querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   function tracks(focus){
     q("#trk").innerHTML=trackList(album,fav,least,true);
     q("#trk").querySelectorAll(".tg").forEach(b=>b.onclick=()=>{
@@ -728,7 +945,7 @@ function editor(w,r,prefill,draft){
     if(!id) return msg(t("badLink"));
     if(!C.SPOTIFY_CLIENT_ID) return msg(t("noClient"));
     msg(t("loading"));
-    try{const a=await getAlbum(id,{week:w.date,link,id:r.id??null,draft:draftNow()});
+    try{const a=await getAlbum(id,{week:w?w.date:null,link,id:r.id??null,draft:draftNow()});
       if(a) setAlbum(a)}
     catch(e){msg(e.message)}
   }
@@ -779,6 +996,7 @@ function editor(w,r,prefill,draft){
   q("#link").onpaste=()=>setTimeout(fetchIt);
   q("#link").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fetchIt()}};
   q("#back")?.addEventListener("click",()=>back(w));
+  d.querySelectorAll("#fq .arow").forEach(b=>b.onclick=async()=>{const e=await setWeek(+b.dataset.id,w.date);if(e) return msg(e);d.close();load()});
   q("#another")?.addEventListener("click",()=>editor(w));
   q("#del")?.addEventListener("click",async()=>{
     if(!confirm(t("confirmDel"))) return;
@@ -788,7 +1006,7 @@ function editor(w,r,prefill,draft){
   q("form").onsubmit=async e=>{e.preventDefault();
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
-    const row={week:w.date,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
+    const row={week:w?w.date:null,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
       picked_by:f.get("picked_by").trim()||null,fav_tracks:fav,least_tracks:least,updated_at:new Date().toISOString()};
     btn.disabled=true;btn.textContent=t("saving");
     if(LIVE){const {error}=r.id?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,user_id:me.id});
@@ -802,14 +1020,17 @@ function editor(w,r,prefill,draft){
 
 /* ---------- start ---------- */
 (async()=>{
-  const p=new URLSearchParams(location.search),saved=store.get("sp_pkce",null);
+  const p=new URLSearchParams(location.search),saved=store.get("sp_pkce",null),inv=p.get("invite");
+  if(inv&&/^[\w-]{1,64}$/.test(inv)){ // invite link: keep the code, drop it from the address bar
+    if(localStorage.getItem("invite")!==inv) localStorage.removeItem("inviteInfo");
+    localStorage.setItem("invite",inv);history.replaceState(null,"",REDIRECT+location.hash)}
   let resume=null;
   if(saved&&p.get("state")===saved.state){
     if(p.get("code")&&await token({grant_type:"authorization_code",code:p.get("code"),redirect_uri:REDIRECT,code_verifier:saved.v})) resume=saved.pending;
     localStorage.removeItem("sp_pkce");history.replaceState(null,"",REDIRECT);
   }
   await load();
-  if(resume&&mine()){const w=WEEKS.find(k=>k.date===resume.week);if(w) editor(w,reviews.find(x=>x.id===resume.id)||null,resume.link,resume.draft)}
+  if(resume&&mine()){const w=resume.week?WEEKS.find(k=>k.date===resume.week):null;if(w||resume.week===null) editor(w,reviews.find(x=>x.id===resume.id)||null,resume.link,resume.draft)}
 })();
 </script>
 </body>
