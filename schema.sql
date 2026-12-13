@@ -16,6 +16,7 @@ create table public.reviews (
   least_tracks text[] not null default '{}',
   picked_by text,
   status text not null default 'listened' check (status in ('listened','planned')),
+  first_listen boolean,
   updated_at timestamptz not null default now()
 );
 create index reviews_week_idx on public.reviews (week);

@@ -311,7 +311,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 
 /* ---------- language ---------- */
 const T={
-en:{club:"Album Club",thisWeek:"This week",nothing:"Nothing picked yet",addAlbum:"Add album",openWeek:"Open week",editReview:"Edit review",view:"View",
+en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",thisWeek:"This week",nothing:"Nothing picked yet",addAlbum:"Add album",openWeek:"Open week",editReview:"Edit review",view:"View",
   signIn:"Sign in",signOut:"Sign out",email:"Email",password:"Password",cancel:"Cancel",week:"Week",link:"Spotify album link",load:"Load",
   rating:"Rating",replay:"Replay?",Yes:"Yes",Maybe:"Maybe",No:"No",thoughts:"Thoughts",thoughtsPh:"First impressions, verdict, anything",
   tracks:"Tracks",fav:"Favourite",least:"Least favourite",favs:"Favourites",leasts:"Least favourites",pickedBy:"Picked by",
@@ -323,7 +323,7 @@ en:{club:"Album Club",thisWeek:"This week",nothing:"Nothing picked yet",addAlbum
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
   spotifyErr:s=>"Spotify said "+s+(s===403?" – check the app's user list and Premium":""),rateLabel:"Rating out of 5 stars",
   look:"Look",lang:"Language"},
-is:{club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
+is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
   tracks:"Lög",fav:"Uppáhald",least:"Síst í uppáhaldi",favs:"Uppáhaldslög",leasts:"Síst í uppáhaldi",pickedBy:"Valið af",
@@ -589,6 +589,7 @@ function viewer(w,r){
   const chips=(k,arr)=>arr?.length?`<div class="lab">${t(k)}</div><div class="chips">${arr.map(n=>`<span class="chip ${k}">${k==="favs"?HEART:DOWN}${esc(n)}</span>`).join("")}</div>`:"";
   const d=shell(w,`${albumCard(r.album,pl)}
   <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:r.score?starsHTML(r.score,"lg"):""}${!pl&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}</div>
+  ${r.first_listen===true?`<div class="tag">${t("firstListen")}</div>`:r.first_listen===false?`<div class="tag">${t("heardBefore")}</div>`:""}
   ${!pl&&r.thoughts?fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(14 * 1.6em + 30px)"):""}
   ${pl?"":chips("favs",r.fav_tracks)+chips("leasts",r.least_tracks)}
   ${r.picked_by?`<div class="lab">${t("pickedBy")}</div><div>${esc(r.picked_by)}</div>`:""}
@@ -601,6 +602,7 @@ function editor(w,r,prefill,draft){
   r=r||{};const rows=weekRows(w),src={...r,...(draft||{})};
   let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
   let status=src.status||"planned";
+  let first=src.first_listen??null;
   const showBack=r.id?rows.length>1:rows.length>0;
   const d=shell(w,`<form novalidate>
   <label>${t("link")}<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…" autocomplete="off" inputmode="url"><button type="button" id="fetch">${t("load")}</button></div></label>
@@ -613,6 +615,9 @@ function editor(w,r,prefill,draft){
    <div id="trk"></div>
   </div>
   <div class="sub sm" id="phint" style="margin-top:10px">${t("plannedHint")}</div>
+  <div><div class="lab">${t("firstListen")}?</div><div class="seg" id="first">
+  ${[[true,"firstListen"],[false,"heardBefore"]].map(([v,k])=>`<button type="button" data-v="${v}" aria-pressed="${first===v}">${t(k)}</button>`).join("")}
+  </div></div>
   <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label>
   <div class="msg" role="status"></div>
   ${r.id?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
@@ -650,8 +655,13 @@ function editor(w,r,prefill,draft){
   setScore(score);
   q("#replay").querySelectorAll("button").forEach(b=>b.onclick=()=>{replay=replay===b.dataset.v?"":b.dataset.v;
     q("#replay").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===replay))});
+  q("#first").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const value=b.dataset.v==="true";
+    first=first===value?null:value;
+    q("#first").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===String(first)));
+  });
 
-  const draftNow=()=>({thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,fav_tracks:fav,least_tracks:least});
+  const draftNow=()=>({thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,fav_tracks:fav,least_tracks:least});
   async function fetchIt(){
     const link=q("#link").value.trim(),id=albumId(link);
     if(!id) return msg(t("badLink"));
@@ -674,7 +684,7 @@ function editor(w,r,prefill,draft){
   q("form").onsubmit=async e=>{e.preventDefault();
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
-    const row={week:w.date,album,status,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
+    const row={week:w.date,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
       picked_by:f.get("picked_by").trim()||null,fav_tracks:fav,least_tracks:least,updated_at:new Date().toISOString()};
     btn.disabled=true;btn.textContent=t("saving");
     if(LIVE){const {error}=r.id?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,user_id:me.id});
