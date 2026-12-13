@@ -12,7 +12,7 @@ Note the address, e.g. `https://you.github.io/album-club/` (keep the trailing sl
 1. Create a project at supabase.com.
 2. SQL Editor: run `schema.sql`. (A project set up before the v2 page instead runs
    `migrations/002-stars-tracks-themes.sql` once.)
-3. Authentication > Sign In / Providers: turn OFF "Allow new users to sign up".
+3. Authentication > Sign In / Providers: for invites turn ON "Allow new users to sign up" (see Adding a friend); sign-ups without an invite can't write.
 4. Authentication > Users > Add user: your email and a password (auto-confirm).
 5. Run the `insert into public.members` line at the bottom of `schema.sql` with your email.
 6. Copy the project URL and publishable key into `config.js`.
@@ -26,10 +26,15 @@ Commit `config.js`, open the site, sign in, and paste an album link.
 On your phone use "Add to Home Screen".
 
 ## Adding a friend
-Add a user in Supabase, then:
-`insert into public.members select id, 'Name' from auth.users where email = 'friend@example.com';`
-If they should load albums themselves, also add them under your Spotify app's User Management.
-Viewing needs no account at all.
+Run `migrations/006-members-invites-queue.sql` (new projects get it through `schema.sql`), then in Supabase turn ON
+Authentication > Sign In / Providers > "Allow new users to sign up" (keep "Confirm email" on) and add your Pages address under
+Authentication > URL Configuration (Site URL and Redirect URLs).
+Then open your profile (Members, then your name), press "Invite a friend" and send them the link. They choose a name and
+handle, set a password, confirm their email and are members. Links work once and expire after 14 days; revoke an unused one from the same list.
+Accounts made without an invite can read but not write.
+Fallback by hand: add a user in Supabase, then
+`insert into public.members (user_id, name, handle) select id, 'Name', 'handle' from auth.users where email = 'friend@example.com';`
+Spotify's development mode allows 5 other users, so friends beyond that use Search or Manual in the album box. Viewing needs no account.
 
 ## Using it
 - Click a week to add an album. Paste a Spotify link, rate with stars (click the left half of a star for ½),
@@ -38,6 +43,7 @@ Viewing needs no account at all.
 - "Add another album" adds more than one album to a week. Mark each one Listened or Planned.
 - The four round swatches in the header switch the look. The last, Latex lace, shows gloved hands holding the album. In Latex lace a sun/moon button next to the language buttons switches to a dark version with white gloves; it follows your system setting until you press it.
 - The pencil at the top of a week adds or edits its theme. Clear the text to remove it.
+- Members lists everyone; a profile shows stats, this week, planned albums and reviews. On your own profile you can edit it, invite friends, and keep a queue of albums with no week yet (Schedule puts one in a week; a week's editor also offers "From my queue").
 - EN / IS in the top corner switches language.
 
 ## Notes

@@ -1,6 +1,7 @@
 """Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
-2. Signed-in path against a fake Supabase client: in-page sign-in, add, save."""
+2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
+3. Joining with an invite link."""
 import base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from playwright.async_api import async_playwright, expect
 
@@ -22,7 +23,7 @@ LINK = "https://open.spotify.com/album/1234567890abcdefghijkl"
 TOKEN = "localStorage.setItem('sp_tok',JSON.stringify({access:'x',refresh:'y',exp:Date.now()+3.6e6}));"
 
 FAKE_SB = """window.supabase={createClient(){
- const db={members:[{user_id:'u1',name:'Helgi'}],reviews:[],themes:[]};let session=null,nid=1;
+ const db={members:[{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}],reviews:[],themes:[],invites:[]};let session=null,nid=1;window.__calls=[];
  const from=tbl=>{let op='select',val=null;const f=[];const api={
   select(){return api},order(){return api},eq(k,v){f.push([k,v]);return api},
   insert(p){op='insert';val=p;return api},update(p){op='update';val=p;return api},delete(){op='delete';return api},upsert(p){op='upsert';val=p;return api},
@@ -34,8 +35,17 @@ FAKE_SB = """window.supabase={createClient(){
    else if(op==='delete') db[tbl]=db[tbl].filter(r=>!m(r));
    else if(op==='upsert'){const i=db[tbl].findIndex(r=>r.week===val.week);i>=0?Object.assign(db[tbl][i],val):db[tbl].push(val)}
    return Promise.resolve(out).then(ok,bad)}};return api};
- return{from,auth:{getSession:async()=>({data:{session}}),
+ const rpc=async(fn,a)=>{window.__calls.push(fn);
+  if(!session) return{data:null,error:{message:'permission denied'}};
+  if(fn==='create_invite'){const code='code'+(nid++)+'x';db.invites.push({code,created_by:session.user.id,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12096e5).toISOString(),used_by:null});return{data:code,error:null}}
+  if(fn==='redeem_invite'){if(db.members.some(m=>m.user_id===session.user.id)) return{data:null,error:null};
+   if(a.p_code!=='abc') return{data:null,error:{message:'This invite is used or has expired'}};
+   if(db.members.some(m=>m.handle===a.p_handle)) return{data:null,error:{message:'duplicate key value violates unique constraint "members_handle_key"'}};
+   db.members.push({user_id:session.user.id,name:a.p_name,handle:a.p_handle,bio:null});return{data:null,error:null}}};
+ return{from,rpc,auth:{getSession:async()=>({data:{session}}),
   signInWithPassword:async({email,password})=>password==='pw'?(session={user:{id:'u1',email}},{error:null}):{error:{message:'Invalid login credentials'}},
+  signUp:async({email,password})=>{window.__calls.push('signUp');if(email==='confirm@example.com') return{data:{user:{id:'u3'},session:null},error:null};
+   session={user:{id:'u2',email}};return{data:{user:session.user,session},error:null}},
   signOut:async()=>{session=null}}}}};"""
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
@@ -205,6 +215,29 @@ async def test_mode(b, name, width):
     await pg.click("#dlg .xclose")
     assert await pg.evaluate("[...document.querySelectorAll('[data-w=\"2027-04-05\"] .mini img')].every(i=>i.complete&&i.naturalWidth>0)"), "placeholder tile"
 
+    # Members, profile and personal queue in test mode
+    await pg.click("#membersBtn"); await expect(pg.locator(".mem")).to_have_count(1)
+    await expect(pg.locator(".mem")).to_contain_text("@you")
+    await pg.click(".mem")
+    await expect(pg.locator(".phead h2")).to_have_text("You")
+    await expect(pg.locator("#pinv")).to_have_count(0)                       # invites need a Supabase project
+    await pg.click("#addq")
+    await expect(pg.locator("#dlg .kick")).to_have_text("Queue")
+    await expect(pg.locator("#dlg #status")).to_have_count(0); await expect(pg.locator("#dlg #dth")).to_have_count(0)
+    await pg.click("#srcseg [data-p=spotify]")
+    await pg.fill("#link", LINK); await pg.click("#fetch")
+    await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
+    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(1)
+    await pg.screenshot(path=f"{OUT}/{name}-7-profile.png")
+    await pg.select_option(".qc select", "2026-12-14"); await pg.click("[data-act=sched]")
+    await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
+    await expect(pg.locator("[data-sec=secPlanned] .pi", has_text="Week 2 ·")).to_have_count(1)
+    await pg.click("#homeBtn")
+    await expect(pg.locator("[data-w='2026-12-14'] .mini")).to_have_count(1)
+    await pg.evaluate("location.hash='#/u/nobody'"); await expect(pg.locator("#hero h2")).to_have_text("No such member")
+    await pg.click("#homeBtn")
+
     # Looks and Icelandic
     for k in "BCD":
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
@@ -269,16 +302,28 @@ async def test_mode(b, name, width):
     await pg.click("[data-w='2026-12-07']"); await pg.click(".arow >> nth=1"); await pg.click("#del"); await pg.wait_for_timeout(300)
     await expect(pg.locator("[data-w='2026-12-07'].two")).to_have_count(0)
 
+    # Profile pages in Look D, light and dark
+    await pg.evaluate("location.hash='#/u/you'"); await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(600)
+    await expect(pg.locator("[data-sec=secReviews] .pi").first).to_be_visible()
+    await pg.screenshot(path=f"{OUT}/{name}-profile-D.png", full_page=True)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "profile overflow"
+    await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f"{OUT}/{name}-profile-D-dark.png", full_page=True)
+    await pg.evaluate("location.hash='#/members'"); await pg.wait_for_timeout(300)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "members overflow"
+    await pg.screenshot(path=f"{OUT}/{name}-members-D-dark.png")
+    await pg.evaluate("location.hash='#/'"); await pg.click(".looks [data-look=A]"); await pg.emulate_media(color_scheme="light")
     width_used = await pg.evaluate("document.documentElement.scrollWidth")
     print(name, "errors:", errs, "| width:", width_used, "| hero:", kick, "| tile:", tile)
     assert not errs and width_used <= width
     await pg.close()
 
-async def signed_in(b):
-    pg, errs = await page(b, 1100, "window.CONFIG={SUPABASE_URL:'https://x.supabase.co',SUPABASE_KEY:'k',SPOTIFY_CLIENT_ID:'test'}", FAKE_SB)
+async def signed_in(b, name, width):
+    pg, errs = await page(b, width, "window.CONFIG={SUPABASE_URL:'https://x.supabase.co',SUPABASE_KEY:'k',SPOTIFY_CLIENT_ID:'test'}", FAKE_SB)
     await pg.add_init_script(TOKEN + "localStorage.setItem('lang','en')")
     await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1200)
     await expect(pg.locator("#open")).to_be_hidden()                     # visitor, empty week: no edit button
+    await expect(pg.locator("#hero .who, header select")).to_have_count(0)
     await pg.click("#auth")
     await expect(pg.locator("#login")).to_be_visible()
     await expect(pg.locator("dialog[open]")).to_have_count(0)            # not a modal
@@ -291,8 +336,116 @@ async def signed_in(b):
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     await pg.click("#save"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero h2")).to_have_text("Fake Second Album")
-    print("signed-in errors:", errs)
+    # mark it listened with a rating, so the profile has stats
+    await pg.click("#open"); await pg.click("#status [data-s=listened]"); await pg.click("#first [data-v=true]")
+    await pg.locator("#rater .stars").focus(); await pg.keyboard.press("End"); await pg.keyboard.press("ArrowLeft"); await pg.keyboard.press("ArrowLeft")
+    await pg.fill("[name=thoughts]", "Better than expected."); await pg.click("#save"); await pg.wait_for_timeout(300)
+
+    # Members and profile pages
+    await pg.click("#membersBtn")
+    await expect(pg.locator(".mem")).to_have_count(1)
+    await expect(pg.locator(".mem")).to_contain_text("@helgi")
+    await pg.click(".mem")
+    await expect(pg.locator(".phead h2")).to_have_text("Helgi")
+    st = await pg.locator(".stat b").all_inner_texts()
+    assert st[0] == "1" and "4.0" in st[1] and st[2].startswith("100%") and st[3] == "Fake Band", st
+    await expect(pg.locator("[data-sec=secWeek] .pi")).to_have_count(1)
+    await expect(pg.locator("[data-sec=secReviews] .pi")).to_have_count(1)
+    await expect(pg.locator("[data-sec=secReviews] .quote")).to_have_text("Better than expected.")
+    await pg.evaluate("location.hash='#/u/nobody'"); await expect(pg.locator("#hero h2")).to_have_text("No such member")
+    await pg.evaluate("location.hash='#/u/helgi'")
+
+    # Edit own profile
+    await pg.click("#pedit"); await pg.fill("#pform [name=handle]", "Bad Handle!"); await pg.click("#pform .primary")
+    await expect(pg.locator("#pform .msg")).to_contain_text("Handle:")
+    await pg.fill("#pform [name=handle]", "helgi"); await pg.fill("#pform [name=bio]", "Listens to one album a week.")
+    await pg.click("#pform .primary")
+    await expect(pg.locator(".bio")).to_have_text("Listens to one album a week.")
+    await expect(pg.locator("#pform")).to_have_count(1); await expect(pg.locator("#pform")).to_be_hidden()
+
+    # Invite: creates a link, revoke removes it
+    await pg.click("#pinv")
+    await expect(pg.locator(".irow input")).to_have_count(1)
+    link = await pg.locator(".irow input").input_value()
+    assert "?invite=code" in link, link
+    await pg.click("[data-copy]"); await expect(pg.locator("[data-copy]")).to_have_text("Copied")
+    await pg.click("#pinv"); await expect(pg.locator(".irow")).to_have_count(2)
+    await pg.click("[data-revoke] >> nth=0"); await expect(pg.locator(".irow")).to_have_count(1)
+
+    # Queue: add, schedule, and pull one into a week from the week editor
+    await pg.click("#addq")
+    await expect(pg.locator("#dlg .kick")).to_have_text("Queue")
+    await expect(pg.locator("#dlg #status")).to_have_count(0); await expect(pg.locator("#dlg #dth")).to_have_count(0)
+    await pg.fill("#link", LINK); await pg.click("#fetch")
+    await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
+    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(1)
+    await pg.screenshot(path=f"{OUT}/{name}-signed-profile.png", full_page=True)
+    await pg.select_option(".qc select", "2026-12-21"); await pg.click("[data-act=sched]")
+    await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
+    await pg.click("#homeBtn")
+    await expect(pg.locator("[data-w='2026-12-21'] .mini")).to_have_count(1)
+    await pg.evaluate("location.hash='#/u/helgi'"); await pg.click("#addq"); await pg.fill("#link", LINK); await pg.click("#fetch"); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(1)
+    await pg.click("#homeBtn"); await pg.click("[data-w='2026-12-28']")
+    await expect(pg.locator("#fq .arow")).to_have_count(1)
+    await pg.screenshot(path=f"{OUT}/{name}-queue-pick.png")
+    await pg.click("#fq .arow")
+    await expect(pg.locator("[data-w='2026-12-28'] .mini")).to_have_count(1)
+    await pg.click("[data-w='2026-12-28']"); await expect(pg.locator("#fq")).to_have_count(0); await pg.click("#dlg .xclose")
+    await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
+    await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f"{OUT}/{name}-signed-profile-D.png", full_page=True)
+    await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f"{OUT}/{name}-signed-profile-D-dark.png", full_page=True)
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "signed-in profile overflow"
+    print(name, "signed-in errors:", errs)
     assert not errs
+    await pg.close()
+
+async def joining(b, name, width):
+    pg, errs = await page(b, width, "window.CONFIG={SUPABASE_URL:'https://x.supabase.co',SUPABASE_KEY:'k',SPOTIFY_CLIENT_ID:'test'}", FAKE_SB)
+    await pg.add_init_script(TOKEN + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/?invite=abc"); await pg.wait_for_timeout(1200)
+    await expect(pg.locator("#login")).to_be_visible(); await expect(pg.locator("#login h2")).to_have_text("Join Album Club")
+    await expect(pg.locator("dialog[open]")).to_have_count(0)
+    assert "invite" not in await pg.evaluate("location.search") and await pg.evaluate("localStorage.getItem('invite')") == "abc"
+    await pg.fill("#jn-name", "Anna Lee")
+    await expect(pg.locator("#jn-handle")).to_have_value("annalee")       # prefilled from the name
+    await pg.fill("#jn-handle", "Bad Handle!")
+    await expect(pg.locator("#login .msg")).to_contain_text("Handle:")
+    await pg.fill("#jn-email", "anna@example.com"); await pg.fill("#jn-pw", "longenough1"); await pg.click("#login .primary")
+    await expect(pg.locator("#login .msg")).to_contain_text("Handle:")
+    assert "signUp" not in await pg.evaluate("window.__calls"), "invalid handle reached the server"
+    await pg.screenshot(path=f"{OUT}/{name}-join.png")
+    await pg.fill("#jn-handle", "anna"); await pg.fill("#jn-pw", "short"); await pg.click("#login .primary")
+    await expect(pg.locator("#login .msg")).to_contain_text("at least 8")
+    await pg.fill("#jn-email", "confirm@example.com"); await pg.fill("#jn-pw", "longenough1"); await pg.click("#login .primary")
+    await expect(pg.locator("#login .msg")).to_contain_text("Check your email")
+    assert await pg.evaluate("localStorage.getItem('invite')") == "abc"   # kept for after the confirmation
+    await pg.fill("#jn-email", "anna@example.com"); await pg.fill("#jn-handle", "helgi"); await pg.click("#login .primary")
+    await expect(pg.locator("#login .msg")).to_have_text("That handle is taken")
+    await pg.fill("#jn-handle", "anna"); await pg.click("#login .primary")
+    await expect(pg.locator("#login")).to_be_hidden()
+    await expect(pg.locator("#auth")).to_have_text("Sign out")
+    await expect(pg.locator("#open")).to_be_visible()                     # a member now: can add albums
+    assert await pg.evaluate("localStorage.getItem('invite')") is None
+    await pg.click("#membersBtn"); await expect(pg.locator(".mem")).to_have_count(2)
+    await pg.screenshot(path=f"{OUT}/{name}-members.png")
+    await pg.locator(".mem", has_text="@anna").click()
+    await expect(pg.locator(".phead h2")).to_have_text("Anna Lee"); await expect(pg.locator("#pedit")).to_be_visible()
+    await expect(pg.locator("#note")).to_be_empty()
+    print(name, "join errors:", errs)
+    assert not errs
+    await pg.close()
+
+    # A signed-in account without an invite is not a member
+    pg, errs = await page(b, width, "window.CONFIG={SUPABASE_URL:'https://x.supabase.co',SUPABASE_KEY:'k',SPOTIFY_CLIENT_ID:'test'}", FAKE_SB.replace("session=null,nid=1","session={user:{id:'u9',email:'x@y.z'}},nid=1"))
+    await pg.add_init_script("localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1000)
+    await expect(pg.locator("#note")).to_contain_text("ask a member for an invite link")
+    await expect(pg.locator("#open")).to_be_hidden()
+    assert not errs, errs
     await pg.close()
 
 async def main():
@@ -300,7 +453,8 @@ async def main():
         b = await p.chromium.launch()
         for name, w in (("pc", 1100), ("phone", 390)):
             await test_mode(b, name, w)
-        await signed_in(b)
+        for name, w in (("pc", 1100), ("phone", 390)):
+            await signed_in(b, name, w); await joining(b, name, w)
         await b.close()
     srv.shutdown()
     print("screenshots:", OUT)
