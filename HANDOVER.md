@@ -24,6 +24,7 @@ the link can read. A friend or two may get their own logins later.
   `looks\hands-white-black-source.webp` (white gloves on flat black, outside the repo). Recreate the layers with
   `python tools/cut-stage.py "<path>\looks\hands-white-black-source.webp" stage/dark --white --scope ".t-D.dark"`
   (`--white`: record = geometric disc fitted to its rim light, back/thumbs = luminance key on the black). Looks A–C have no dark mode.
+- Album sources: each album has `source` (`spotify`, `musicbrainz`, `manual`; none = Spotify). The editor has a Spotify link / Search (MusicBrainz + Cover Art Archive, no login) / Manual picker. Stored in the existing jsonb `album`, no migration. Empty `cover` shows a placeholder star.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
@@ -73,6 +74,8 @@ the link can read. A friend or two may get their own logins later.
 1. Install on the phone and sign in there (home screen apps keep separate storage).
 
 ## Known limits
+- MusicBrainz allows about 1 request/second and often answers 503 (busy); the app spaces calls 1.1 s apart and retries twice. Cover Art Archive covers are often missing (stored empty, placeholder shown).
+- Manual albums have no track data unless typed in.
 - Short `spotify.link` URLs are not supported.
 - Only the first page of an album's tracks is loaded (up to 50).
 - Duplicate track names on one album count as one for favourites.
