@@ -127,6 +127,34 @@ async def test_mode(b, name, width):
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
         await expect(pg.locator("body")).to_have_class(f"t-{k}")
         await pg.screenshot(path=f"{OUT}/{name}-look-{k}.png")
+    # Look D dark mode: follows the system setting until the toggle overrides it
+    tog = pg.locator("#tmode"); key = "localStorage.getItem('lookDMode')"
+    await expect(tog).to_have_attribute("aria-pressed", "false")
+    await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500)
+    await expect(pg.locator("body")).to_have_class("t-D dark")
+    assert await pg.evaluate("document.querySelector('meta[name=theme-color]').content") == "#101010"
+    await expect(tog).to_have_attribute("aria-pressed", "true")
+    await pg.screenshot(path=f"{OUT}/{name}-look-D-dark.png")
+    await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1500)
+    srcs = await pg.evaluate("[...document.querySelectorAll('#card .stage img.lay')].map(i=>i.getAttribute('src'))")
+    assert srcs and all(x.startswith("stage/dark/") for x in srcs), srcs
+    assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "dark stage images did not load"
+    await pg.screenshot(path=f"{OUT}/{name}-look-D-dark-album.png")
+    await pg.click("#dlg .xclose")
+    await tog.click(); await expect(tog).to_have_attribute("aria-pressed", "false")
+    await expect(pg.locator("body")).to_have_class("t-D")
+    assert await pg.evaluate(key) == "light"
+    await pg.reload(); await pg.wait_for_timeout(1000)
+    await expect(pg.locator("body")).to_have_class("t-D")
+    await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("body")).to_have_class("t-D")
+    await pg.click("#tmode"); await expect(pg.locator("body")).to_have_class("t-D dark")
+    assert await pg.evaluate(key) == "dark"
+    await pg.click("#tmode"); await expect(pg.locator("body")).to_have_class("t-D")
+    assert await pg.evaluate(key) is None   # back to following the system
+    await pg.click(".looks [data-look=C]")
+    await expect(pg.locator("body")).to_have_class("t-C"); await expect(pg.locator("#tmode")).to_have_count(0)
+    await pg.click(".looks [data-look=D]"); await expect(pg.locator("body")).to_have_class("t-D")
     # Look D: gloved hands hold the album in the album view; a blank sleeve before a link
     await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1500)
     await expect(pg.locator("#card .stage:not(.blank)")).to_have_count(1)

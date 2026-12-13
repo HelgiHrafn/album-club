@@ -18,6 +18,10 @@ the link can read. A friend or two may get their own logins later.
   titles, square hairline cards, black latex primary button, four-point stars. In its album view
   (viewer and editor) gloved hands hold the sleeve with the record half out; a blank sleeve shows
   before a link is loaded. No database change.
+- Look D dark mode: white gloves in `stage/dark/` (scoped `.t-D.dark` geometry), follows the system setting
+  (`prefers-color-scheme`); the sun/moon toggle in the header overrides it, stored as `lookDMode` (`dark`/`light`,
+  removed when it matches the system again). Recreate the layers with
+  `python tools/cut-stage.py <image> stage/dark --white --scope ".t-D.dark"`. Looks A–C have no dark mode.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
@@ -30,7 +34,7 @@ the link can read. A friend or two may get their own logins later.
 | `index.html` | Whole app: UI, Supabase calls, Spotify PKCE login, EN/IS text |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
-| `migrations/002-…sql` | Upgrade from the first schema |
+| `migrations/002-…sql` … `005-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
 | `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify |
 | `README.md` | Setup steps |
@@ -64,8 +68,7 @@ the link can read. A friend or two may get their own logins later.
 - https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
 
 ## Next steps
-1. Run migration 004 (drops the 3-song limit), then push the commit that lifts it in the page.
-2. Install on the phone and sign in there (home screen apps keep separate storage).
+1. Install on the phone and sign in there (home screen apps keep separate storage).
 
 ## Known limits
 - Short `spotify.link` URLs are not supported.

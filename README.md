@@ -35,7 +35,7 @@ Viewing needs no account at all.
 - Click a week to add an album. Paste a Spotify link, rate with stars (click the left half of a star for ½),
   mark favourite (♥) and least favourite (👎) tracks.
 - "Add another album" adds more than one album to a week. Mark each one Listened or Planned.
-- The four round swatches in the header switch the look. The last, Latex lace, shows gloved hands holding the album.
+- The four round swatches in the header switch the look. The last, Latex lace, shows gloved hands holding the album. In Latex lace a sun/moon button next to the language buttons switches to a dark version with white gloves; it follows your system setting until you press it.
 - The pencil at the top of a week adds or edits its theme. Clear the text to remove it.
 - EN / IS in the top corner switches language.
 
