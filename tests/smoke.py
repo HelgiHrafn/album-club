@@ -1,7 +1,7 @@
 """Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save."""
-import asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
+import base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from playwright.async_api import async_playwright, expect
 
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
@@ -38,15 +38,34 @@ FAKE_SB = """window.supabase={createClient(){
   signInWithPassword:async({email,password})=>password==='pw'?(session={user:{id:'u1',email}},{error:null}):{error:{message:'Invalid login credentials'}},
   signOut:async()=>{session=null}}}}};"""
 
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+GROUPS = {"release-groups": [
+    {"id": "aaaaaaaa-0000-0000-0000-000000000001", "title": "Fake Popstar", "primary-type": "Album", "first-release-date": "2024-05-03",
+     "artist-credit": [{"name": "Fake", "joinphrase": " & "}, {"name": "Friend", "joinphrase": ""}]},
+    {"id": "bbbbbbbb-0000-0000-0000-000000000002", "title": "Covers Missing", "primary-type": "EP", "first-release-date": "2020",
+     "artist-credit": [{"name": "Nobody", "joinphrase": ""}]}]}
+def _rel(status, date, n):
+    return {"status": status, "date": date, "media": [{"tracks": [{"title": f"{status} {date} {i}"} for i in range(n)]}]}
+RELEASE = {"releases": [_rel("Bootleg", "2000", 9), _rel("Official", "2025-01-01", 3),
+    {"status": "Official", "date": "2024-05-03", "media": [{"tracks": [{"title": "Disc1 A"}, {"title": "Disc1 B"}]}, {"tracks": [{"title": "Disc2 A"}]}]}]}
+
 async def page(b, width, config, sb_js=""):
     pg = await b.new_page(viewport={"width": width, "height": 860})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
-    await pg.clock.set_fixed_time("2026-12-10T12:00:00")
+    await pg.clock.install(time="2026-12-10T12:00:00"); await pg.clock.resume()   # starts at this date, then runs normally (timers need it)
     await pg.route("**/config.js", lambda r: r.fulfill(body=config, content_type="text/javascript"))
     await pg.route("**/*supabase*", lambda r: r.fulfill(body=sb_js, content_type="text/javascript"))
     await pg.route("https://api.spotify.com/**", lambda r: r.fulfill(json=FAKE))
+    calls = {"rg": 0}
+    def rg(r):
+        calls["rg"] += 1
+        return r.fulfill(status=503, body="busy") if calls["rg"] == 1 else r.fulfill(json=GROUPS, headers={"access-control-allow-origin": "*"})
+    await pg.route("https://musicbrainz.org/ws/2/release-group*", rg)
+    await pg.route("https://musicbrainz.org/ws/2/release?*", lambda r: r.fulfill(json=RELEASE, headers={"access-control-allow-origin": "*"}))
+    await pg.route("https://coverartarchive.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png") if "aaaaaaaa" in r.request.url else r.fulfill(status=404, body=""))
+    pg.mb_calls = calls
     return pg, errs
 
 async def test_mode(b, name, width):
@@ -122,6 +141,70 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#hth .tt")).to_have_text("Chrome core")
     await pg.click("#dlg .x")
 
+    # Album sources: MusicBrainz search (first call 503 -> retried), then manual entry
+    await pg.click("[data-w='2027-03-22']")
+    await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "spotify")
+    await pg.click("#srcseg [data-p=search]")
+    await pg.fill("#sq", "Fake Popstar"); await pg.press("#sq", "Enter")
+    await expect(pg.locator("#sres .arow")).to_have_count(2, timeout=15000)
+    assert pg.mb_calls["rg"] == 2, pg.mb_calls
+    await expect(pg.locator("#sres .arow").first).to_contain_text("Fake & Friend · 2024 · Album")
+    await expect(pg.locator("#sres .arow").nth(1)).to_contain_text("EP")
+    await pg.wait_for_timeout(800)
+    assert await pg.evaluate("[...document.querySelectorAll('#sres img')].every(i=>i.complete&&i.naturalWidth>0)"), "thumbs"
+    await pg.screenshot(path=f"{OUT}/{name}-5-search.png")
+    await pg.locator("#sres .arow").first.click()
+    await expect(pg.locator("#card h3")).to_have_text("Fake Popstar", timeout=15000)
+    await expect(pg.locator("#card .sub")).to_contain_text("Fake & Friend")
+    await expect(pg.locator("#card a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
+    await expect(pg.locator("#card a")).to_contain_text("Open in MusicBrainz")
+    await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 A", "Disc1 B", "Disc2 A"])   # official, earliest, both discs
+    await pg.click("#status [data-s=listened]"); await pg.click(".tg.fav[data-i='1']")
+    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("[data-w='2027-03-22']")
+    await expect(pg.locator("#dlg .acard a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
+    await pg.click("#dlg .xclose")
+    # second pick has no cover art: stored cover is empty, placeholder shown
+    await pg.click("[data-w='2027-03-29']")
+    await pg.click("#srcseg [data-p=search]"); await pg.fill("#sq", "Covers"); await pg.click("#sgo")
+    await expect(pg.locator("#sres .arow")).to_have_count(2, timeout=15000)
+    await pg.locator("#sres .arow").nth(1).click()
+    await expect(pg.locator("#card h3")).to_have_text("Covers Missing", timeout=15000)
+    assert await pg.evaluate("document.querySelector('#card .cov img').src.startsWith('data:image/svg')")
+    await pg.click("#dlg .xclose")
+    # manual
+    await pg.click("[data-w='2027-04-05']")
+    assert await pg.evaluate("localStorage.getItem('albumSource')") == '"search"'   # last used pane is remembered
+    await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "search")
+    await pg.click("#srcseg [data-p=manual]")
+    await pg.click("#m-use"); await expect(pg.locator("#dlg .msg")).to_have_text("Title and artist are required.")
+    await pg.fill("#m-name", "Home Tape"); await pg.fill("#m-artist", "Local Band")
+    await pg.fill("#m-url", "javascript:alert(1)"); await pg.click("#m-use")
+    await expect(pg.locator("#dlg .msg")).to_contain_text("must start with http")
+    await expect(pg.locator("#card h3")).to_have_count(0)
+    await pg.fill("#m-url", "https://www.bandcamp.com/localband"); await pg.fill("#m-cover", "data:image/png;base64,AAAA"); await pg.click("#m-use")
+    await expect(pg.locator("#dlg .msg")).to_contain_text("cover link")
+    await pg.fill("#m-cover", ""); await pg.fill("#m-year", "2023"); await pg.fill("#m-tracks", " First \n\n Second\n")
+    await pg.click("#m-use")
+    await expect(pg.locator("#card h3")).to_have_text("Home Tape")
+    await expect(pg.locator("#card a")).to_have_text("Open on bandcamp.com ↗")
+    await expect(pg.locator("ol.tracks li .tn")).to_have_text(["First", "Second"])
+    await pg.screenshot(path=f"{OUT}/{name}-6-manual.png")
+    await pg.click("#status [data-s=listened]"); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("[data-w='2027-04-05']")      # now saved: opens on the manual pane, prefilled
+    await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "manual")
+    await expect(pg.locator("#m-name")).to_have_value("Home Tape")
+    await pg.click("#dlg .xclose")
+    # manual album without tracks or link
+    await pg.click("[data-w='2027-04-12']"); await pg.click("#srcseg [data-p=manual]")
+    await pg.fill("#m-name", "Bare"); await pg.fill("#m-artist", "Nobody"); await pg.click("#m-use")
+    await expect(pg.locator("#card h3")).to_have_text("Bare"); await expect(pg.locator("#card a")).to_have_count(0)
+    await expect(pg.locator("ol.tracks")).to_have_count(0)
+    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("[data-w='2027-04-05']")      # the viewer is shown to non-editors only; here the editor: close, check tile cover
+    await pg.click("#dlg .xclose")
+    assert await pg.evaluate("[...document.querySelectorAll('[data-w=\"2027-04-05\"] .mini img')].every(i=>i.complete&&i.naturalWidth>0)"), "placeholder tile"
+
     # Looks and Icelandic
     for k in "BCD":
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
@@ -166,8 +249,14 @@ async def test_mode(b, name, width):
     await pg.click("#dlg .xclose")
     await pg.click("[data-w='2027-03-15']")
     await expect(pg.locator("#card .stage.blank")).to_have_count(1)
+    await pg.click("#srcseg [data-p=spotify]")
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card .stage:not(.blank) .cover")).to_have_count(1)
+    await pg.click("#dlg .xclose")
+    await pg.click("[data-w='2027-04-05']"); await pg.wait_for_timeout(1200)   # manual album, placeholder cover in the stage
+    await expect(pg.locator("#card .stage:not(.blank)")).to_have_count(1)
+    assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "stage placeholder"
+    await pg.screenshot(path=f"{OUT}/{name}-look-D-manual.png")
     await pg.click("#dlg .xclose")
     await pg.click(".looks [data-look=A]")
     await pg.click(".lang [data-l=is]")

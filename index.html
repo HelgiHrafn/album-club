@@ -130,6 +130,8 @@ select.who{width:auto;font:inherit;color:var(--ink);background:var(--well);borde
 .login{padding:20px 22px;margin-bottom:16px;max-width:460px}
 .login h2{font:var(--h)}
 
+.pane{margin-top:12px}.pane label{margin-top:10px}.pane>button{margin-top:12px}.pane:first-of-type{margin-top:12px}
+.sres:empty{display:none}.sres .arow img{width:48px;height:48px;flex:none}.sres .arow{width:100%}.sres .arow>span{min-width:0;overflow-wrap:anywhere}
 /* covers */
 .cov{all:unset;box-sizing:border-box;position:relative;display:block;aspect-ratio:1;border-radius:0;cursor:pointer;background:#0003}
 .cov img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
@@ -329,7 +331,11 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   tracks:"Tracks",fav:"Favourite",least:"Least favourite",favs:"Favourites",leasts:"Least favourites",pickedBy:"Picked by",
   close:"Close",del:"Delete",save:"Save",saving:"Saving…",back:"Back",addAnother:"Add another album",
   listened:"Listened",planned:"Planned",plannedHint:"Switch to Listened to rate and review it.",
-  editTheme:"Edit theme",theme:"Theme",openSpotify:"Open in Spotify",loading:"Loading…",loadFirst:"Load an album first.",
+  editTheme:"Edit theme",theme:"Theme",openSpotify:"Open in Spotify",src_spotify:"Spotify link",src_search:"Search",src_manual:"Manual",srcLabel:"Album source",
+  searchLabel:"Artist and album",searchPh:"Tinashe Popstar",searchGo:"Search",noResults:"No albums found.",mbBusy:"MusicBrainz is busy – try again in a moment.",
+  openMB:"Open in MusicBrainz",openOn:h=>"Open on "+h,tAlbum:"Album",tEP:"EP",tSingle:"Single",
+  mTitle:"Title",mArtist:"Artist",mYear:"Year",mCover:"Cover image link",mUrl:"Album link (optional)",mUrlPh:"Bandcamp, RateYourMusic, AOTY, Apple Music…",
+  mTracks:"Tracks (one per line)",mUse:"Use these details",mNeed:"Title and artist are required.",mBadCover:"The cover link must start with http:// or https://.",mBadUrl:"The album link must start with http:// or https://.",loading:"Loading…",loadFirst:"Load an album first.",
   badLink:"Paste a full album link (open.spotify.com/album/…). Short spotify.link URLs don't work.",
   noClient:"Add your Spotify client ID in config.js first.",more:"Show more",less:"Show less",confirmDel:"Delete this album and its review?",
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
@@ -341,7 +347,11 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   tracks:"Lög",fav:"Uppáhald",least:"Síst í uppáhaldi",favs:"Uppáhaldslög",leasts:"Síst í uppáhaldi",pickedBy:"Valið af",
   close:"Loka",del:"Eyða",save:"Vista",saving:"Vistar…",back:"Til baka",addAnother:"Bæta við annarri plötu",
   listened:"Hlustað",planned:"Á dagskrá",plannedHint:"Veldu Hlustað til að gefa einkunn og skrifa umsögn.",
-  editTheme:"Breyta þema",theme:"Þema",openSpotify:"Opna í Spotify",loading:"Sæki…",loadFirst:"Sæktu plötu fyrst.",
+  editTheme:"Breyta þema",theme:"Þema",openSpotify:"Opna í Spotify",src_spotify:"Spotify-hlekkur",src_search:"Leita",src_manual:"Handvirkt",srcLabel:"Uppruni plötu",
+  searchLabel:"Flytjandi og plata",searchPh:"Tinashe Popstar",searchGo:"Leita",noResults:"Engar plötur fundust.",mbBusy:"MusicBrainz er upptekið – reyndu aftur eftir augnablik.",
+  openMB:"Opna í MusicBrainz",openOn:h=>"Opna á "+h,tAlbum:"Plata",tEP:"EP",tSingle:"Smáskífa",
+  mTitle:"Titill",mArtist:"Flytjandi",mYear:"Ár",mCover:"Hlekkur á umslag",mUrl:"Hlekkur á plötu (valfrjálst)",mUrlPh:"Bandcamp, RateYourMusic, AOTY, Apple Music…",
+  mTracks:"Lög (eitt í hverri línu)",mUse:"Nota þessar upplýsingar",mNeed:"Titill og flytjandi þurfa að vera til staðar.",mBadCover:"Hlekkur á umslag þarf að byrja á http:// eða https://.",mBadUrl:"Hlekkur á plötu þarf að byrja á http:// eða https://.",loading:"Sæki…",loadFirst:"Sæktu plötu fyrst.",
   badLink:"Límdu inn fullan plötuhlekk (open.spotify.com/album/…). Stuttir spotify.link-hlekkir virka ekki.",
   noClient:"Settu Spotify client ID í config.js fyrst.",more:"Sýna meira",less:"Sýna minna",confirmDel:"Eyða þessari plötu og umsögninni?",
   loadErr:"Gat ekki sótt umsagnir: ",testMode:"Prufuhamur: ekki búið að setja upp, svo það sem þú vistar geymist aðeins í þessum vafra.",
@@ -462,7 +472,7 @@ function render(){
 
   const w=thisWeek(),rows=weekRows(w);
   const card=r=>{const a=r.album,pl=planned(r);return`<article class="alb${pl?" planned":""}">
-    <button type="button" class="cov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(a.cover)}" alt=""><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></button>
+    <button type="button" class="cov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(coverSrc(a))}" alt=""><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></button>
     <div class="ai"><h2><span class="c">${esc(a.name)}</span></h2><div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
     ${!pl&&r.score?starsHTML(r.score,"md"):""}${r.picked_by?`<div class="sub sm">${t("pickedBy")} ${esc(r.picked_by)}</div>`:""}
     ${!pl&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"9em"):""}</div></article>`};
@@ -476,7 +486,7 @@ function render(){
   document.querySelectorAll("#hero .cov[data-id]").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
 
   $("#grid").innerHTML=WEEKS.map(k=>{const rs=weekRows(k);
-    const mini=r=>{const pl=planned(r);return`<div class="mini${pl?" planned":""}"><div class="cov"><img loading="lazy" src="${esc(r.album.cover)}" alt="">${pl?`<span class="pill pl">${t("planned")}</span>`:""}</div>
+    const mini=r=>{const pl=planned(r);return`<div class="mini${pl?" planned":""}"><div class="cov"><img loading="lazy" src="${esc(coverSrc(r.album))}" alt="">${pl?`<span class="pill pl">${t("planned")}</span>`:""}</div>
       <div class="tl">${esc(r.album.name)}</div><div class="ta">${esc(r.album.artist)}</div>${!pl&&r.score?`<div class="mst">${starsHTML(r.score,"sm")}</div>`:""}</div>`};
     return`<button class="tile${k.date===w.date?" now":""}${rs.length>1?" two":""}" data-w="${k.date}">
       <div class="covs">${rs.length?rs.map(mini).join(""):`<div class="mini"><div class="cov ph">${k.n}</div><div class="tl">${esc(theme(k))}</div></div>`}</div>
@@ -551,9 +561,26 @@ async function getAlbum(id,pending){
   if(res.status===401){localStorage.removeItem("sp_tok");await spotifyLogin(pending);return null}
   if(!res.ok) throw new Error(t("spotifyErr",res.status));
   const j=await res.json();
-  return{id:j.id,name:j.name,artist:j.artists.map(a=>a.name).join(", "),year:(j.release_date||"").slice(0,4),
+  return{source:"spotify",id:j.id,name:j.name,artist:j.artists.map(a=>a.name).join(", "),year:(j.release_date||"").slice(0,4),
     cover:j.images[0]?.url||"",url:j.external_urls.spotify,tracks:j.tracks.items.map(x=>x.name)};
 }
+const PH="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8c8ca0"/><path d="M50 22C51.5 40 60 48.5 78 50C60 51.5 51.5 60 50 78C48.5 60 40 51.5 22 50C40 48.5 48.5 40 50 22Z" fill="#fff" fill-opacity=".75"/></svg>');
+const safeUrl=u=>{try{return /^https?:$/.test(new URL(String(u||"")).protocol)?String(u):""}catch{return ""}};
+const coverSrc=a=>safeUrl(a?.cover)||PH;
+const linkLine=a=>{const u=safeUrl(a?.url);if(!u) return "";const s=a.source||"spotify";
+  const txt=s==="spotify"?t("openSpotify"):s==="musicbrainz"?t("openMB"):t("openOn",new URL(u).hostname.replace(/^www\./,""));
+  return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(txt)} ↗</a>`};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let mbLast=0,mbChain=Promise.resolve();
+async function mbGo(path){ // MusicBrainz: ~1 request/second, often 503 when busy
+  for(let i=0;;i++){
+    await sleep(Math.max(0,mbLast+1100-Date.now()));mbLast=Date.now();
+    let res=null;try{res=await fetch("https://musicbrainz.org/ws/2/"+path)}catch{}
+    if(res?.ok) return res.json();
+    if(i<2&&(!res||res.status===503)){await sleep(i?3000:1500);continue}
+    throw new Error(t("mbBusy"));
+  }}
+const mb=p=>{const run=mbChain.catch(()=>{}).then(()=>mbGo(p));mbChain=run;return run};
 const albumId=s=>s.match(/(?:open\.spotify\.com\/(?:intl-[\w-]+\/)?album\/|spotify:album:)([A-Za-z0-9]{22})/)?.[1];
 
 /* ---------- dialogs ---------- */
@@ -580,7 +607,7 @@ function back(w){return weekRows(w).length>1?weekView(w):openWeek(w)}
 
 function weekView(w){
   const rows=weekRows(w);
-  const d=shell(w,`<div class="alist">${rows.map(r=>`<button type="button" class="arow${planned(r)?" planned":""}" data-id="${r.id}"><img src="${esc(r.album.cover)}" alt="">
+  const d=shell(w,`<div class="alist">${rows.map(r=>`<button type="button" class="arow${planned(r)?" planned":""}" data-id="${r.id}"><img src="${esc(coverSrc(r.album))}" alt="">
     <span><b>${esc(r.album.name)}</b><br><span class="sub">${esc(r.album.artist)}</span><br>${planned(r)?`<span class="pill pl">${t("planned")}</span>`:r.score?starsHTML(r.score,"sm"):""}</span></button>`).join("")}</div>
     ${mine()?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
     <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
@@ -589,13 +616,13 @@ function weekView(w){
 }
 
 const stageHTML=(a,d=dark()?"stage/dark/":"stage/")=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
-  <div class="rec"><img class="lay" src="${d}record.webp" alt="">${a?`<img class="label" src="${esc(a.cover)}" alt=""><span class="hole"></span>`:""}</div>
-  <img class="lay" src="${d}back.webp" alt="">${a?`<img class="cover" src="${esc(a.cover)}" alt=""><img class="lay shade" src="${d}shade.webp" alt="">`:""}
+  <div class="rec"><img class="lay" src="${d}record.webp" alt="">${a?`<img class="label" src="${esc(coverSrc(a))}" alt=""><span class="hole"></span>`:""}</div>
+  <img class="lay" src="${d}back.webp" alt="">${a?`<img class="cover" src="${esc(coverSrc(a))}" alt=""><img class="lay shade" src="${d}shade.webp" alt="">`:""}
   <img class="lay" src="${d}thumbs.webp" alt=""></div></div></div>`;
 const albumCard=(a,pl)=>look==="D"?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
-  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${t("openSpotify")} ↗</a>`:""}</div>`:""}</div>`
-  :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(a.cover)}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
-  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${t("openSpotify")} ↗</a>`:""}</div></div>`:"";
+  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div>`:""}</div>`
+  :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(coverSrc(a))}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
+  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div></div>`:"";
 function trackList(a,fav,least,edit){
   if(!a?.tracks?.length) return "";
   return `<div class="lab trk-h"><span>${t("tracks")}</span>${edit?`<span>${HEART} ${fav.length} ${DOWN} ${least.length}</span>`:""}</div>
@@ -624,9 +651,22 @@ function editor(w,r,prefill,draft){
   let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
   let status=src.status||"planned";
   let first=src.first_listen??null;
+  const man=r.album?.source==="manual"?r.album:{};
+  const stored=store.get("albumSource",null),osrc=r.album?.source;
+  let pane=osrc==="musicbrainz"?"search":osrc==="manual"?"manual":r.album||prefill||draft?"spotify":!C.SPOTIFY_CLIENT_ID?"search":["spotify","search","manual"].includes(stored)?stored:"spotify";
   const showBack=r.id?rows.length>1:rows.length>0;
   const d=shell(w,`<form novalidate>
-  <label>${t("link")}<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…" autocomplete="off" inputmode="url"><button type="button" id="fetch">${t("load")}</button></div></label>
+  <div class="seg" id="srcseg" role="group" aria-label="${t("srcLabel")}">${["spotify","search","manual"].map(p=>`<button type="button" data-p="${p}" aria-pressed="${pane===p}">${t("src_"+p)}</button>`).join("")}</div>
+  <div class="pane" id="p-spotify"><label>${t("link")}<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…" autocomplete="off" inputmode="url"><button type="button" id="fetch">${t("load")}</button></div></label></div>
+  <div class="pane" id="p-search"><label>${t("searchLabel")}<div class="row"><input id="sq" placeholder="${t("searchPh")}" autocomplete="off"><button type="button" id="sgo">${t("searchGo")}</button></div></label><div class="alist sres" id="sres" role="status"></div></div>
+  <div class="pane" id="p-manual">
+   <label>${t("mTitle")} *<input id="m-name" maxlength="200" autocomplete="off" value="${esc(man.name)}"></label>
+   <label>${t("mArtist")} *<input id="m-artist" maxlength="200" autocomplete="off" value="${esc(man.artist)}"></label>
+   <label>${t("mYear")}<input id="m-year" maxlength="10" inputmode="numeric" autocomplete="off" value="${esc(man.year)}"></label>
+   <label>${t("mCover")}<input id="m-cover" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://…" value="${esc(man.cover)}"></label>
+   <label>${t("mUrl")}<input id="m-url" maxlength="500" inputmode="url" autocomplete="off" placeholder="${t("mUrlPh")}" value="${esc(man.url)}"></label>
+   <label>${t("mTracks")}<textarea id="m-tracks" rows="5">${esc((man.tracks||[]).join("\n"))}</textarea></label>
+   <button type="button" id="m-use">${t("mUse")}</button></div>
   <div id="card"></div>
   <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
   <div id="lsec">
@@ -689,9 +729,52 @@ function editor(w,r,prefill,draft){
     if(!C.SPOTIFY_CLIENT_ID) return msg(t("noClient"));
     msg(t("loading"));
     try{const a=await getAlbum(id,{week:w.date,link,id:r.id??null,draft:draftNow()});
-      if(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();msg("")}}
+      if(a) setAlbum(a)}
     catch(e){msg(e.message)}
   }
+  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();msg("")}
+  const showPane=p=>{pane=p;q("#srcseg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p));
+    ["spotify","search","manual"].forEach(k=>q("#p-"+k).hidden=k!==p)};
+  q("#srcseg").querySelectorAll("button").forEach(b=>b.onclick=()=>{store.set("albumSource",b.dataset.p);showPane(b.dataset.p);msg("")});
+  // MusicBrainz search
+  const TYPES={Album:"tAlbum",EP:"tEP",Single:"tSingle"},sres=q("#sres");let groups=[],busy=false;
+  const credit=g=>(g["artist-credit"]||[]).map(c=>(c.name||c.artist?.name||"")+(c.joinphrase||"")).join("");
+  async function search(){
+    const text=q("#sq").value.trim();if(!text||busy) return;
+    busy=true;sres.innerHTML="";msg(t("loading"));
+    try{const j=await mb("release-group?query="+encodeURIComponent(text)+"&fmt=json&limit=8");groups=(j["release-groups"]||[]).slice(0,8);
+      msg(groups.length?"":t("noResults"));
+      sres.innerHTML=groups.map((g,i)=>`<button type="button" class="arow" data-i="${i}"><img src="https://coverartarchive.org/release-group/${esc(g.id)}/front-250" alt="" loading="lazy">
+        <span><b>${esc(g.title)}</b><br><span class="sub">${esc(credit(g))}${g["first-release-date"]?" · "+esc(g["first-release-date"].slice(0,4)):""}${TYPES[g["primary-type"]]?" · "+t(TYPES[g["primary-type"]]):""}</span></span></button>`).join("");
+      sres.querySelectorAll("img").forEach(im=>im.onerror=()=>{im.onerror=null;im.src=PH});
+      sres.querySelectorAll(".arow").forEach(b=>b.onclick=()=>pick(groups[+b.dataset.i]));
+    }catch(e){msg(e.message)}
+    busy=false;
+  }
+  const imgOk=u=>new Promise(ok=>{const im=new Image(),to=setTimeout(()=>ok(false),6000);im.onload=()=>{clearTimeout(to);ok(true)};im.onerror=()=>{clearTimeout(to);ok(false)};im.src=u});
+  async function pick(g){
+    if(!g||busy) return;busy=true;msg(t("loading"));
+    try{const j=await mb("release?release-group="+encodeURIComponent(g.id)+"&inc=recordings&fmt=json&limit=25");
+      const n=x=>(x.media||[]).reduce((m,d)=>m+(d.tracks||[]).length,0);
+      const rel=[...(j.releases||[])].sort((x,y)=>(y.status==="Official")-(x.status==="Official")||(x.date||"9999").localeCompare(y.date||"9999")||n(y)-n(x))[0];
+      const tr=(rel?.media||[]).flatMap(d=>(d.tracks||[]).map(x=>x.title)).filter(Boolean).map(x=>x.slice(0,200));
+      const cover="https://coverartarchive.org/release-group/"+g.id+"/front-500";
+      setAlbum({source:"musicbrainz",id:g.id,name:g.title,artist:credit(g),year:(g["first-release-date"]||"").slice(0,4),
+        cover:await imgOk(cover)?cover:"",url:"https://musicbrainz.org/release-group/"+g.id,tracks:tr});
+    }catch(e){msg(e.message)}
+    busy=false;
+  }
+  q("#sgo").onclick=search;
+  q("#sq").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();search()}};
+  // manual entry
+  q("#m-use").onclick=()=>{
+    const v=id=>q("#"+id).value.trim(),name=v("m-name").slice(0,200),artist=v("m-artist").slice(0,200),cover=v("m-cover"),url=v("m-url");
+    if(!name||!artist) return msg(t("mNeed"));
+    if(cover&&!safeUrl(cover)) return msg(t("mBadCover"));
+    if(url&&!safeUrl(url)) return msg(t("mBadUrl"));
+    setAlbum({source:"manual",id:"",name,artist,year:v("m-year").slice(0,10),cover,url,
+      tracks:q("#m-tracks").value.split("\n").map(x=>x.trim().slice(0,200)).filter(Boolean).slice(0,100)});
+  };
   q("#fetch").onclick=fetchIt;
   q("#link").onpaste=()=>setTimeout(fetchIt);
   q("#link").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fetchIt()}};
@@ -713,7 +796,7 @@ function editor(w,r,prefill,draft){
     else{const all=demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x);
       if(r.id){const i=all.findIndex(x=>x.id===r.id);all[i]={...all[i],...row}}else all.push({...row,id:Date.now()});store.set("demo",all)}
     d.close();load()};
-  card();setStatus(status);tracks();
+  card();setStatus(status);tracks();showPane(pane);
   if(prefill){q("#link").value=prefill;fetchIt()}
 }
 
