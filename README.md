@@ -36,6 +36,9 @@ Fallback by hand: add a user in Supabase, then
 `insert into public.members (user_id, name, handle) select id, 'Name', 'handle' from auth.users where email = 'friend@example.com';`
 Spotify's development mode allows 5 other users, so friends beyond that use Search or Manual in the album box. Viewing needs no account.
 
+## Stats and now playing
+Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`). Spotify login now asks for three extra permissions, so everyone reconnects once (Connect Spotify on the Stats page or your profile). The header shows what you are playing; you can opt in to share it with other members (shown on Members and profiles while Album Club is open). **Stats** shows club charts from the reviews, plus your own Spotify top artists, top tracks and recent plays (nothing is saved). Friends who use these need to be in the Spotify app's User Management.
+
 ## Using it
 - Click a week to add an album. Paste a Spotify link, rate with stars (click the left half of a star for ½),
   mark favourite (♥) and least favourite (👎) tracks.

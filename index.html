@@ -87,7 +87,7 @@ a{color:var(--link)}
 h1,h2,h3{margin:0}
 h1{font:var(--logo)}
 header{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%;min-width:0}
 .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
 .sub{color:var(--dim)}.sm{font-size:13px}
 .lab,label{display:block;color:var(--dim);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin:16px 0 6px}
@@ -274,7 +274,7 @@ ol.tracks li.l .tn{color:var(--dim)}
 .t-D .liquid,.t-D .veil{display:none}
 .t-D::before{content:"";position:fixed;inset:0;z-index:-2;opacity:.35;pointer-events:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D .pi,.t-D .stat,.t-D .mem,.t-D #note:not(:empty){border-radius:0}
+.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D .pi,.t-D .stat,.t-D .mem,.t-D .np,.t-D .scard,.t-D #note:not(:empty){border-radius:0}
 .t-D .glass{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 .t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px var(--on)}
 .t-D button:not(.primary){box-shadow:none}
@@ -318,6 +318,35 @@ ol.tracks li.l .tn{color:var(--dim)}
   .grid{grid-template-columns:1fr 1fr;gap:10px}
   .page{padding:16px}.phead{gap:14px}.mono.big{width:60px;height:60px;font-size:28px}
 }
+/* now playing chip, share prompt, stats */
+.np{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:300px;padding:3px 10px 3px 3px;border-radius:8px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--well);border:1px solid var(--well-line)}
+a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.np img{width:24px;height:24px;border-radius:4px;object-fit:cover;flex:none}.np .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.np.off .nt{color:var(--dim)}.np:not(:has(img)){padding-left:10px}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none;vertical-align:-1px;margin-right:6px}.np .eq{margin:0}.eq i{width:3px;height:30%;background:currentColor;border-radius:1px}
+.eq.on i{animation:eq .9s ease-in-out infinite}.eq.on i:nth-child(2){animation-delay:.25s}.eq.on i:nth-child(3){animation-delay:.5s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+@media (prefers-reduced-motion:reduce){.eq.on i{animation:none;height:70%}}
+.npask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;margin:0 0 12px}.npask[hidden]{display:none}.npask .btns{display:flex;gap:8px}.npask button{padding:6px 14px;font-size:13px}
+.npl{overflow-wrap:anywhere}.npl:empty{display:none}.npl a{color:inherit}
+.sw{display:inline-flex;align-items:center;gap:10px}.sw .tr{position:relative;width:34px;height:18px;border-radius:9px;border:1px solid var(--well-line);background:var(--well);flex:none}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--dim);transition:left .15s}.sw[aria-checked=true] .tr::after{left:18px;background:var(--link)}
+.t-D .sw .tr,.t-D .sw .tr::after{border-radius:0}
+.sgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
+.scard{padding:12px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);min-width:0}.scard>.lab{margin:0 0 8px}
+.stats-page .stats{margin:0 0 12px}.fsel{margin-bottom:6px}
+.chart{--bar:var(--link);display:flex;align-items:flex-end;gap:6px;padding-top:6px}
+.chart .col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.chart .n{font-size:12px;min-height:1.2em;color:var(--ink)}.chart .x{font-size:12px;color:var(--dim)}
+.chart .bar{display:block;width:100%;max-width:34px;background:var(--bar);border-radius:4px 4px 0 0}
+.t-D .chart .bar{border-radius:0}
+.hrow{display:grid;grid-template-columns:minmax(0,40%) 1fr 2em;gap:10px;align-items:center;padding:4px 0}.hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ht{display:block;height:8px}.ht i{display:block;height:100%;background:var(--link);border-radius:0 4px 4px 0;min-width:3px}.t-D .ht i{border-radius:0}.hn{text-align:right;font-variant-numeric:tabular-nums}
+.mrow{padding:6px 0;display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between}.mrow+.mrow,.srow+.srow,.drow+.drow{border-top:1px solid var(--well-line)}.mrow a{font-weight:600;overflow-wrap:anywhere}.mrow .mb{flex-basis:100%}
+.srow{display:flex;align-items:center;gap:10px;padding:6px 0;min-width:0}.srow>img{width:40px;height:40px;border-radius:4px;object-fit:cover;flex:none}.srow .pt b{overflow-wrap:anywhere}.srow .pt a{color:var(--ink)}
+.srow .sr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none}.srow .mono.sm2{width:40px;height:40px;font-size:18px}
+.t-D .srow>img{border-radius:0}
+.drow{padding:8px 0}.dv{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}
+@media (max-width:560px){.np{max-width:100%}.chart{gap:3px}.hrow{grid-template-columns:minmax(0,36%) 1fr 1.6em}}
 </style>
 </head>
 <body class="t-A">
@@ -341,6 +370,7 @@ ol.tracks li.l .tn{color:var(--dim)}
 <header><h1><span class="c">Album Club</span></h1><div id="bar"></div></header>
 <section id="login" class="glass login" hidden></section>
 <div id="note" class="msg"></div>
+<div id="npask" class="npask glass" hidden></div>
 <div id="hero"></div>
 <div id="grid" class="grid"></div>
 </main>
@@ -380,7 +410,16 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   join:"Join Album Club",joinHint:"You've been invited. Create your account.",haveAccount:"I already have an account → Sign in",createAccount:"Create account",
   checkEmail:"Check your email to confirm, then come back and sign in.",notMember:"Your account isn't a club member yet – ask a member for an invite link.",
   passwordMin:"Password: at least 8 characters.",emailNeed:"Enter your email.",inviteBad:"This invite is used or has expired.",albumsShort:"albums",
-  profile:"Profile",},
+  profile:"Profile",
+  stats:"Stats",clubStats:"The club",perMember:"Per member",ratingDist:"Ratings",allMembers:"All members",highest:"Highest rated",topArtists:"Most reviewed artists",
+  topAlbums:"Top albums",bottomAlbums:"Lowest rated",disagree:"Biggest disagreements",spread:s=>"spread "+s,reviewsN:n=>n+(n===1?" review":" reviews"),ratingsN:n=>n+(n===1?" rating":" ratings"),
+  noStats:"Nothing to show yet. Stats appear once albums are listened to and rated.",albumsN:n=>n+(n===1?" album":" albums"),
+  youSpotify:"You on Spotify",connectSpotify:"Connect Spotify",connectHint:"Connect Spotify to see your top artists and tracks and what you're playing. It asks for a few new permissions.",
+  topArtistsS:"Top artists",topTracksS:"Top tracks",recent:"Recently played",rShort:"4 weeks",rMed:"6 months",rLong:"All time",timeRange:"Time range",
+  spForbidden:"Spotify isn't available for this account (it has to be on the app's user list).",spError:"Couldn't load from Spotify.",spLoading:"Loading…",noneS:"Nothing to show.",
+  nowListening:"Listening to",lastPlayed:"Last played",justNow:"just now",agoMin:n=>n+" min ago",agoH:n=>n+" h ago",nowPlaying:"Now playing",paused:"Paused",
+  shareAsk:"Share what you're playing with the club while Album Club is open?",share:"Share",notNow:"Not now",shareSwitch:"Share what I'm playing",shareOff:"Off",shareOn:"On",
+  shareHint:"Only signed-in members see it, and only while Album Club is open on your device."},
 is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
@@ -405,7 +444,16 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   join:"Skráðu þig í Plötuklúbbinn",joinHint:"Þér hefur verið boðið. Búðu til aðgang.",haveAccount:"Ég á nú þegar aðgang → Skrá inn",createAccount:"Stofna aðgang",
   checkEmail:"Athugaðu tölvupóstinn þinn til að staðfesta og komdu svo aftur og skráðu þig inn.",notMember:"Aðgangurinn þinn er ekki í klúbbnum enn – biddu meðlim um boðshlekk.",
   passwordMin:"Lykilorð: að minnsta kosti 8 stafir.",emailNeed:"Settu inn netfangið þitt.",inviteBad:"Þetta boð er notað eða útrunnið.",albumsShort:"plötur",
-  profile:"Prófíll",}};
+  profile:"Prófíll",
+  stats:"Tölfræði",clubStats:"Klúbburinn",perMember:"Hver meðlimur",ratingDist:"Einkunnir",allMembers:"Allir meðlimir",highest:"Hæst gefið",topArtists:"Oftast umsagnir um flytjanda",
+  topAlbums:"Efstu plöturnar",bottomAlbums:"Lægst metnar",disagree:"Mestu ágreiningsefnin",spread:s=>"munur "+s,reviewsN:n=>n+(n===1?" umsögn":" umsagnir"),ratingsN:n=>n+(n===1?" einkunn":" einkunnir"),
+  noStats:"Ekkert að sýna enn. Tölfræðin birtist þegar búið er að hlusta á plötur og gefa einkunn.",albumsN:n=>n+(n===1?" plata":" plötur"),
+  youSpotify:"Þú á Spotify",connectSpotify:"Tengja Spotify",connectHint:"Tengdu Spotify til að sjá uppáhaldsflytjendur og lög og það sem þú ert að hlusta á. Beðið er um nokkrar nýjar heimildir.",
+  topArtistsS:"Vinsælustu flytjendur",topTracksS:"Vinsælustu lög",recent:"Nýlega spilað",rShort:"4 vikur",rMed:"6 mánuðir",rLong:"Frá upphafi",timeRange:"Tímabil",
+  spForbidden:"Spotify er ekki í boði fyrir þennan aðgang (hann þarf að vera á notendalista appsins).",spError:"Gat ekki sótt frá Spotify.",spLoading:"Sæki…",noneS:"Ekkert að sýna.",
+  nowListening:"Hlustar á",lastPlayed:"Síðast spilað",justNow:"rétt í þessu",agoMin:n=>"fyrir "+n+" mín.",agoH:n=>"fyrir "+n+" klst.",nowPlaying:"Í spilun",paused:"Í bið",
+  shareAsk:"Deila því sem þú ert að spila með klúbbnum meðan Plötuklúbburinn er opinn?",share:"Deila",notNow:"Ekki núna",shareSwitch:"Deila því sem ég er að spila",shareOff:"Slökkt",shareOn:"Kveikt",
+  shareHint:"Aðeins innskráðir meðlimir sjá það, og aðeins meðan Plötuklúbburinn er opinn í tækinu þínu."}};
 let lang=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("is")?"is":"en");
 const t=(k,...a)=>{const v=T[lang][k]??T.en[k]??k;return typeof v==="function"?v(...a):v};
 
@@ -495,15 +543,18 @@ async function load(){
     if(m.error||r.error){note=t("loadErr")+(m.error||r.error).message;render();return}
     members=m.data;reviews=r.data.map(norm);themes=Object.fromEntries((th.data||[]).map(x=>[x.week,x.theme]));note="";
     if(!members.some(x=>x.user_id===viewing)) viewing=isMember()?me.id:members[0]?.user_id;
+    if(!me){np=null;npRow=null}
+    await loadNP();
     invites=isMember()?((await sb.from("invites").select()).data||[]).filter(i=>i.created_by===me.id&&!i.used_by&&new Date(i.expires_at)>Date.now()).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))):[];
   }else{reviews=demoRows().map(norm);themes=store.get("themes",{});note="testMode";
     members=[{user_id:"demo",name:"You",handle:"you",bio:"",...store.get("profile",{})}]}
   render();
+  npTick();
   if(LIVE) await pendingInvite();
 }
 /* ---------- routes: #/ (home), #/members, #/u/<handle> ---------- */
 const route=()=>{const [a,b]=location.hash.replace(/^#\/?/,"").split("/");
-  return a==="members"?{p:"members"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
+  return a==="members"?{p:"members"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
 addEventListener("hashchange",()=>{$("#dlg").close();render();scrollTo(0,0)});
 const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
 const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
@@ -529,7 +580,8 @@ function render(){
   bar.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{look=b.dataset.look;localStorage.setItem("look",look);applyLook();render()});
   bar.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem("lang",lang);$("#dlg").close();if(!$("#login").hidden) (panel==="join"?joinPanel(true):signIn(true));render()});
   const rt=route();
-  bar.insertAdjacentHTML("beforeend",(rt.p!=="home"?`<button type="button" id="homeBtn">${t("home")}</button>`:"")+`<button type="button" id="membersBtn" aria-pressed="${rt.p==="members"}">${t("members")}</button>`);
+  bar.insertAdjacentHTML("beforeend",(rt.p!=="home"?`<button type="button" id="homeBtn">${t("home")}</button>`:"")+`<button type="button" id="statsBtn" aria-pressed="${rt.p==="stats"}">${t("stats")}</button><button type="button" id="membersBtn" aria-pressed="${rt.p==="members"}">${t("members")}</button>`);
+  $("#statsBtn").onclick=()=>{location.hash="#/stats"};
   $("#membersBtn").onclick=()=>{location.hash="#/members"};
   if($("#homeBtn")) $("#homeBtn").onclick=()=>{location.hash="#/"};
   if(LIVE){
@@ -537,6 +589,8 @@ function render(){
     b.onclick=me?async()=>{await sb.auth.signOut();load()}:()=>signIn();bar.append(b);
   }
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
+  $("#npask").hidden=true;updateNP();
+  if(rt.p==="stats") return statsPage();
   if(rt.p==="members") return membersPage();
   if(rt.p==="user") return profilePage(members.find(m=>m.handle===rt.h));
   renderHome();
@@ -679,8 +733,9 @@ function page(title,html){
 function membersPage(){
   const list=[...members].sort((a,b)=>a.name.localeCompare(b.name));
   page(t("members"),`<section class="glass page"><a class="back" href="#/">‹ ${t("home")}</a><h2 class="c">${t("members")}</h2><div class="mlist">${list.map(m=>{const s=stats(m);
-    return`<a class="mem" href="#/u/${encodeURIComponent(m.handle)}">${mono(m)}<span class="mi"><b>${esc(m.name)}</b><span class="sub sm">@${esc(m.handle)}</span></span>
+    return`<a class="mem" href="#/u/${encodeURIComponent(m.handle)}">${mono(m)}<span class="mi"><b>${esc(m.name)}</b><span class="sub sm">@${esc(m.handle)}</span><span class="sub sm npl" data-npu="${esc(m.user_id)}">${npLine(m.user_id)}</span></span>
     <span class="ms sm sub">${s.n} ${t("albumsShort")}<br>${s.nsc?(s.avg/2).toFixed(1)+" ★":"–"}</span></a>`}).join("")}</div></section>`);
+  npOthers();
 }
 function profilePage(m){
   if(!m) return page(t("noMember"),`<section class="glass page"><h2 class="c">${t("noMember")}</h2><p><a href="#/">‹ ${t("goHome")}</a></p></section>`);
@@ -698,13 +753,14 @@ function profilePage(m){
   const link=c=>REDIRECT+"?invite="+c;
   const inv=own&&LIVE?`<div class="inv"><div class="lab">${t("openInvites")}</div>${invites.map(i=>`<div class="irow"><input readonly value="${esc(link(i.code))}" aria-label="${t("inviteLink")}"><button type="button" data-copy="${esc(i.code)}">${t("copy")}</button><button type="button" data-revoke="${esc(i.code)}">${t("revoke")}</button></div>`).join("")}</div>`:"";
   page(m.name,`<section class="glass page"><a class="back" href="#/members">‹ ${t("members")}</a>
-   <div class="phead">${mono(m,"big")}<div><h2><span class="c">${esc(m.name)}</span></h2><div class="sub">@${esc(m.handle)}</div></div></div>
+   <div class="phead">${mono(m,"big")}<div><h2><span class="c">${esc(m.name)}</span></h2><div class="sub">@${esc(m.handle)}</div><div class="sub sm npl" data-npu="${esc(m.user_id)}" data-lk="1">${npLine(m.user_id,true)}</div></div></div>
    ${m.bio?`<p class="bio">${esc(m.bio)}</p>`:""}
    <div class="stats"><div class="stat"><div class="lab">${t("albumsListened")}</div><b>${s.n}</b></div>
     <div class="stat"><div class="lab">${t("avgRating")}</div><b>${s.nsc?`${starsHTML(s.avg,"sm")} ${(s.avg/2).toFixed(1)}`:"–"}</b></div>
     <div class="stat"><div class="lab">${t("firstShare")}</div><b>${s.fl?`${Math.round(100*s.first/s.fl)}% <span class="sub sm">(${t("ofN",s.first,s.fl)})</span>`:"–"}</b></div>
     <div class="stat"><div class="lab">${t("favArtist")}</div><b>${s.fav?esc(s.fav):"–"}</b></div></div>
    <div class="pact"><button type="button" id="vw">${own?t("viewMine"):t("viewWeeks")}</button>
+   ${own&&LIVE?(hasScope("user-read-currently-playing")?`<button type="button" role="switch" class="sw" id="shsw" aria-checked="${shareOn()}" title="${esc(t("shareHint"))}"><span class="tr" aria-hidden="true"></span>${t("shareSwitch")}</button>`:`<button type="button" id="spconn">${t("connectSpotify")}</button>`):""}
    ${own?`<button type="button" id="pedit">${t("editProfile")}</button>${LIVE?`<button type="button" id="pinv" class="primary">${t("invite")}</button>`:""}`:""}</div>
    <div class="msg" id="pmsg" role="status"></div>
    ${own?`<form class="pf" id="pform" hidden novalidate><label>${t("name")}<input name="name" maxlength="40" value="${esc(m.name)}" autocomplete="off"></label>
@@ -714,12 +770,14 @@ function profilePage(m){
    ${inv}
    ${secs.map(([k,list])=>`<div class="psec" data-sec="${k}"><h3 class="c">${t(k)}</h3>${list.length?`<div class="plist">${list.map(item).join("")}</div>`:`<div class="sub">${t("noneYet")}</div>`}</div>`).join("")}
    ${own?`<button type="button" class="ghost" id="addq">＋ ${t("addQueue")}</button>`:""}</section>`);
-  bindProfile(m);
+  bindProfile(m);npOthers();
 }
 function bindProfile(m){
   const R=$("#hero"),$$=s=>R.querySelector(s),pmsg=$$("#pmsg");
   $$("#vw").onclick=()=>{viewing=m.user_id;location.hash="#/"};
   const addq=$$("#addq");if(addq) addq.onclick=()=>editor(null);
+  const sw=$$("#shsw");if(sw) sw.onclick=async()=>{const on=sw.getAttribute("aria-checked")!=="true";sw.setAttribute("aria-checked",on);await setShare(on)};
+  const spc=$$("#spconn");if(spc) spc.onclick=()=>spotifyLogin(null);
   R.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const r=reviews.find(x=>x.id===+b.dataset.open);if(!r) return;
     if(!r.week) return editor(null,r);viewing=m.user_id;openReview(wk(r.week),r.id)});
   R.querySelectorAll(".pi .qc").forEach(c=>{const r=reviews.find(x=>x.id===+c.closest(".pi").dataset.id);
@@ -752,6 +810,165 @@ function bindProfile(m){
     if(error){pmsg.textContent=error.message;return}await load()});
 }
 
+/* ---------- Spotify scopes, now playing, sharing with the club, stats page ---------- */
+const SCOPE="user-read-currently-playing user-read-recently-played user-top-read";
+const hasScope=s=>(store.get("sp_tok",null)?.scope||"").split(" ").includes(s);
+let spForbidden=false,spUntil=0;
+async function spGet(path){ // Spotify GET with one token refresh; {status,json}. 204 = nothing, 403 = not on the app's user list, 429 = back off
+  const go=tk=>fetch("https://api.spotify.com/v1"+path,{headers:{Authorization:"Bearer "+tk.access}});
+  try{
+    let tk=store.get("sp_tok",null);if(!tk) return{status:401};
+    const refresh=()=>token({grant_type:"refresh_token",refresh_token:tk.refresh});
+    if(Date.now()>tk.exp) tk=await refresh();
+    if(!tk) return{status:401};
+    let res=await go(tk);
+    if(res.status===401){tk=await refresh();if(!tk) return{status:401};res=await go(tk)}
+    if(res.status===429){spUntil=Date.now()+(Math.min(+res.headers.get("Retry-After")||30,600))*1000;return{status:429}}
+    if(res.status===403) spForbidden=true;
+    if(res.status===204||!res.ok) return{status:res.status};
+    return{status:200,json:await res.json().catch(()=>null)};
+  }catch{return{status:0}}
+}
+const imgOf=(im,i=1)=>safeUrl(((im||[])[i]||(im||[])[0]||{}).url);
+const eqHTML=on=>`<span class="eq${on?" on":""}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+
+let np=null,npBusy=false,npLast=0,npBlocked=false,npShareOff=false,npRow=null,nowPlaying={};
+const npOn=()=>hasScope("user-read-currently-playing")&&isMember()&&!spForbidden&&!npBlocked;
+const shareOn=()=>store.get("shareNP",null)===true;
+function parseNP(j){ // an episode, an ad or nothing is "nothing playing"
+  const i=j?.item;if(!i||j.currently_playing_type!=="track"||!i.name) return null;
+  return{track:i.name,artist:(i.artists||[]).map(a=>a.name).filter(Boolean).join(", ")||"–",album:i.album?.name||"",cover:imgOf(i.album?.images),url:safeUrl(i.external_urls?.spotify),playing:!!j.is_playing};
+}
+async function npTick(force){ // shared timer: every 30 s while the page is visible, at once when it becomes visible
+  if(npBusy||!npOn()||document.visibilityState!=="visible"||Date.now()<spUntil) return;
+  if(!force&&Date.now()-npLast<5000) return;
+  npBusy=true;npLast=Date.now();
+  try{const r=await spGet("/me/player/currently-playing");
+    if(r.status===200) np=parseNP(r.json); else if(r.status===204||r.status===403) np=null; else if(r.status===401) npBlocked=true;
+    updateNP();await npShare()}
+  finally{npBusy=false}
+}
+function npChip(){
+  if(!npOn()||!np) return "";
+  const tit=esc(np.track+" — "+np.artist),u=np.url,
+    inner=`${np.cover?`<img src="${esc(np.cover)}" alt="">`:""}<span class="nt"><b>${esc(np.track)}</b> — ${esc(np.artist)}</span>${eqHTML(np.playing)}`;
+  return u?`<a id="np" class="np${np.playing?"":" off"}" href="${esc(u)}" target="_blank" rel="noopener" title="${tit}">${inner}</a>`:`<span id="np" class="np${np.playing?"":" off"}" title="${tit}">${inner}</span>`;
+}
+function updateNP(){ // header chip and the one-time share question, without a full render
+  $("#np")?.remove();
+  const h=npChip();
+  if(h){const a=$("#auth");a?a.insertAdjacentHTML("beforebegin",h):$("#bar").insertAdjacentHTML("beforeend",h)}
+  const el=$("#npask"),show=LIVE&&isMember()&&hasScope("user-read-currently-playing")&&!spForbidden&&store.get("shareNP",null)===null;
+  if(!show){el.hidden=true;return}
+  if(!el.hidden) return;
+  el.innerHTML=`<span>${t("shareAsk")}</span><span class="btns"><button type="button" class="primary" data-a="y">${t("share")}</button><button type="button" data-a="n">${t("notNow")}</button></span>`;el.hidden=false;
+  el.querySelector("[data-a=y]").onclick=()=>setShare(true);el.querySelector("[data-a=n]").onclick=()=>setShare(false);
+}
+async function setShare(on){
+  store.set("shareNP",on);$("#npask").hidden=true;
+  if(on) await npShare(true);
+  else{npRow=null;if(LIVE&&me&&isMember()) await sb.from("now_playing").delete().eq("user_id",me.id)}
+}
+async function npShare(force){ // upsert when the track or play/pause changes, and at most every 2 minutes as a heartbeat; once with is_playing:false when it stops
+  if(!LIVE||!me||!isMember()||!shareOn()||npShareOff||!npOn()) return;
+  const now=Date.now(),L=npRow;let cur=null;
+  if(np){const key=np.url||np.track+"|"+np.artist;if(force||!L||L.key!==key||L.playing!==np.playing||now-L.at>=12e4) cur={key,np}}
+  else if(L&&L.playing) cur={key:L.key,np:{...L.np,playing:false}};
+  if(!cur) return;
+  const x=cur.np,row={user_id:me.id,track:x.track.slice(0,300),artist:x.artist.slice(0,300),album:x.album?x.album.slice(0,300):null,
+    cover:/^https:\/\//.test(x.cover)?x.cover:null,url:/^https:\/\/open\.spotify\.com\//.test(x.url)?x.url:null,is_playing:x.playing,updated_at:new Date().toISOString()};
+  npRow={key:cur.key,playing:x.playing,at:now,np:x};
+  const {error}=await sb.from("now_playing").upsert(row,{onConflict:"user_id"});
+  if(error&&/relation|does not exist|schema cache/i.test(error.message)) npShareOff=true; // migration 007 not run yet: stay quiet
+}
+async function loadNP(){
+  if(!LIVE||!isMember()){nowPlaying={};return}
+  const {data,error}=await sb.from("now_playing").select();
+  nowPlaying=error?{}:Object.fromEntries((data||[]).map(r=>[r.user_id,r]));
+}
+const agoTxt=ms=>{const m=Math.floor(ms/6e4);return m<1?t("justNow"):m<60?t("agoMin",m):t("agoH",Math.floor(m/60))};
+function npLine(uid,link){ // what a member is listening to: live within 5 min, "last played" within 60 min, else nothing
+  const r=isMember()&&nowPlaying[uid];if(!r) return "";
+  const age=Date.now()-new Date(r.updated_at).getTime();if(!(age<36e5)) return "";
+  const u=link&&safeUrl(r.url),tr=`${esc(r.track)} — ${esc(r.artist)}`,name=u?`<a href="${esc(u)}" target="_blank" rel="noopener">${tr}</a>`:tr;
+  return r.is_playing&&age<3e5?`${eqHTML(true)}${t("nowListening")} ${name}`:`${t("lastPlayed")} ${name} · ${agoTxt(age)}`;
+}
+const refreshNPLines=()=>document.querySelectorAll("[data-npu]").forEach(e=>e.innerHTML=npLine(e.dataset.npu,e.dataset.lk==="1"));
+async function npOthers(){
+  if(document.visibilityState!=="visible"||!["members","user"].includes(route().p)) return;
+  await loadNP();refreshNPLines();
+}
+let npTicks=0;
+setInterval(()=>{npTick();if(++npTicks%2===0) npOthers()},30000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){npTick(true);npOthers()}});
+
+/* ---------- stats page (#/stats): plain HTML/CSS charts in the look's own colours ---------- */
+let statUser="";
+const nameOf=uid=>members.find(m=>m.user_id===uid)?.name||"";
+function groupAlbums(rows){ // the same album reviewed by several members: same source+id, or same name+artist
+  const by=new Map(),out=[],nk=a=>"n:"+(a.name||"").trim().toLowerCase()+"|"+(a.artist||"").trim().toLowerCase(),ik=a=>a.id?"i:"+(a.source||"spotify")+":"+a.id:"";
+  rows.forEach(r=>{const a=r.album||{},keys=[ik(a),nk(a)].filter(Boolean);let g=keys.map(k=>by.get(k)).find(Boolean);
+    if(!g){g={name:a.name,artist:a.artist,cover:a.cover,url:a.url,sc:new Map()};out.push(g)}
+    keys.forEach(k=>by.set(k,g));if(r.score) g.sc.set(r.user_id||"demo",r.score)});
+  return out.map(g=>{const v=[...g.sc.values()];return{...g,v,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0,spread:v.length>1?Math.max(...v)-Math.min(...v):0}});
+}
+const statCard=(lab,html)=>`<div class="scard"><div class="lab">${lab}</div>${html}</div>`;
+function distHTML(rows,uid){
+  const c=Array(10).fill(0);rows.filter(r=>r.score&&(!uid||r.user_id===uid)).forEach(r=>c[Math.min(10,Math.max(1,r.score))-1]++);
+  const mx=Math.max(1,...c);
+  return`<div class="chart" role="img" aria-label="${t("ratingDist")}: ${c.map((n,i)=>(half(i+1))+" ★ "+n).join(", ")}">${c.map((n,i)=>
+    `<div class="col" title="${half(i+1)} ★ · ${t("ratingsN",n)}"><span class="n">${n||""}</span><i class="bar" style="height:${n?Math.max(3,Math.round(n/mx*110)):0}px"></i><span class="x">${half(i+1)}</span></div>`).join("")}</div>`;
+}
+const albRow=g=>`<div class="srow">${g.cover?`<img src="${esc(coverSrc(g))}" alt="">`:`<img src="${esc(PH)}" alt="">`}<div class="pt"><b>${esc(g.name)}</b><div class="sub sm">${esc(g.artist)}</div></div><div class="sr">${starsHTML(g.avg,"sm")}<span class="sub sm">${(g.avg/2).toFixed(1)} · ${t("ratingsN",g.v.length)}</span></div></div>`;
+function statsPage(){
+  const rows=reviews.filter(r=>!planned(r)&&r.week),sc=rows.filter(r=>r.score),fl=rows.filter(r=>r.first_listen!=null);
+  const avg=sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,groups=groupAlbums(rows),rated=groups.filter(g=>g.v.length);
+  let h=`<a class="back" href="#/">‹ ${t("home")}</a><h2 class="c">${t("stats")}</h2><div class="psec"><h3 class="c">${t("clubStats")}</h3>`;
+  if(!rows.length) h+=`<p class="sub" id="nostats">${t("noStats")}</p></div>`;
+  else{
+    h+=`<div class="stats" id="totals"><div class="stat"><div class="lab">${t("albumsListened")}</div><b>${rows.length}</b></div>
+      <div class="stat"><div class="lab">${t("members")}</div><b>${members.length}</b></div>
+      <div class="stat"><div class="lab">${t("avgRating")}</div><b>${sc.length?`${starsHTML(avg,"sm")} ${(avg/2).toFixed(1)}`:"–"}</b></div>
+      <div class="stat"><div class="lab">${t("firstShare")}</div><b>${fl.length?`${Math.round(100*fl.filter(r=>r.first_listen===true).length/fl.length)}% <span class="sub sm">(${t("ofN",fl.filter(r=>r.first_listen===true).length,fl.length)})</span>`:"–"}</b></div></div>`;
+    const sel=members.length>1?`<select class="sel" id="distSel" aria-label="${t("members")}"><option value="">${t("allMembers")}</option>${[...members].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<option value="${esc(m.user_id)}"${m.user_id===statUser?" selected":""}>${esc(m.name)}</option>`).join("")}</select>`:"";
+    const arts=new Map();rows.forEach(r=>{const a=(r.album?.artist||"").trim();if(!a) return;const k=a.toLowerCase(),e=arts.get(k)||{a,n:0};e.n++;arts.set(k,e)});
+    const topA=[...arts.values()].sort((x,y)=>y.n-x.n||x.a.localeCompare(y.a)).slice(0,5),mxA=topA[0]?.n||1;
+    const ranked=[...rated].sort((x,y)=>y.avg-x.avg||y.v.length-x.v.length||String(x.name).localeCompare(String(y.name)));
+    const top=ranked.slice(0,5),bottom=ranked.slice(Math.max(5,ranked.length-5)).reverse();
+    const dis=groups.filter(g=>g.v.length>1&&g.spread>0).sort((x,y)=>y.spread-x.spread||String(x.name).localeCompare(String(y.name))).slice(0,5);
+    const per=[...members].map(m=>({m,s:stats(m),best:rowsOf(m).filter(r=>!planned(r)&&r.week&&r.score).sort((a,b)=>b.score-a.score||b.week.localeCompare(a.week))[0]})).sort((a,b)=>b.s.n-a.s.n||a.m.name.localeCompare(b.m.name));
+    h+=`<div class="sgrid">${statCard(t("ratingDist"),`${sel?`<div class="fsel">${sel}</div>`:""}<div id="dist">${distHTML(rows,statUser)}</div>`)}
+      ${statCard(t("topArtists"),topA.map(e=>`<div class="hrow"><span class="hl">${esc(e.a)}</span><span class="ht"><i style="width:${Math.round(e.n/mxA*100)}%"></i></span><span class="hn" title="${t("reviewsN",e.n)}">${e.n}</span></div>`).join(""))}
+      ${statCard(t("perMember"),per.map(({m,s,best})=>`<div class="mrow"><a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a><span class="sub sm">${t("albumsN",s.n)} · ${s.nsc?(s.avg/2).toFixed(1)+" ★":"–"}</span>${best?`<div class="sub sm mb">${t("highest")}: ${esc(best.album.name)} (${half(best.score)} ★)</div>`:""}</div>`).join(""))}
+      ${top.length?statCard(t("topAlbums"),top.map(albRow).join("")):""}
+      ${bottom.length?statCard(t("bottomAlbums"),bottom.map(albRow).join("")):""}
+      ${dis.length?statCard(t("disagree"),dis.map(g=>`<div class="drow"><div class="pt"><b>${esc(g.name)}</b><div class="sub sm">${esc(g.artist)}</div></div><div class="dv sm">${[...g.sc].map(([u,s])=>`<span>${esc(nameOf(u)||"?")} ${half(s)} ★</span>`).join("")}<span class="sub">${t("spread",(g.spread/2).toFixed(1))}</span></div></div>`).join("")).replace('class="scard"','class="scard" id="disagree"'):""}</div></div>`;
+  }
+  if(isMember()) h+=`<div class="psec" id="spsec"><h3 class="c">${t("youSpotify")}</h3><div id="spbox"></div></div>`;
+  page(t("stats"),`<section class="glass page stats-page">${h}</section>`);
+  const ds=$("#distSel");if(ds) ds.onchange=()=>{statUser=ds.value;$("#dist").innerHTML=distHTML(rows,statUser)};
+  if(isMember()) spStatsLoad();
+}
+let spTok=0;
+async function spStatsLoad(){
+  const box=$("#spbox");if(!box) return;const my=++spTok,rg=localStorage.getItem("spRange")||"medium_term";
+  const quiet=()=>{box.innerHTML=`<p class="sub" id="spquiet">${t("spForbidden")}</p>`};
+  if(spForbidden) return quiet();
+  if(!hasScope("user-top-read")){box.innerHTML=`<p class="sub">${t("connectHint")}</p><button type="button" class="primary" id="spc">${t("connectSpotify")}</button>`;$("#spc").onclick=()=>spotifyLogin(null);return}
+  box.innerHTML=`<div class="seg" role="group" aria-label="${t("timeRange")}">${[["short_term","rShort"],["medium_term","rMed"],["long_term","rLong"]].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===rg}">${t(l)}</button>`).join("")}</div><div id="splists" class="sub">${t("spLoading")}</div>`;
+  box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{localStorage.setItem("spRange",b.dataset.r);spStatsLoad()});
+  const [a,tr,rc]=await Promise.all([spGet(`/me/top/artists?time_range=${rg}&limit=10`),spGet(`/me/top/tracks?time_range=${rg}&limit=10`),hasScope("user-read-recently-played")?spGet("/me/player/recently-played?limit=10"):{status:0}]);
+  if(my!==spTok||!$("#splists")) return;
+  if(spForbidden) return quiet();
+  const ok=r=>r.status===200&&r.json,li=(img,name,sub,url,extra="")=>{const u=safeUrl(url),n=`<b>${esc(name)}</b>`;
+    return`<div class="srow">${img?`<img src="${esc(img)}" alt="">`:`<span class="mono sm2" aria-hidden="true">${esc([...name][0]||"?")}</span>`}<div class="pt">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`:n}${sub?`<div class="sub sm">${esc(sub)}</div>`:""}</div>${extra}</div>`};
+  const col=(lab,r,fn)=>`<div class="scard"><div class="lab">${lab}</div>${!ok(r)?`<div class="sub sm">${t(r.status===200||r.status===204?"noneS":"spError")}</div>`:(fn(r.json)||`<div class="sub sm">${t("noneS")}</div>`)}</div>`;
+  $("#splists").className="sgrid";
+  $("#splists").innerHTML=col(t("topArtistsS"),a,j=>(j.items||[]).map(x=>li(imgOf(x.images,2),x.name,"",x.external_urls?.spotify)).join(""))
+    +col(t("topTracksS"),tr,j=>(j.items||[]).map(x=>li(imgOf(x.album?.images,2),x.name,(x.artists||[]).map(y=>y.name).join(", "),x.external_urls?.spotify)).join(""))
+    +(hasScope("user-read-recently-played")?col(t("recent"),rc,j=>(j.items||[]).filter(x=>x.track).map(x=>li(imgOf(x.track.album?.images,2),x.track.name,(x.track.artists||[]).map(y=>y.name).join(", "),x.track.external_urls?.spotify,x.played_at?`<span class="sub sm sr">${agoTxt(Date.now()-new Date(x.played_at).getTime())}</span>`:"")).join("")):"");
+}
+
 /* ---------- Spotify: authorization code with PKCE, no secret ---------- */
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,"");
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -760,13 +977,13 @@ async function spotifyLogin(pending){
   const ch=b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
   localStorage.setItem("sp_pkce",JSON.stringify({v,state,pending}));
   location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,response_type:"code",
-    redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:ch,state});
+    redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:ch,state,scope:SCOPE});
 }
 async function token(params){
   const res=await fetch("https://accounts.spotify.com/api/token",{method:"POST",body:new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,...params})});
   if(!res.ok) return null;
   const j=await res.json(),old=store.get("sp_tok",{});
-  const tk={access:j.access_token,refresh:j.refresh_token||old.refresh,exp:Date.now()+(j.expires_in-60)*1000};
+  const tk={access:j.access_token,refresh:j.refresh_token||old.refresh,scope:j.scope||old.scope||"",exp:Date.now()+(j.expires_in-60)*1000};
   store.set("sp_tok",tk);return tk;
 }
 async function getAlbum(id,pending){
