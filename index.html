@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,800&family=Pirata+One&family=Michroma&family=UnifrakturCook:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="stage/geometry.css"><!-- look D stage positions, written by tools/cut-stage.py -->
+<link rel="stylesheet" href="stage/dark/geometry.css"><!-- same for the white gloves of the dark mode, scoped to .t-D.dark -->
 <style>
 /* ---------- four looks: A lilac melt (default), B holo ice, C black chrome, D latex lace ---------- */
 body,body.t-A{
@@ -62,7 +63,16 @@ body.t-D{
   --metal:#111;--metal-ink:#fff;
   --well:#fff;--well-line:#111;--ph:transparent;--ph-ink:#aaa;--ph-line:#b5b2ab;
   --spark:#111;--star:url(#gD);--star-empty:none;--star-line:#111;
-  --msg:#a3122a;--dlg:#fbfaf7;--link:#111;--focus:#111;--veil:none;
+  --msg:#a3122a;--dlg:#fbfaf7;--link:#111;--focus:#111;--veil:none;--on:#111;--faint:#11111108;--shadow:#0002;--scrim:#f3f2efcc;--stage:radial-gradient(ellipse at 50% 60%,#fff 0%,#f3f2ef 70%);--stage-line:#111;
+}
+body.t-D.dark{
+  --ink:#f2efe8;--dim:#b9b3a9;--glass:#121212;--rim:linear-gradient(#77736c,#77736c);
+  --tile:#121212;--tile-rim:linear-gradient(#77736c,#77736c);--chrome:linear-gradient(#f2efe8,#f2efe8);
+  --btn:linear-gradient(#191919,#191919);--btn-rim:linear-gradient(#b9b3a9,#77736c);--btn-ink:#f2efe8;
+  --pri:linear-gradient(180deg,#ffffff 0%,#ecebe8 45%,#d6d4cf 58%,#f4f3f0 100%);--pri-rim:linear-gradient(#f2efe8,#b9b3a9);--pri-ink:#111;--pri-fx:inset 0 1px 0 #fff,0 3px 8px #0006;
+  --metal:#e6e1d8;--metal-ink:#111;--well:#202020;--well-line:#77736c;--ph:#171717;--ph-ink:#aaa49a;--ph-line:#77736c;
+  --spark:#f2efe8;--star:#f2efe8;--star-empty:#ffffff18;--star-line:#d8d2c8;--msg:#ffaaa5;--dlg:#121212;--link:#f2efe8;--focus:#f2efe8;
+  --on:#f2efe8;--faint:#f2efe810;--shadow:#000a;--scrim:#101010cc;--stage:#121212;--stage-line:#77736c;
 }
 
 *{box-sizing:border-box}
@@ -234,22 +244,24 @@ ol.tracks li.l .tn{color:var(--dim)}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D #note:not(:empty){border-radius:0}
 .t-D .glass{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
-.t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px #111}
+.t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px var(--on)}
 .t-D button:not(.primary){box-shadow:none}
-.t-D .looks button[aria-pressed=true]{box-shadow:0 0 0 2px #111 inset}
+.t-D .seg button[aria-pressed=true]{box-shadow:0 0 0 2px var(--on) inset}
 .t-D button.primary{position:relative;overflow:hidden}
 .t-D button.primary::after{content:"";position:absolute;left:10%;right:30%;top:3px;height:5px;border-radius:9px;background:linear-gradient(90deg,#fff0,#fffc 40%,#fff0);opacity:.55;pointer-events:none}
 .t-D .cov::after{display:none}
 .t-D .sp{filter:none}
 .t-D .s-fg svg{stroke:none;filter:none}
 .t-D .tg.on{box-shadow:none}
-.t-D ol.tracks li.f{background:#11111108}
-.t-D dialog{box-shadow:0 30px 60px #0002}
-.t-D dialog::backdrop{background:#f3f2efcc;backdrop-filter:blur(6px)}
+.t-D ol.tracks li.f{background:var(--faint)}
+.t-D.dark .orn svg{filter:invert(1)}.t-D.dark::before{opacity:.2;filter:invert(1)}
+.t-D dialog{box-shadow:0 30px 60px var(--shadow)}
+.t-D dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px)}
 /* gloved hands holding the album (look D album view); positions come from stage/geometry.css */
 .acard.d{display:block}
-.stage-w{display:flex;justify-content:center;overflow:hidden;height:300px;margin:14px -22px 16px;border-block:1px solid #111;
-  background:radial-gradient(ellipse at 50% 60%,#fff 0%,#f3f2ef 70%)}
+.stage-w{display:flex;justify-content:center;overflow:hidden;height:300px;margin:14px -22px 16px;border-block:1px solid var(--stage-line);
+  background:var(--stage)}
+.tmode{padding:4px;display:grid;place-items:center}.tmode svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .stage{position:relative;aspect-ratio:1;height:100%;flex:none}
 .stage>*,.stage .hands>*,.stage .rec>*{position:absolute}
 .stage .hands,.stage .rec,.stage .lay{inset:0;width:100%;height:100%}
@@ -322,7 +334,7 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   noClient:"Add your Spotify client ID in config.js first.",more:"Show more",less:"Show less",confirmDel:"Delete this album and its review?",
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
   spotifyErr:s=>"Spotify said "+s+(s===403?" – check the app's user list and Premium":""),rateLabel:"Rating out of 5 stars",
-  look:"Look",lang:"Language"},
+  look:"Look",lang:"Language",darkMode:"Dark mode"},
 is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
@@ -334,7 +346,7 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   noClient:"Settu Spotify client ID í config.js fyrst.",more:"Sýna meira",less:"Sýna minna",confirmDel:"Eyða þessari plötu og umsögninni?",
   loadErr:"Gat ekki sótt umsagnir: ",testMode:"Prufuhamur: ekki búið að setja upp, svo það sem þú vistar geymist aðeins í þessum vafra.",
   spotifyErr:s=>"Spotify svaraði "+s+(s===403?" – athugaðu notendalista appsins og Premium":""),rateLabel:"Einkunn af 5 stjörnum",
-  look:"Útlit",lang:"Tungumál"}};
+  look:"Útlit",lang:"Tungumál",darkMode:"Dökk stilling"}};
 let lang=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("is")?"is":"en");
 const t=(k,...a)=>{const v=T[lang][k]??T.en[k]??k;return typeof v==="function"?v(...a):v};
 
@@ -360,14 +372,21 @@ function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={
 <feSpecularLighting in="lb" surfaceScale="9" specularConstant="${spec}" specularExponent="28" lighting-color="#fff" result="s"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting>
 <feComposite in="ds" in2="s" operator="arithmetic" k2="1" k3=".5"/></filter></defs>
 <rect x="-300" y="-300" width="2000" height="2000" fill="url(#g)" filter="url(#w)"/></svg>`}
+const mq=matchMedia("(prefers-color-scheme: dark)");
+const dark=()=>look==="D"&&(localStorage.getItem("lookDMode")?localStorage.getItem("lookDMode")==="dark":mq.matches); // Look D dark mode: stored override, else the system setting
 function applyLook(){
-  const L=LOOKS[look];document.body.className="t-"+look;
+  const L=LOOKS[look],dk=dark(),pg=dk?"#101010":L.meta;document.body.className="t-"+look+(dk?" dark":"");
   if(!L.paper) L.bg??=`url("data:image/svg+xml,${encodeURIComponent(liquid(L.stops,L.o))}")`; // D is paper: no liquid
   $(".liquid").style.backgroundImage=L.bg;
-  document.querySelector('meta[name=theme-color]').content=L.meta;
-  document.documentElement.style.background=L.meta; // on <html>, not <body>: a body background would cover the liquid layer
+  document.querySelector('meta[name=theme-color]').content=pg;
+  document.documentElement.style.background=pg; // on <html>, not <body>: a body background would cover the liquid layer
+  document.querySelectorAll(".stage img.lay").forEach(i=>i.setAttribute("src",i.getAttribute("src").replace(/^stage\/(dark\/)?/,dk?"stage/dark/":"stage/"))); // an open album view swaps its hands too
 }
 applyLook();
+
+mq.addEventListener("change",()=>{if(look==="D"&&!localStorage.getItem("lookDMode")){applyLook();render()}});
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg>',
+  SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
 
 /* ---------- weeks ---------- */
 const iso=d=>d.toISOString().slice(0,10);
@@ -429,6 +448,8 @@ function render(){
   const bar=$("#bar");
   bar.innerHTML=`<div class="seg looks" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div>
   <div class="seg lang" role="group" aria-label="${t("lang")}">${["en","is"].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join("")}</div>`;
+  if(look==="D"){const d=dark();bar.insertAdjacentHTML("beforeend",`<div class="seg"><button type="button" class="tmode" id="tmode" aria-pressed="${d}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${d?SUN:MOON}</button></div>`);
+    $("#tmode").onclick=()=>{const n=d?"light":"dark";if(n==="dark"===mq.matches) localStorage.removeItem("lookDMode"); else localStorage.setItem("lookDMode",n);applyLook();render()}}
   bar.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{look=b.dataset.look;localStorage.setItem("look",look);applyLook();render()});
   bar.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem("lang",lang);$("#dlg").close();if(!$("#login").hidden) signIn(true);render()});
   if(LIVE){
@@ -567,10 +588,10 @@ function weekView(w){
   d.querySelector("#another")?.addEventListener("click",()=>editor(w));
 }
 
-const stageHTML=a=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
-  <div class="rec"><img class="lay" src="stage/record.webp" alt="">${a?`<img class="label" src="${esc(a.cover)}" alt=""><span class="hole"></span>`:""}</div>
-  <img class="lay" src="stage/back.webp" alt="">${a?`<img class="cover" src="${esc(a.cover)}" alt=""><img class="lay shade" src="stage/shade.webp" alt="">`:""}
-  <img class="lay" src="stage/thumbs.webp" alt=""></div></div></div>`;
+const stageHTML=(a,d=dark()?"stage/dark/":"stage/")=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
+  <div class="rec"><img class="lay" src="${d}record.webp" alt="">${a?`<img class="label" src="${esc(a.cover)}" alt=""><span class="hole"></span>`:""}</div>
+  <img class="lay" src="${d}back.webp" alt="">${a?`<img class="cover" src="${esc(a.cover)}" alt=""><img class="lay shade" src="${d}shade.webp" alt="">`:""}
+  <img class="lay" src="${d}thumbs.webp" alt=""></div></div></div>`;
 const albumCard=(a,pl)=>look==="D"?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${t("openSpotify")} ↗</a>`:""}</div>`:""}</div>`
   :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(a.cover)}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
