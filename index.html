@@ -63,6 +63,19 @@ body.t-D{
   --well:#fff;--well-line:#111;--ph:transparent;--ph-ink:#aaa;--ph-line:#b5b2ab;
   --spark:#111;--star:url(#gD);--star-empty:none;--star-line:#111;
   --msg:#a3122a;--dlg:#fbfaf7;--link:#111;--focus:#111;--veil:none;
+  --stage-line:#111;--stage-center:#fff;--stage-edge:#f3f2ef;
+}
+body.t-D.dark{
+  --ink:#f2efe8;--dim:#b9b3a9;--glass:#121212;--rim:linear-gradient(#77736c,#77736c);
+  --tile:#121212;--tile-rim:linear-gradient(#77736c,#77736c);
+  --chrome:linear-gradient(#f2efe8,#f2efe8);
+  --btn:linear-gradient(#191919,#191919);--btn-rim:linear-gradient(#b9b3a9,#77736c);--btn-ink:#f2efe8;
+  --pri:linear-gradient(180deg,#383838 0%,#171717 45%,#080808 58%,#242424 100%);--pri-rim:linear-gradient(#b9b3a9,#77736c);--pri-ink:#fff;
+  --metal:#e6e1d8;--metal-ink:#111;
+  --well:#202020;--well-line:#77736c;--ph:#171717;--ph-ink:#aaa49a;--ph-line:#77736c;
+  --spark:#f2efe8;--star-empty:#ffffff18;--star-line:#d8d2c8;
+  --msg:#ffaaa5;--dlg:#121212;--link:#f2efe8;--focus:#f2efe8;
+  --stage-line:#77736c;--stage-center:#242424;--stage-edge:#101010;
 }
 
 *{box-sizing:border-box}
@@ -234,9 +247,9 @@ ol.tracks li.l .tn{color:var(--dim)}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D #note:not(:empty){border-radius:0}
 .t-D .glass{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
-.t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px #111}
+.t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px var(--ink)}
 .t-D button:not(.primary){box-shadow:none}
-.t-D .looks button[aria-pressed=true]{box-shadow:0 0 0 2px #111 inset}
+.t-D .looks button[aria-pressed=true]{box-shadow:0 0 0 2px var(--focus) inset}
 .t-D button.primary{position:relative;overflow:hidden}
 .t-D button.primary::after{content:"";position:absolute;left:10%;right:30%;top:3px;height:5px;border-radius:9px;background:linear-gradient(90deg,#fff0,#fffc 40%,#fff0);opacity:.55;pointer-events:none}
 .t-D .cov::after{display:none}
@@ -246,10 +259,16 @@ ol.tracks li.l .tn{color:var(--dim)}
 .t-D ol.tracks li.f{background:#11111108}
 .t-D dialog{box-shadow:0 30px 60px #0002}
 .t-D dialog::backdrop{background:#f3f2efcc;backdrop-filter:blur(6px)}
+.t-D.dark .orn svg{filter:invert(1)}
+.t-D.dark .s-fg svg{fill:#f2efe8}
+.t-D.dark ol.tracks li.f{background:#ffffff12}
+.t-D.dark dialog{box-shadow:0 30px 60px #0009}
+.t-D.dark dialog::backdrop{background:#000b}
+.t-D.dark .stage-w{background:radial-gradient(ellipse at 50% 60%,var(--stage-center) 0%,var(--stage-edge) 70%)}
 /* gloved hands holding the album (look D album view); positions come from stage/geometry.css */
 .acard.d{display:block}
-.stage-w{display:flex;justify-content:center;overflow:hidden;height:300px;margin:14px -22px 16px;border-block:1px solid #111;
-  background:radial-gradient(ellipse at 50% 60%,#fff 0%,#f3f2ef 70%)}
+.stage-w{display:flex;justify-content:center;overflow:hidden;height:300px;margin:14px -22px 16px;border-block:1px solid var(--stage-line);
+  background:radial-gradient(ellipse at 50% 60%,var(--stage-center) 0%,var(--stage-edge) 70%)}
 .stage{position:relative;aspect-ratio:1;height:100%;flex:none}
 .stage>*,.stage .hands>*,.stage .rec>*{position:absolute}
 .stage .hands,.stage .rec,.stage .lay{inset:0;width:100%;height:100%}
@@ -311,7 +330,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 
 /* ---------- language ---------- */
 const T={
-en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",thisWeek:"This week",nothing:"Nothing picked yet",addAlbum:"Add album",openWeek:"Open week",editReview:"Edit review",view:"View",
+en:{firstListen:"First listen", heardBefore:"Heard before", darkMode:"Dark mode", club:"Album Club",thisWeek:"This week",nothing:"Nothing picked yet",addAlbum:"Add album",openWeek:"Open week",editReview:"Edit review",view:"View",
   signIn:"Sign in",signOut:"Sign out",email:"Email",password:"Password",cancel:"Cancel",week:"Week",link:"Spotify album link",load:"Load",
   rating:"Rating",replay:"Replay?",Yes:"Yes",Maybe:"Maybe",No:"No",thoughts:"Thoughts",thoughtsPh:"First impressions, verdict, anything",
   tracks:"Tracks",fav:"Favourite",least:"Least favourite",favs:"Favourites",leasts:"Least favourites",pickedBy:"Picked by",
@@ -323,7 +342,7 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
   spotifyErr:s=>"Spotify said "+s+(s===403?" – check the app's user list and Premium":""),rateLabel:"Rating out of 5 stars",
   look:"Look",lang:"Language"},
-is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
+is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", darkMode:"Dökk stilling", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
   tracks:"Lög",fav:"Uppáhald",least:"Síst í uppáhaldi",favs:"Uppáhaldslög",leasts:"Síst í uppáhaldi",pickedBy:"Valið af",
@@ -348,6 +367,7 @@ const LOOKS={
      stops:["#05060c","#1a2350","#6f86ff","#e9efff","#ffffff","#8f7cff","#1a1430","#05060a","#3b4fb8","#dfe6ff"],o:{seed:2,band:.12,spec:1.1}},
   D:{name:"Latex lace",meta:"#f3f2ef",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,#fbfaf7",paper:true}};
 let look=LOOKS[localStorage.getItem("look")]?localStorage.getItem("look"):"A";
+let darkLookD=localStorage.getItem("lookDMode")==="dark";
 function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={}){
   const st=stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1400" viewBox="0 0 1400 1400"><defs><linearGradient id="g" x1="0" y1="0" x2="${band}" y2="${band*1.3}" spreadMethod="reflect">${st}</linearGradient>
@@ -361,11 +381,12 @@ function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={
 <feComposite in="ds" in2="s" operator="arithmetic" k2="1" k3=".5"/></filter></defs>
 <rect x="-300" y="-300" width="2000" height="2000" fill="url(#g)" filter="url(#w)"/></svg>`}
 function applyLook(){
-  const L=LOOKS[look];document.body.className="t-"+look;
+  const L=LOOKS[look],darkD=look==="D"&&darkLookD;document.body.className="t-"+look+(darkD?" dark":"");
   if(!L.paper) L.bg??=`url("data:image/svg+xml,${encodeURIComponent(liquid(L.stops,L.o))}")`; // D is paper: no liquid
   $(".liquid").style.backgroundImage=L.bg;
-  document.querySelector('meta[name=theme-color]').content=L.meta;
-  document.documentElement.style.background=L.meta; // on <html>, not <body>: a body background would cover the liquid layer
+  const pageColor=darkD?"#101010":L.meta;
+  document.querySelector('meta[name=theme-color]').content=pageColor;
+  document.documentElement.style.background=pageColor; // on <html>, not <body>: a body background would cover the liquid layer
 }
 applyLook();
 
@@ -429,8 +450,12 @@ function render(){
   const bar=$("#bar");
   bar.innerHTML=`<div class="seg looks" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div>
   <div class="seg lang" role="group" aria-label="${t("lang")}">${["en","is"].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join("")}</div>`;
+  if(look==="D") bar.insertAdjacentHTML("beforeend",`<button type="button" class="dark-toggle" aria-pressed="${darkLookD}">${t("darkMode")}</button>`);
   bar.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{look=b.dataset.look;localStorage.setItem("look",look);applyLook();render()});
   bar.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem("lang",lang);$("#dlg").close();if(!$("#login").hidden) signIn(true);render()});
+  bar.querySelector(".dark-toggle")?.addEventListener("click",()=>{
+    darkLookD=!darkLookD;localStorage.setItem("lookDMode",darkLookD?"dark":"light");applyLook();render();
+  });
   if(LIVE){
     if(members.length>1){const s=document.createElement("select");s.className="who";
       s.innerHTML=members.map(m=>`<option value="${esc(m.user_id)}" ${m.user_id===viewing?"selected":""}>${esc(m.name)}</option>`).join("");
