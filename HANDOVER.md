@@ -20,8 +20,10 @@ the link can read. A friend or two may get their own logins later.
   before a link is loaded. No database change.
 - Look D dark mode: white gloves in `stage/dark/` (scoped `.t-D.dark` geometry), follows the system setting
   (`prefers-color-scheme`); the sun/moon toggle in the header overrides it, stored as `lookDMode` (`dark`/`light`,
-  removed when it matches the system again). Recreate the layers with
-  `python tools/cut-stage.py <image> stage/dark --white --scope ".t-D.dark"`. Looks A–C have no dark mode.
+  removed when it matches the system again). The source is
+  `looks\hands-white-black-source.webp` (white gloves on flat black, outside the repo). Recreate the layers with
+  `python tools/cut-stage.py "<path>\looks\hands-white-black-source.webp" stage/dark --white --scope ".t-D.dark"`
+  (`--white`: record = geometric disc fitted to its rim light, back/thumbs = luminance key on the black). Looks A–C have no dark mode.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.

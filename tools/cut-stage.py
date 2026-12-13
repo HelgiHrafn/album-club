@@ -1,6 +1,6 @@
 # Look D stage: rebuild the layers from a new hands image with
 #   python tools/cut-stage.py <image> stage
-# For the dark mode's white gloves on a light grey gradient:
+# For the dark mode's white gloves on a flat black background:
 #   python tools/cut-stage.py <image> stage/dark --white --scope ".t-D.dark"
 # Needs pillow, numpy and scipy. Writes record/back/thumbs/shade.webp and geometry.css.
 """Cut a 'gloved hands holding a blank sleeve' image into stage layers and write their geometry.
@@ -25,53 +25,89 @@ blobs=[(np.where(hl==i)) for i in range(1,m+1)]; blobs=[b for b in blobs if 60<l
 RX=(LX1-LX0+1)/2; LCX=(LX0+LX1)/2
 if blobs: hy,hx=max(blobs,key=lambda b:len(b[0])); HX,HY=hx.mean()+LX0,hy.mean()+LY0; RY=HY-LY0
 else: HX,HY=LCX,LY0+RX; RY=RX   # white label has no visible hole: put it at the centre
+if WHITE:  # grow the box to the sleeve's real edges while the line inside the box span is still mostly bright
+    def br(sl): return (L[sl]>120).mean()>.6
+    for _ in range(40):
+        if SY0>0 and br((SY0-1,slice(SX0,SX1+1))): SY0-=1
+        else: break
+    for _ in range(40):
+        if SY1<H-1 and br((SY1+1,slice(SX0,SX1+1))): SY1+=1
+        else: break
+    for _ in range(40):
+        if SX0>0 and br((slice(SY0,SY1+1),SX0-1)): SX0-=1
+        else: break
+    for _ in range(40):
+        if SX1<W-1 and br((slice(SY0,SY1+1),SX1+1)): SX1+=1
+        else: break
 print(f"image {W}x{H}  sleeve x {SX0}-{SX1} y {SY0}-{SY1}  label centre ({LCX:.0f},{HY:.0f}) r {RX:.0f}x{RY:.0f}")
-# background: grey connected to the border
-if WHITE:  # the gradient background is fitted with a polynomial, since white gloves' shadows are close to it
-    yy,xx=np.mgrid[0:H,0:W]/H
-    Ls=nd.gaussian_filter(L,1.5); g=np.hypot(*np.gradient(Ls))
-    samp=np.zeros((H,W),bool); samp[:40]=True; samp[:int(H*.55),:40]=samp[:int(H*.55),-40:]=True; samp[:,:60]=True; samp[:,-40:]=True
-    samp&=g<2
-    def feats(y,x): return np.stack([np.ones_like(y),x,y,x*x,x*y,y*y,x**3,y**3,x*x*y,x*y*y],-1)
-    c,*_=np.linalg.lstsq(feats(yy[samp],xx[samp]),L[samp],rcond=None)
-    r=Ls-feats(yy,xx)@c
-    cand=(np.abs(r)<6)&(g<3)
-    lb,_=nd.label(cand); border=set(np.unique(np.r_[lb[0],lb[-1],lb[:,0],lb[:,-1]]))-{0}
-    subj=nd.binary_opening(nd.binary_fill_holes(~np.isin(lb,list(border))),iterations=2)
-    sl,sn=nd.label(subj); sz=nd.sum(subj,sl,range(1,sn+1)); subj=np.isin(sl,[i+1 for i,v in enumerate(sz) if v>=2000])
+if WHITE:  # white gloves on flat black: record is geometric, back is a luminance key (see below)
+    BG=15.0
 else:
     bgc=np.median(np.r_[L[:8].ravel(),L[-8:].ravel()])
     cand=(np.abs(L-bgc)<16)&(np.ptp(im,axis=2)<14)
     lb,_=nd.label(cand); border=set(np.unique(np.r_[lb[0],lb[-1],lb[:,0],lb[:,-1]]))-{0}
     subj=nd.binary_opening(~np.isin(lb,list(border)),iterations=1)
-A=np.asarray(Image.fromarray((subj*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)))
+if not WHITE: A=np.asarray(Image.fromarray((subj*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)))
 yy=np.arange(H)[:,None]
 def save(a,name):
     Image.fromarray(np.dstack([np.asarray(img),a.astype(np.uint8)]),"RGBA").resize((1000,1000),Image.LANCZOS).save(f"{out}/{name}.webp",quality=84,method=6)
-save(np.where(yy<SY0,A,0),"record")
-back=np.where(yy>=SY0,A,0)
-edge=np.zeros_like(subj); edge[SY0:SY0+6,SX0+4:SX1-3]=True        # record's last rows on the sleeve edge
-save(np.where(edge&(L<200),0,back),"back")
+if WHITE:
+    # record: anti-aliased disc around the hole; radius = where the rim light ends along rays over the upper half
+    Y,X=np.mgrid[0:H,0:W]; pts=[]
+    for t in np.radians(np.linspace(190,350,321)):  # rim points: the outermost L>30 pixel on each ray from the hole, above the sleeve
+        r=np.arange(20,min(H,W)); py=(HY+np.sin(t)*r).round().astype(int); px=(HX+np.cos(t)*r).round().astype(int)
+        ok=(py>=0)&(py<SY0-8)&(px>=0)&(px<W); v=L[py[ok],px[ok]]; hit=np.where(v>30)[0]
+        if len(hit) and len(v)-1-hit[-1]>3: pts.append((px[ok][hit[-1]],py[ok][hit[-1]]))
+    pts=np.array(pts,float)
+    for _ in range(3):  # least-squares circle, dropping outliers (glossy highlights) between passes
+        c,*_=np.linalg.lstsq(np.c_[2*pts,np.ones(len(pts))],(pts**2).sum(1),rcond=None)
+        CX,CY=c[:2]; RR=float(np.sqrt(c[2]+CX*CX+CY*CY)); res=np.hypot(*(pts-[CX,CY]).T)-RR
+        pts=pts[np.abs(res)<max(3,2.5*res.std())]
+    print(f"record circle centre ({CX:.1f},{CY:.1f}) radius {RR:.1f} ({len(pts)} rim points, residual std {res.std():.1f})")
+    d=np.hypot(X-CX,Y-CY); disc=np.clip((RR+.3-d)/1.2+.5,0,1)
+    save(np.where(yy<SY0,disc*255,0),"record")
+    # back: luminance key, hard core + soft edge band, colours un-premultiplied against the background
+    core=nd.binary_fill_holes(nd.binary_closing(L>45,iterations=3)); core[:SY0]=False
+    cl,cn=nd.label(core); csz=nd.sum(core,cl,range(1,cn+1)); core=np.isin(cl,[i+1 for i,v in enumerate(csz) if v>=2000])
+    core=nd.gaussian_filter(core.astype(float),1.5)>.5
+    din=nd.distance_transform_edt(core); dout=nd.distance_transform_edt(~core)
+    a=np.clip((L-BG)/(70-BG),0,1)
+    band=(din<=1.5)|(dout<=1.5)
+    alpha=np.where(core,np.where(din<=1.5,np.maximum(a,.5),1),np.where(dout<=1.5,np.minimum(a,.5),0)); alpha=np.where(band|core,alpha,0)
+    alpha[:SY0]=0; backA=alpha
+    Fc=np.clip((im-(1-alpha[...,None])*BG)/np.maximum(alpha[...,None],.05),0,255).astype(np.uint8)
+    Image.fromarray(np.dstack([Fc,(backA*255).round().astype(np.uint8)]),"RGBA").resize((1000,1000),Image.LANCZOS).save(f"{out}/back.webp",quality=84,method=6)
+    subj=core
+else:
+    save(np.where(yy<SY0,A,0),"record")
+    back=np.where(yy>=SY0,A,0)
+    edge=np.zeros_like(subj); edge[SY0:SY0+6,SX0+4:SX1-3]=True        # record's last rows on the sleeve edge
+    save(np.where(edge&(L<200),0,back),"back")
 # thumbs: dark glove inside (a little past) the sleeve, lower half only
 inside=np.zeros_like(subj); mid=(SY0+SY1)//2
 inside[mid:SY1+7,SX0-10:SX1+11]=True
 if WHITE:  # white gloves: anything in the subject that is not flat sleeve-white
     gg=np.hypot(*np.gradient(nd.gaussian_filter(L,1.5)))
-    dark=nd.binary_fill_holes(nd.binary_closing(((L<238)|(gg>2.5))&subj&inside,iterations=5))
-    dark=nd.gaussian_filter(nd.binary_opening(dark,iterations=4).astype(float),2)>.5   # drop the thin sleeve-edge lines, smooth the fingertips
-else: dark=nd.binary_fill_holes(nd.binary_closing((L<150)&inside,iterations=2))
+    zone=np.zeros_like(subj); zone[:,:SX0+160]=zone[:,SX1-160:]=True   # the thumbs only reach in from the sides
+    dark=nd.binary_fill_holes(nd.binary_closing(((L<230)|(gg>2.5))&subj&inside&zone,iterations=5))
+    dark=nd.gaussian_filter(nd.binary_opening(dark,iterations=9).astype(float),2)>.5   # drop the thin sleeve-edge lines, smooth the fingertips
+    for ob,band in ((slice(SX0-8,SX0-3),slice(0,SX0+14)),(slice(SX1+4,SX1+9),slice(SX1-13,W))):  # next to the sleeve edge: where the glove outside it is shaded (the gap between the fingers) the edge strip is not part of the thumb
+        gap=nd.median_filter(L[:,ob].mean(1),9)<200; gap[:mid]=False; gap[SY1-90:]=False; dark[gap,band]=False   # not further down: the cuff is shaded too
 lb2,m2=nd.label(dark); keep=[i for i in range(1,m2+1) if (lb2==i).sum()>400]
 th=nd.binary_dilation(np.isin(lb2,keep),iterations=1)&inside
-save(np.asarray(Image.fromarray((th*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9))),"thumbs")
+tha=np.asarray(Image.fromarray((th*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9))).astype(float)
+if WHITE: tha=np.minimum(tha,backA*255)    # the outer outline keeps the back layer's soft edge
+save(tha,"thumbs")
 s=np.clip(L/np.percentile(L[SY0+20:SY1-20,SX0+20:SX1-20],95)*255,0,255); s[th]=255
 shade=np.full((H,W),255.0); shade[SY0:SY1+1,SX0:SX1+1]=s[SY0:SY1+1,SX0:SX1+1]
 Image.fromarray(shade.astype(np.uint8)).convert("RGB").resize((1000,1000),Image.LANCZOS).save(f"{out}/shade.webp",quality=84)
 pc=lambda v,d: f"{v/d*100:.3f}%"
-g=2  # the cover sits a hair over the sleeve so no white edge shows
+g=6 if WHITE else 2  # the cover sits a hair over the sleeve so no white edge shows (the white sleeve needs more: it is bright against the black)
+gs=g-3 if WHITE else g  # the shade stops short of the cover's antialiased edge: there its white would show through the half-transparent backdrop
 css=(f"{scope}.stage .cover{{left:{pc(SX0-g,W)};top:{pc(SY0-g,H)};width:{pc(SX1-SX0+1+2*g,W)};height:{pc(SY1-SY0+1+2*g,H)}}}\n"
      f"{scope}.stage .label{{left:{pc(LCX-RX,W)};top:{pc(HY-RY,H)};width:{pc(2*RX,W)};height:{pc(2*RY,H)}}}\n"
      f"{scope}.stage .hole{{left:{pc(HX-7,W)};top:{pc(HY-6,H)};width:{pc(14,W)};height:{pc(12,H)}}}\n"
      # the shade is white outside the sleeve; clip it there, since multiply can't reach the page through the hands' animation
-     f"{scope}.stage .shade{{clip-path:inset({pc(SY0-g,H)} {pc(W-SX1-1-g,W)} {pc(H-SY1-1-g,H)} {pc(SX0-g,W)})}}\n")
+     f"{scope}.stage .shade{{clip-path:inset({pc(SY0-gs,H)} {pc(W-SX1-1-gs,W)} {pc(H-SY1-1-gs,H)} {pc(SX0-gs,W)})}}\n")
 open(f"{out}/geometry.css","w").write(css); print(css.strip())
 print("thumb blobs",len(keep)); [print(f,os.path.getsize(f"{out}/{f}")//1024,"KB") for f in sorted(os.listdir(out))]
