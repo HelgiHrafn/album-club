@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,800&family=Pirata+One&family=Michroma&family=UnifrakturCook:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="stage/geometry.css"><!-- look D stage positions, written by tools/cut-stage.py -->
 <link rel="stylesheet" href="stage/dark/geometry.css"><!-- same for the white gloves of the dark mode, scoped to .t-D.dark -->
+<link rel="stylesheet" href="stage/red/geometry.css"><!-- and the red gloves of look E, scoped to .t-D.dark.red (after the dark one) -->
 <style>
 /* ---------- four looks: A lilac melt (default), B holo ice, C black chrome, D latex lace ---------- */
 body,body.t-A{
@@ -73,6 +74,14 @@ body.t-D.dark{
   --metal:#e6e1d8;--metal-ink:#111;--well:#202020;--well-line:#77736c;--ph:#171717;--ph-ink:#aaa49a;--ph-line:#77736c;
   --spark:#f2efe8;--star:#f2efe8;--star-empty:#ffffff18;--star-line:#d8d2c8;--msg:#ffaaa5;--dlg:#121212;--link:#f2efe8;--focus:#f2efe8;
   --on:#f2efe8;--faint:#f2efe810;--shadow:#000a;--scrim:#101010cc;--stage:#121212;--stage-line:#77736c;
+}
+body.t-D.dark.red{
+  --glass:#121212;--rim:linear-gradient(#6b2a2f,#6b2a2f);--tile:#121212;--tile-rim:linear-gradient(#6b2a2f,#6b2a2f);
+  --btn-rim:linear-gradient(#a8434b,#6b2a2f);
+  --pri:linear-gradient(180deg,#ff4d5a 0%,#c1121f 45%,#8a0a14 58%,#d01a28 100%);--pri-rim:linear-gradient(#ff8a92,#6e0710);--pri-ink:#fff;--pri-fx:inset 0 1px 0 #ffffff66,0 3px 10px #c1121f66;
+  --metal:#c1121f;--metal-ink:#fff;--well-line:#6b2a2f;--ph-line:#6b2a2f;
+  --spark:#ff6b74;--star:url(#gE);--star-empty:none;--star-line:#e0343f;--msg:#ff9aa0;--link:#ff6b74;--focus:#ff4d5a;
+  --on:#e0343f;--faint:#c1121f1c;--scrim:#0d0d0dcc;--stage:#0d0d0d;--stage-line:#6b2a2f;
 }
 
 *{box-sizing:border-box}
@@ -288,6 +297,9 @@ ol.tracks li.l .tn{color:var(--dim)}
 .t-D .tg.on{box-shadow:none}
 .t-D ol.tracks li.f{background:var(--faint)}
 .t-D.dark .orn svg{filter:invert(1)}.t-D.dark::before{opacity:.2;filter:invert(1)}
+.t-D.red .orn svg{filter:none}.t-D.red .orn pattern path{fill:#c1121f;opacity:.45}.t-D.red .orn g{stroke:#c1121f;opacity:.3}  /* look E: the ornaments are red at low opacity instead of inverted white */
+.t-D.red button.primary{text-shadow:0 1px 1px #5a0008aa}
+.t-D.red .eq i{background:#ff4d5a}.t-D.red .chart{--bar:#e0343f}.t-D.red .ht i{background:#e0343f}
 .t-D dialog{box-shadow:0 30px 60px var(--shadow)}
 .t-D dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px)}
 /* gloved hands holding the album (look D album view); positions come from stage/geometry.css */
@@ -364,6 +376,7 @@ a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--fo
   <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#d4cdf5"/><stop offset=".5" stop-color="#5d5283"/><stop offset=".62" stop-color="#f1edff"/><stop offset="1" stop-color="#e2cdbb"/></linearGradient>
   <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c7fb0"/><stop offset=".45" stop-color="#1b2240"/><stop offset=".55" stop-color="#5f7fb5"/><stop offset="1" stop-color="#28304f"/></linearGradient>
   <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#8ea0ff"/><stop offset=".5" stop-color="#0d1030"/><stop offset=".6" stop-color="#c6b9ff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="gE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a84"/><stop offset=".4" stop-color="#d01a28"/><stop offset=".6" stop-color="#8a0a14"/><stop offset="1" stop-color="#e0343f"/></linearGradient>
   <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55555c"/><stop offset=".4" stop-color="#111"/><stop offset=".6" stop-color="#000"/><stop offset="1" stop-color="#2a2a30"/></linearGradient>
   <path id="spk" d="M12 0C12.7 7.2 16.8 11.3 24 12 16.8 12.7 12.7 16.8 12 24 11.3 16.8 7.2 12.7 0 12 7.2 11.3 11.3 7.2 12 0Z"/>
 </defs></svg>
@@ -466,7 +479,8 @@ const LOOKS={
      stops:["#ffffff","#d6ecf7","#9ab8dc","#5a6c9c","#e9e2ff","#ffffff","#bfe3f2","#c7b8ee","#ffffff","#8aa6cf"],o:{seed:9,band:.1,spec:.7}},
   C:{name:"Black chrome",meta:"#020306",sw:"radial-gradient(circle at 35% 30%,#dfe6ff,#4f63ff 35%,#0d1030 70%,#000)",
      stops:["#05060c","#1a2350","#6f86ff","#e9efff","#ffffff","#8f7cff","#1a1430","#05060a","#3b4fb8","#dfe6ff"],o:{seed:2,band:.12,spec:1.1}},
-  D:{name:"Latex lace",meta:"#f3f2ef",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,#fbfaf7",paper:true}};
+  D:{name:"Latex lace",meta:"#f3f2ef",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,#fbfaf7",paper:true},
+  E:{name:"Red latex",meta:"#0d0d0d",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23fff%22 fill-opacity=%22.92%22 d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,radial-gradient(circle at 35% 28%,#ff8a92,#d01a28 40%,#7a0710 80%,#3a0509)",paper:true}};
 let look=LOOKS[localStorage.getItem("look")]?localStorage.getItem("look"):"A";
 function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={}){
   const st=stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join("");
@@ -481,14 +495,16 @@ function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={
 <feComposite in="ds" in2="s" operator="arithmetic" k2="1" k3=".5"/></filter></defs>
 <rect x="-300" y="-300" width="2000" height="2000" fill="url(#g)" filter="url(#w)"/></svg>`}
 const mq=matchMedia("(prefers-color-scheme: dark)");
-const dark=()=>look==="D"&&(localStorage.getItem("lookDMode")?localStorage.getItem("lookDMode")==="dark":mq.matches); // Look D dark mode: stored override, else the system setting
+const latex=()=>look==="D"||look==="E"; // Look D's style (E is D in red, always dark)
+const dark=()=>look==="E"||look==="D"&&(localStorage.getItem("lookDMode")?localStorage.getItem("lookDMode")==="dark":mq.matches); // Look D dark mode: stored override, else the system setting
+const stageDir=()=>look==="E"?"stage/red/":dark()?"stage/dark/":"stage/";
 function applyLook(){
-  const L=LOOKS[look],dk=dark(),pg=dk?"#101010":L.meta;document.body.className="t-"+look+(dk?" dark":"");
+  const L=LOOKS[look],dk=dark(),pg=look==="E"?L.meta:dk?"#101010":L.meta;document.body.className=look==="E"?"t-D dark red":"t-"+look+(dk?" dark":"");
   if(!L.paper) L.bg??=`url("data:image/svg+xml,${encodeURIComponent(liquid(L.stops,L.o))}")`; // D is paper: no liquid
   $(".liquid").style.backgroundImage=L.bg;
   document.querySelector('meta[name=theme-color]').content=pg;
   document.documentElement.style.background=pg; // on <html>, not <body>: a body background would cover the liquid layer
-  document.querySelectorAll(".stage img.lay").forEach(i=>i.setAttribute("src",i.getAttribute("src").replace(/^stage\/(dark\/)?/,dk?"stage/dark/":"stage/"))); // an open album view swaps its hands too
+  document.querySelectorAll(".stage img.lay").forEach(i=>i.setAttribute("src",i.getAttribute("src").replace(/^stage\/((dark|red)\/)?/,stageDir()))); // an open album view swaps its hands too
 }
 applyLook();
 
@@ -520,7 +536,7 @@ const PEN=ico('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>');
 const CHECK=ico('<polyline points="20 6 9 17 4 12"/>');
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const STAR4='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.8 8.4 15.6 11.2 22.5 12C15.6 12.8 12.8 15.6 12 22.5C11.2 15.6 8.4 12.8 1.5 12C8.4 11.2 11.2 8.4 12 1.5Z"/></svg>';
-const starsHTML=(s,cls="")=>{const S=look==="D"?STAR4:STAR;return`<span class="stars ${cls}" style="--v:${(s||0)*10}%"><span class="s-bg">${S.repeat(5)}</span><span class="s-fg">${S.repeat(5)}</span></span>`};
+const starsHTML=(s,cls="")=>{const S=latex()?STAR4:STAR;return`<span class="stars ${cls}" style="--v:${(s||0)*10}%"><span class="s-bg">${S.repeat(5)}</span><span class="s-fg">${S.repeat(5)}</span></span>`};
 const half=s=>s?(Math.floor(s/2)||"")+(s%2?"½":""):"–";
 const spark=(x,y,s,d=0)=>`<svg class="sp" viewBox="0 0 24 24" style="left:${x};top:${y};--s:${s}px;--d:${d}s" aria-hidden="true"><use href="#spk"/></svg>`;
 $("header").insertAdjacentHTML("afterbegin",spark("-14px","-6px",22)+spark("min(300px,55%)","4px",13,1.3));
@@ -1049,11 +1065,11 @@ function weekView(w){
   d.querySelector("#another")?.addEventListener("click",()=>editor(w));
 }
 
-const stageHTML=(a,d=dark()?"stage/dark/":"stage/")=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
+const stageHTML=(a,d=stageDir())=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
   <div class="rec"><img class="lay" src="${d}record.webp" alt="">${a?`<img class="label" src="${esc(coverSrc(a))}" alt=""><span class="hole"></span>`:""}</div>
   <img class="lay" src="${d}back.webp" alt="">${a?`<img class="cover" src="${esc(coverSrc(a))}" alt=""><img class="lay shade" src="${d}shade.webp" alt="">`:""}
   <img class="lay" src="${d}thumbs.webp" alt=""></div></div></div>`;
-const albumCard=(a,pl)=>look==="D"?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
+const albumCard=(a,pl)=>latex()?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div>`:""}</div>`
   :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(coverSrc(a))}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div></div>`:"";

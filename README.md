@@ -44,7 +44,7 @@ Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`).
   mark favourite (♥) and least favourite (👎) tracks.
 - No Spotify link? Use Search (MusicBrainz) or Manual in the album box to add the album by name or by typing the details.
 - "Add another album" adds more than one album to a week. Mark each one Listened or Planned.
-- The four round swatches in the header switch the look. The last, Latex lace, shows gloved hands holding the album. In Latex lace a sun/moon button next to the language buttons switches to a dark version with white gloves; it follows your system setting until you press it.
+- The five round swatches in the header switch the look. The fourth, Latex lace, shows gloved hands holding the album. In Latex lace a sun/moon button next to the language buttons switches to a dark version with white gloves; it follows your system setting until you press it. The fifth, Red latex, is the same layout in always-dark with red gloves and red accents (no sun/moon button).
 - The pencil at the top of a week adds or edits its theme. Clear the text to remove it.
 - Members lists everyone; a profile shows stats, this week, planned albums and reviews. On your own profile you can edit it, invite friends, and keep a queue of albums with no week yet (Schedule puts one in a week; a week's editor also offers "From my queue").
 - To move an album to another week (or to your queue, if it is Planned), open it and change the Week field; it moves when you save.
