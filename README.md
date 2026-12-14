@@ -51,6 +51,7 @@ Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`).
 - On your profile, "Spotify playlists" keeps two private playlists in your Spotify account (Listened and Favourites) up to date; connect Spotify once to allow it, switch it on, or press Sync now.
 - Planned albums show "Played 9 of 12 tracks" from your recent Spotify plays while Album Club is open (needs Spotify connected, counted per browser); at 80% it offers "Mark as listened?".
 - To move an album to another week (or to your queue, if it is Planned), open it and change the Week field; it moves when you save.
+- **Share** (in an album you saved) makes a square picture of it with your stars and a line from your thoughts, in your look: the share sheet on phones, a download on PC.
 - EN / IS in the header switches language. On phones the header shows a menu button (three lines) that opens Home, Stats, Members, the look, language, dark mode and sign in; Escape, tapping outside or choosing a page closes it.
 
 ## Notes

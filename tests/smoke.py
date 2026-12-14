@@ -375,6 +375,13 @@ async def test_mode(b, name, width):
     assert srcs and all(x.startswith("stage/dark/") for x in srcs), srcs
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "dark stage images did not load"
     await pg.screenshot(path=f"{OUT}/{name}-look-D-dark-album.png")
+    if name == "pc":  # share card: a 1080x1080 PNG download on PC
+        async with pg.expect_download() as dl: await pg.click("#dlg #share")
+        f = await dl.value; path = f"{OUT}/{name}-share-card-D-dark.png"; await f.save_as(path)
+        assert f.suggested_filename.startswith("album-club-") and f.suggested_filename.endswith(".png"), f.suggested_filename
+        size = await pg.evaluate("p=>new Promise(ok=>{const i=new Image();i.onload=()=>ok([i.naturalWidth,i.naturalHeight]);i.src=p})", "data:image/png;base64," + base64.b64encode(open(path, "rb").read()).decode())
+        assert size == [1080, 1080], size
+        await expect(pg.locator("#dlg .msg")).to_have_text("Picture saved to your downloads.")
     await pg.click("#dlg .xclose")
     await pg.click("#tmode"); await expect(tog).to_have_attribute("aria-pressed", "false")
     await expect(pg.locator("body")).to_have_class("t-D")
