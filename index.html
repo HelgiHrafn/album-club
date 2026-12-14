@@ -253,6 +253,12 @@ ol.tracks li.l .tn{color:var(--dim)}
 .chip{display:inline-flex;gap:6px;align-items:center;padding:4px 11px;border-radius:6px;background:var(--well);border:1px solid var(--well-line);font-size:14px}
 .chip svg{width:13px;height:13px}.chip.favs svg{fill:currentColor}
 .thoughts{white-space:pre-line;margin-top:14px;padding:14px 16px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);line-height:1.6}
+.lock{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--dim);padding:3px 10px;border-radius:6px;border:1px dashed var(--well-line);line-height:1.3}.lock svg{width:14px;height:14px;flex:none}
+.lock.sm{padding:2px 6px}.lock.sm svg{width:12px;height:12px}.t-D .lock{border-radius:0}
+.club{margin-top:18px}.cavg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}.club .lockline{margin:4px 0}
+.crow{padding:10px 0;display:grid;grid-template-columns:34px 1fr;gap:4px 12px;min-width:0}.crow+.crow{border-top:1px solid var(--well-line)}.crow .mono{width:34px;height:34px;font-size:16px;grid-row:span 2}
+.crow .cn{font-weight:600;overflow-wrap:anywhere;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}.crow .cn a{color:var(--ink)}.crow .quote{margin:4px 0 0}
+.agh{margin:10px 0 2px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}.agh:first-of-type{margin-top:0}
 .vrate{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .tag{font-size:13px;padding:4px 11px;border-radius:6px;border:1px solid var(--well-line);color:var(--dim)}
 /* pages: members, profile, join */
@@ -469,7 +475,9 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   passwordMin:"Password: at least 8 characters.",emailNeed:"Enter your email.",inviteBad:"This invite is used or has expired.",albumsShort:"albums",
   profile:"Profile",
   stats:"Stats",clubStats:"The club",perMember:"Per member",ratingDist:"Ratings",allMembers:"All members",highest:"Highest rated",topArtists:"Most reviewed artists",
-  topAlbums:"Top albums",bottomAlbums:"Lowest rated",disagree:"Biggest disagreements",spread:s=>"spread "+s,reviewsN:n=>n+(n===1?" review":" reviews"),ratingsN:n=>n+(n===1?" rating":" ratings"),
+  topAlbums:"Top albums",bottomAlbums:"Lowest rated",disagree:"Biggest disagreements",spread:s=>"spread "+s,
+  clubSec:"Club",rateToSee:"Rate it to see",clubRatedN:n=>`${n} member${n===1?" has":"s have"} rated this. Rate it to see.`,clubN:n=>n+(n===1?" member":" members"),
+  agreement:"Club agreement",agreedMost:"Agreed most",splitMost:"Split most",agreeHint:"Rate albums others have rated to see where the club agrees.",reviewsN:n=>n+(n===1?" review":" reviews"),ratingsN:n=>n+(n===1?" rating":" ratings"),
   noStats:"Nothing to show yet. Stats appear once albums are listened to and rated.",albumsN:n=>n+(n===1?" album":" albums"),
   youSpotify:"You on Spotify",connectSpotify:"Connect Spotify",connectHint:"Connect Spotify to see your top artists and tracks and what you're playing. It asks for a few new permissions.",
   topArtistsS:"Top artists",topTracksS:"Top tracks",recent:"Recently played",rShort:"4 weeks",rMed:"6 months",rLong:"All time",timeRange:"Time range",
@@ -510,7 +518,9 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   passwordMin:"Lykilorð: að minnsta kosti 8 stafir.",emailNeed:"Settu inn netfangið þitt.",inviteBad:"Þetta boð er notað eða útrunnið.",albumsShort:"plötur",
   profile:"Prófíll",
   stats:"Tölfræði",clubStats:"Klúbburinn",perMember:"Hver meðlimur",ratingDist:"Einkunnir",allMembers:"Allir meðlimir",highest:"Hæst gefið",topArtists:"Oftast umsagnir um flytjanda",
-  topAlbums:"Efstu plöturnar",bottomAlbums:"Lægst metnar",disagree:"Mestu ágreiningsefnin",spread:s=>"munur "+s,reviewsN:n=>n+(n===1?" umsögn":" umsagnir"),ratingsN:n=>n+(n===1?" einkunn":" einkunnir"),
+  topAlbums:"Efstu plöturnar",bottomAlbums:"Lægst metnar",disagree:"Mestu ágreiningsefnin",spread:s=>"munur "+s,
+  clubSec:"Klúbburinn",rateToSee:"Gefðu einkunn til að sjá",clubRatedN:n=>`${n} ${n===1?"meðlimur hefur":"meðlimir hafa"} gefið einkunn. Gefðu einkunn til að sjá.`,clubN:n=>n+(n===1?" meðlimur":" meðlimir"),
+  agreement:"Samræmi klúbbsins",agreedMost:"Mest sammála",splitMost:"Mest ósammála",agreeHint:"Gefðu plötum einkunn sem aðrir hafa metið til að sjá hvar klúbburinn er sammála.",reviewsN:n=>n+(n===1?" umsögn":" umsagnir"),ratingsN:n=>n+(n===1?" einkunn":" einkunnir"),
   noStats:"Ekkert að sýna enn. Tölfræðin birtist þegar búið er að hlusta á plötur og gefa einkunn.",albumsN:n=>n+(n===1?" plata":" plötur"),
   youSpotify:"Þú á Spotify",connectSpotify:"Tengja Spotify",connectHint:"Tengdu Spotify til að sjá uppáhaldsflytjendur og lög og það sem þú ert að hlusta á. Beðið er um nokkrar nýjar heimildir.",
   topArtistsS:"Vinsælustu flytjendur",topTracksS:"Vinsælustu lög",recent:"Nýlega spilað",rShort:"4 vikur",rMed:"6 mánuðir",rLong:"Frá upphafi",timeRange:"Tímabil",
@@ -591,6 +601,7 @@ const ico=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const HEART=ico('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.7z"/>');
 const DOWN=ico('<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/>');
 const PEN=ico('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>');
+const LOCK=ico('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
 const CHECK=ico('<polyline points="20 6 9 17 4 12"/>');
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const STAR4='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.8 8.4 15.6 11.2 22.5 12C15.6 12.8 12.8 15.6 12 22.5C11.2 15.6 8.4 12.8 1.5 12C8.4 11.2 11.2 8.4 12 1.5Z"/></svg>';
@@ -610,6 +621,23 @@ const isMember=()=>!LIVE||!!(me&&members.some(m=>m.user_id===me.id));
 const mine=()=>!LIVE||(isMember()&&viewing===me.id);
 const weekRows=w=>reviews.filter(r=>r.week===w.date&&(!LIVE||r.user_id===viewing)).sort((a,b)=>a.id-b.id);
 const planned=r=>r.status==="planned";
+/* ---------- same album + club visibility (app-side only: a spoiler shield among friends, not security) ---------- */
+const plain=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const normName=s=>plain(s).replace(/\[[^\]]*\]/g," ").replace(/\((?:[^)]*\b(?:deluxe|remaster\w*|expanded|anniversary|edition|bonus)\b[^)]*)\)/g," ")
+  .replace(/\s[-\u2013\u2014]\s*(?:\d{4}\s+)?(?:remaster|deluxe|expanded|anniversary|bonus)[^]*$/,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const albumKeys=a=>{a=a||{};const k=[];if(a.id&&(!a.source||a.source==="spotify")) k.push("spotify:"+a.id);
+  const n=normName(a.name);if(n) k.push(n+"|"+normName(a.artist));return k};
+const albumKey=a=>albumKeys(a)[0]||"";
+const sameAlbum=(a,b)=>{const y=albumKeys(b);return albumKeys(a).some(k=>y.includes(k))};
+let _rk={r:null,u:null,s:null};
+function myRated(){ // keys of albums I have rated (listened + score)
+  if(_rk.r!==reviews||_rk.u!==me?.id){const s=new Set();if(me) reviews.forEach(r=>{if(r.user_id===me.id&&!planned(r)&&r.score) albumKeys(r.album).forEach(k=>s.add(k))});_rk={r:reviews,u:me?.id,s}}
+  return _rk.s}
+const iRated=a=>!LIVE||albumKeys(a).some(k=>myRated().has(k));
+const canSee=r=>!LIVE||(!!me&&r.user_id===me.id)||iRated(r.album); // others' per-album ratings stay hidden until I have rated the album
+const veil=r=>!planned(r)&&!canSee(r);
+const hasRating=r=>!!(r.score||r.thoughts||r.replay||r.fav_tracks?.length||r.least_tracks?.length);
+const lockTag=(r,sm)=>hasRating(r)?`<span class="lock${sm?" sm":""}"${sm?` title="${t("rateToSee")}" role="img" aria-label="${t("rateToSee")}"`:""}>${LOCK}${sm?"":`<span>${t("rateToSee")}</span>`}</span>`:"";
 
 async function load(){
   if(LIVE){
@@ -682,8 +710,8 @@ function renderHome(){
   const card=r=>{const a=r.album,pl=planned(r);return`<article class="alb${pl?" planned":""}">
     <button type="button" class="cov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(coverSrc(a))}" alt=""><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></button>
     <div class="ai"><h2><span class="c">${esc(a.name)}</span></h2><div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
-    ${!pl&&r.score?starsHTML(r.score,"md"):""}${r.picked_by?`<div class="sub sm">${t("pickedBy")} ${esc(r.picked_by)}</div>`:""}
-    ${!pl&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"9em"):""}</div></article>`};
+    ${veil(r)?lockTag(r):!pl&&r.score?starsHTML(r.score,"md"):""}${r.picked_by?`<div class="sub sm">${t("pickedBy")} ${esc(r.picked_by)}</div>`:""}
+    ${!pl&&!veil(r)&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"9em"):""}</div></article>`};
   $("#hero").innerHTML=`<section class="hero glass">${spark("calc(100% - 46px)","16px",26,.6)}${spark("calc(100% - 78px)","52px",12,1.9)}
     <div class="kick"><span class="orb"></span>${t("thisWeek")} · ${esc(range(w))}</div>
     <div class="theme-line" id="hth"></div>
@@ -695,7 +723,7 @@ function renderHome(){
 
   $("#grid").innerHTML=WEEKS.map(k=>{const rs=weekRows(k);
     const mini=r=>{const pl=planned(r);return`<div class="mini${pl?" planned":""}"><div class="cov"><img loading="lazy" src="${esc(coverSrc(r.album))}" alt="">${pl?`<span class="pill pl">${t("planned")}</span>`:""}</div>
-      <div class="tl">${esc(r.album.name)}</div><div class="ta">${esc(r.album.artist)}</div>${!pl&&r.score?`<div class="mst">${starsHTML(r.score,"sm")}</div>`:""}</div>`};
+      <div class="tl">${esc(r.album.name)}</div><div class="ta">${esc(r.album.artist)}</div>${veil(r)?(hasRating(r)?`<div class="mst">${lockTag(r,1)}</div>`:""):!pl&&r.score?`<div class="mst">${starsHTML(r.score,"sm")}</div>`:""}</div>`};
     return`<button class="tile${k.date===w.date?" now":""}${rs.length>1?" two":""}" data-w="${k.date}">
       <div class="covs">${rs.length?rs.map(mini).join(""):`<div class="mini"><div class="cov ph">${k.n}</div><div class="tl">${esc(theme(k))}</div></div>`}</div>
       <div class="td">${esc(range(k,false))}</div></button>`}).join("");
@@ -830,7 +858,7 @@ function profilePage(m){
     return`<article class="pi${pl?" planned":""}" data-id="${r.id}">${own||!q?`<button type="button" class="cov" data-open="${r.id}" aria-label="${esc(a.name)}">${img}</button>`:`<div class="cov">${img}</div>`}
     <div class="pt"><b>${esc(a.name)}</b><div class="sub sm">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
     ${k?`<div class="sub sm">${t("week")} ${k.n} · ${esc(range(k,false))}</div>`:""}
-    ${!pl&&r.score?starsHTML(r.score,"sm"):""}${!pl&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"6em"):""}
+    ${veil(r)?lockTag(r):!pl&&r.score?starsHTML(r.score,"sm"):""}${!pl&&!veil(r)&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"6em"):""}
     ${own&&q?`<div class="qc"><select class="sel" aria-label="${t("scheduleTo")}">${opts}</select><button type="button" data-act="sched">${t("schedule")}</button><button type="button" data-act="edit">${t("edit")}</button><button type="button" data-act="del">${t("del")}</button></div>`:""}</div></article>`};
   const link=c=>REDIRECT+"?invite="+c;
   const inv=own&&LIVE?`<div class="inv"><div class="lab">${t("openInvites")}</div>${invites.map(i=>`<div class="irow"><input readonly value="${esc(link(i.code))}" aria-label="${t("inviteLink")}"><button type="button" data-copy="${esc(i.code)}">${t("copy")}</button><button type="button" data-revoke="${esc(i.code)}">${t("revoke")}</button></div>`).join("")}</div>`:"";
@@ -1118,8 +1146,8 @@ function bindPl(R){
 let statUser="";
 const nameOf=uid=>members.find(m=>m.user_id===uid)?.name||"";
 function groupAlbums(rows){ // the same album reviewed by several members: same source+id, or same name+artist
-  const by=new Map(),out=[],nk=a=>"n:"+(a.name||"").trim().toLowerCase()+"|"+(a.artist||"").trim().toLowerCase(),ik=a=>a.id?"i:"+(a.source||"spotify")+":"+a.id:"";
-  rows.forEach(r=>{const a=r.album||{},keys=[ik(a),nk(a)].filter(Boolean);let g=keys.map(k=>by.get(k)).find(Boolean);
+  const by=new Map(),out=[];
+  rows.forEach(r=>{const a=r.album||{},keys=albumKeys(a);let g=keys.map(k=>by.get(k)).find(Boolean);
     if(!g){g={name:a.name,artist:a.artist,cover:a.cover,url:a.url,sc:new Map()};out.push(g)}
     keys.forEach(k=>by.set(k,g));if(r.score) g.sc.set(r.user_id||"demo",r.score)});
   return out.map(g=>{const v=[...g.sc.values()];return{...g,v,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0,spread:v.length>1?Math.max(...v)-Math.min(...v):0}});
@@ -1132,9 +1160,16 @@ function distHTML(rows,uid){
     `<div class="col" title="${half(i+1)} ★ · ${t("ratingsN",n)}"><span class="n">${n||""}</span><i class="bar" style="height:${n?Math.max(3,Math.round(n/mx*110)):0}px"></i><span class="x">${half(i+1)}</span></div>`).join("")}</div>`;
 }
 const albRow=g=>`<div class="srow">${g.cover?`<img src="${esc(coverSrc(g))}" alt="">`:`<img src="${esc(PH)}" alt="">`}<div class="pt"><b>${esc(g.name)}</b><div class="sub sm">${esc(g.artist)}</div></div><div class="sr">${starsHTML(g.avg,"sm")}<span class="sub sm">${(g.avg/2).toFixed(1)} · ${t("ratingsN",g.v.length)}</span></div></div>`;
+function agreeCard(groups){ // albums rated by me and at least one other member: where the club agrees and splits
+  const el=groups.filter(g=>g.v.length>1&&g.sc.has(me.id)),byS=(x,y)=>x.spread-y.spread||y.v.length-x.v.length||String(x.name).localeCompare(String(y.name));
+  const asc=[...el].sort(byS),k=Math.min(5,Math.ceil(asc.length/2)),agreed=asc.slice(0,k),split=[...asc].reverse().filter(g=>!agreed.includes(g)&&g.spread>0).slice(0,5);
+  const row=g=>{const lo=Math.min(...g.v),hi=Math.max(...g.v);return`<div class="srow"><img src="${esc(coverSrc(g))}" alt=""><div class="pt"><b>${esc(g.name)}</b><div class="sub sm">${esc(g.artist)}</div></div><div class="sr">${starsHTML(g.avg,"sm")}<span class="sub sm">${(g.avg/2).toFixed(1)} · ${lo===hi?half(lo):half(lo)+"–"+half(hi)} ★</span></div></div>`};
+  const sec=(lab,l)=>l.length?`<div class="lab agh">${lab}</div><div class="agl">${l.map(row).join("")}</div>`:"";
+  return statCard(t("agreement"),el.length?sec(t("agreedMost"),agreed)+sec(t("splitMost"),split):`<p class="sub sm">${t("agreeHint")}</p>`).replace('class="scard"','class="scard" id="agreement"');
+}
 function statsPage(){
   const rows=reviews.filter(r=>!planned(r)&&r.week),sc=rows.filter(r=>r.score),fl=rows.filter(r=>r.first_listen!=null);
-  const avg=sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,groups=groupAlbums(rows),rated=groups.filter(g=>g.v.length);
+  const mineIn=g=>!LIVE||(!!me&&g.sc.has(me.id)),avg=sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,groups=groupAlbums(rows),rated=groups.filter(g=>g.v.length);
   let h=`<a class="back" href="#/">‹ ${t("home")}</a><h2 class="c">${t("stats")}</h2><div class="psec"><h3 class="c">${t("clubStats")}</h3>`;
   if(!rows.length) h+=`<p class="sub" id="nostats">${t("noStats")}</p></div>`;
   else{
@@ -1145,15 +1180,16 @@ function statsPage(){
     const sel=members.length>1?`<select class="sel" id="distSel" aria-label="${t("members")}"><option value="">${t("allMembers")}</option>${[...members].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<option value="${esc(m.user_id)}"${m.user_id===statUser?" selected":""}>${esc(m.name)}</option>`).join("")}</select>`:"";
     const arts=new Map();rows.forEach(r=>{const a=(r.album?.artist||"").trim();if(!a) return;const k=a.toLowerCase(),e=arts.get(k)||{a,n:0};e.n++;arts.set(k,e)});
     const topA=[...arts.values()].sort((x,y)=>y.n-x.n||x.a.localeCompare(y.a)).slice(0,5),mxA=topA[0]?.n||1;
-    const ranked=[...rated].sort((x,y)=>y.avg-x.avg||y.v.length-x.v.length||String(x.name).localeCompare(String(y.name)));
+    const ranked=[...rated].filter(mineIn).sort((x,y)=>y.avg-x.avg||y.v.length-x.v.length||String(x.name).localeCompare(String(y.name)));
     const top=ranked.slice(0,5),bottom=ranked.slice(Math.max(5,ranked.length-5)).reverse();
-    const dis=groups.filter(g=>g.v.length>1&&g.spread>0).sort((x,y)=>y.spread-x.spread||String(x.name).localeCompare(String(y.name))).slice(0,5);
+    const dis=groups.filter(g=>g.v.length>1&&g.spread>0&&mineIn(g)).sort((x,y)=>y.spread-x.spread||String(x.name).localeCompare(String(y.name))).slice(0,5);
     const per=[...members].map(m=>({m,s:stats(m),best:rowsOf(m).filter(r=>!planned(r)&&r.week&&r.score).sort((a,b)=>b.score-a.score||b.week.localeCompare(a.week))[0]})).sort((a,b)=>b.s.n-a.s.n||a.m.name.localeCompare(b.m.name));
     h+=`<div class="sgrid">${statCard(t("ratingDist"),`${sel?`<div class="fsel">${sel}</div>`:""}<div id="dist">${distHTML(rows,statUser)}</div>`)}
       ${statCard(t("topArtists"),topA.map(e=>`<div class="hrow"><span class="hl">${esc(e.a)}</span><span class="ht"><i style="width:${Math.round(e.n/mxA*100)}%"></i></span><span class="hn" title="${t("reviewsN",e.n)}">${e.n}</span></div>`).join(""))}
-      ${statCard(t("perMember"),per.map(({m,s,best})=>`<div class="mrow"><a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a><span class="sub sm">${t("albumsN",s.n)} · ${s.nsc?(s.avg/2).toFixed(1)+" ★":"–"}</span>${best?`<div class="sub sm mb">${t("highest")}: ${esc(best.album.name)} (${half(best.score)} ★)</div>`:""}</div>`).join(""))}
+      ${statCard(t("perMember"),per.map(({m,s,best})=>`<div class="mrow"><a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a><span class="sub sm">${t("albumsN",s.n)} · ${s.nsc?(s.avg/2).toFixed(1)+" ★":"–"}</span>${best?`<div class="sub sm mb">${t("highest")}: ${canSee(best)?`${esc(best.album.name)} (${half(best.score)} ★)`:lockTag(best)}</div>`:""}</div>`).join(""))}
       ${top.length?statCard(t("topAlbums"),top.map(albRow).join("")):""}
       ${bottom.length?statCard(t("bottomAlbums"),bottom.map(albRow).join("")):""}
+      ${LIVE&&isMember()?agreeCard(groups):""}
       ${dis.length?statCard(t("disagree"),dis.map(g=>`<div class="drow"><div class="pt"><b>${esc(g.name)}</b><div class="sub sm">${esc(g.artist)}</div></div><div class="dv sm">${[...g.sc].map(([u,s])=>`<span>${esc(nameOf(u)||"?")} ${half(s)} ★</span>`).join("")}<span class="sub">${t("spread",(g.spread/2).toFixed(1))}</span></div></div>`).join("")).replace('class="scard"','class="scard" id="disagree"'):""}</div></div>`;
   }
   if(isMember()) h+=`<div class="psec" id="spsec"><h3 class="c">${t("youSpotify")}</h3><div id="spbox"></div></div>`;
@@ -1253,7 +1289,7 @@ function back(w){return weekRows(w).length>1?weekView(w):openWeek(w)}
 function weekView(w){
   const rows=weekRows(w);
   const d=shell(w,`<div class="alist">${rows.map(r=>`<button type="button" class="arow${planned(r)?" planned":""}" data-id="${r.id}"><img src="${esc(coverSrc(r.album))}" alt="">
-    <span><b>${esc(r.album.name)}</b><br><span class="sub">${esc(r.album.artist)}</span><br>${planned(r)?`<span class="pill pl">${t("planned")}</span>`:r.score?starsHTML(r.score,"sm"):""}</span></button>`).join("")}</div>
+    <span><b>${esc(r.album.name)}</b><br><span class="sub">${esc(r.album.artist)}</span><br>${planned(r)?`<span class="pill pl">${t("planned")}</span>`:veil(r)?lockTag(r):r.score?starsHTML(r.score,"sm"):""}</span></button>`).join("")}</div>
     ${mine()?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
     <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
   d.querySelectorAll(".arow").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
@@ -1278,19 +1314,35 @@ function trackList(a,fav,least,edit){
 }
 
 function viewer(w,r){
-  const rows=weekRows(w),pl=planned(r);
+  const rows=weekRows(w),pl=planned(r),vl=veil(r);
   const chips=(k,arr)=>arr?.length?`<div class="lab">${t(k)}</div><div class="chips">${arr.map(n=>`<span class="chip ${k}">${k==="favs"?HEART:DOWN}${esc(n)}</span>`).join("")}</div>`:"";
   const d=shell(w,`${albumCard(r.album,pl)}
-  <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:r.score?starsHTML(r.score,"lg"):""}${!pl&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}</div>
+  <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:vl?lockTag(r):r.score?starsHTML(r.score,"lg"):""}${!pl&&!vl&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}</div>
   ${r.first_listen===true?`<div class="tag">${t("firstListen")}</div>`:r.first_listen===false?`<div class="tag">${t("heardBefore")}</div>`:""}
-  ${!pl&&r.thoughts?fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(14 * 1.6em + 30px)"):""}
-  ${pl?"":chips("favs",r.fav_tracks)+chips("leasts",r.least_tracks)}
+  ${!pl&&!vl&&r.thoughts?fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(14 * 1.6em + 30px)"):""}
+  ${pl||vl?"":chips("favs",r.fav_tracks)+chips("leasts",r.least_tracks)}
   ${r.picked_by?`<div class="lab">${t("pickedBy")}</div><div>${esc(r.picked_by)}</div>`:""}
-  ${trackList(r.album,pl?[]:r.fav_tracks||[],pl?[]:r.least_tracks||[],false)}
+  ${trackList(r.album,pl||vl?[]:r.fav_tracks||[],pl||vl?[]:r.least_tracks||[],false)}
   <div class="foot">${rows.length>1?`<button type="button" id="back">‹ ${t("back")}</button>`:""}<span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
   d.querySelector("#back")?.addEventListener("click",()=>weekView(w));
 }
 
+function clubHTML(a){ // the club's view of the album I'm editing: hidden until I have rated it
+  if(!LIVE||!me||!a) return "";
+  const rs=reviews.filter(x=>x.user_id!==me.id&&!planned(x)&&x.week&&sameAlbum(x.album,a)),by=new Map();
+  rs.forEach(x=>{const o=by.get(x.user_id);if(!o||x.id>o.id) by.set(x.user_id,x)});
+  const list=[...by.values()].filter(hasRating).sort((x,y)=>nameOf(x.user_id).localeCompare(nameOf(y.user_id))),n=list.filter(x=>x.score).length;
+  if(!list.length) return "";
+  const head=`<div class="lab">${t("clubSec")}</div>`;
+  if(!iRated(a)) return n?`<div class="club">${head}<p class="sub lockline"><span class="lock">${LOCK}<span>${t("clubRatedN",n)}</span></span></p></div>`:"";
+  const sc=new Map(list.filter(x=>x.score).map(x=>[x.user_id,x.score]));
+  reviews.filter(x=>x.user_id===me.id&&!planned(x)&&x.score&&sameAlbum(x.album,a)).forEach(x=>sc.set(me.id,x.score));
+  const v=[...sc.values()],avg=v.reduce((p,c)=>p+c,0)/(v.length||1);
+  return`<div class="club">${head}${v.length?`<div class="cavg">${starsHTML(avg,"sm")}<b>${(avg/2).toFixed(1)}</b><span class="sub sm">· ${t("clubN",v.length)}</span></div>`:""}
+  ${list.map(x=>{const m=members.find(y=>y.user_id===x.user_id)||{name:"?",handle:""};
+   return`<div class="crow">${mono(m)}<div class="cn"><a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a>${x.score?starsHTML(x.score,"sm"):""}${x.replay?`<span class="tag">${t("replay")} ${t(x.replay)}</span>`:""}</div>
+   <div>${x.thoughts?fold(`<p class="quote">${esc(x.thoughts)}</p>`,"6em"):""}</div></div>`}).join("")}</div>`;
+}
 function editor(w,r,prefill,draft){
   r=r||{};const rows=w?weekRows(w):[],src={...r,...(draft||{})},queue=!r.id&&w?myQueue():[];
   let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
@@ -1320,6 +1372,7 @@ function editor(w,r,prefill,draft){
   <div id="lsec">
    <div class="rate"><div><div class="lab">${t("rating")}</div><div class="rater" id="rater"></div></div>
    <div><div class="lab">${t("replay")}</div><div class="seg" id="replay">${["Yes","Maybe","No"].map(o=>`<button type="button" data-v="${o}" aria-pressed="${replay===o}">${t(o)}</button>`).join("")}</div></div></div>
+   <div id="club"></div>
    <label>${t("thoughts")}<textarea name="thoughts" rows="7" placeholder="${t("thoughtsPh")}">${esc(src.thoughts)}</textarea></label>
    <div id="trk"></div>
   </div>
@@ -1335,8 +1388,9 @@ function editor(w,r,prefill,draft){
   const q=s=>d.querySelector(s),msg=m=>q(".msg").textContent=m;
 
   const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
+  const club=()=>{const c=q("#club");c.innerHTML=clubHTML(album);arm(c)};
   const showSel=()=>{const o=q("#wk");o.value=sel;q("#whint").textContent=sel===home?"":sel?t("moveWeek").replace("{n}",wk(sel).n):t("moveQueue");q("#phint").hidden=status!=="planned"||!sel};
-  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#wk").options[0].disabled=s==="listened";if(s==="listened"&&!sel) sel=back0;showSel();
+  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#wk").options[0].disabled=s==="listened";if(s==="listened"&&!sel) sel=back0;showSel();club();
     q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
   q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   q("#wk").onchange=e=>{sel=e.target.value;msg("");showSel()};
@@ -1382,7 +1436,7 @@ function editor(w,r,prefill,draft){
       if(a) setAlbum(a)}
     catch(e){msg(e.message)}
   }
-  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();msg("")}
+  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();club();msg("")}
   const showPane=p=>{pane=p;q("#srcseg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p));
     ["spotify","search","manual"].forEach(k=>q("#p-"+k).hidden=k!==p)};
   q("#srcseg").querySelectorAll("button").forEach(b=>b.onclick=()=>{store.set("albumSource",b.dataset.p);showPane(b.dataset.p);msg("")});
