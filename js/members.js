@@ -27,7 +27,7 @@ function profilePage(m){
     return`<article class="pi${pl?" planned":""}" data-id="${r.id}">${own||!q?`<button type="button" class="cov" data-open="${r.id}" aria-label="${esc(a.name)}">${img}</button>`:`<div class="cov">${img}</div>`}
     <div class="pt"><b>${esc(a.name)}</b><div class="sub sm">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
     ${k?`<div class="sub sm">${t("week")} ${k.n} · ${esc(range(k,false))}</div>`:""}
-    ${veil(r)?lockTag(r):!pl&&r.score?starsHTML(r.score,"sm"):""}${!pl&&!veil(r)&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"6em"):""}
+    ${veil(r)?lockTag(r):!pl&&r.score?starsHTML(r.score,"sm"):""}${lpSlot(r)}${!pl&&!veil(r)&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"6em"):""}
     ${own&&q?`<div class="qc"><select class="sel" aria-label="${t("scheduleTo")}">${opts}</select><button type="button" data-act="sched">${t("schedule")}</button><button type="button" data-act="edit">${t("edit")}</button><button type="button" data-act="del">${t("del")}</button></div>`:""}</div></article>`};
   const link=c=>REDIRECT+"?invite="+c;
   const inv=own&&LIVE?`<div class="inv"><div class="lab">${t("openInvites")}</div>${invites.map(i=>`<div class="irow"><input readonly value="${esc(link(i.code))}" aria-label="${t("inviteLink")}"><button type="button" data-copy="${esc(i.code)}">${t("copy")}</button><button type="button" data-revoke="${esc(i.code)}">${t("revoke")}</button></div>`).join("")}</div>`:"";

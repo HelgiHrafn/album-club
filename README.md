@@ -49,6 +49,7 @@ Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`).
 - Members lists everyone; a profile shows stats, this week, planned albums and reviews. On your own profile you can edit it, invite friends, and keep a queue of albums with no week yet (Schedule puts one in a week; a week's editor also offers "From my queue"; **Surprise me** puts a random queued album in your next empty week, with Undo).
 - Club ratings: other members' stars, replay answers, thoughts and favourite tracks for an album stay hidden until you have rated the same album yourself. Then the album editor shows a Club section with the average and everyone's take, and the Stats page lists where the club agrees and splits.
 - On your profile, "Spotify playlists" keeps two private playlists in your Spotify account (Listened and Favourites) up to date; connect Spotify once to allow it, switch it on, or press Sync now.
+- Planned albums show "Played 9 of 12 tracks" from your recent Spotify plays while Album Club is open (needs Spotify connected, counted per browser); at 80% it offers "Mark as listened?".
 - To move an album to another week (or to your queue, if it is Planned), open it and change the Week field; it moves when you save.
 - EN / IS in the header switches language. On phones the header shows a menu button (three lines) that opens Home, Stats, Members, the look, language, dark mode and sign in; Escape, tapping outside or choosing a page closes it.
 
