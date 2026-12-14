@@ -101,6 +101,15 @@ async def page(b, width, config, sb_js=""):
     await pg.route("https://i.scdn.co/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
     await pg.route("https://coverartarchive.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png") if "aaaaaaaa" in r.request.url else r.fulfill(status=404, body=""))
     pg.mb_calls = calls
+    # phones: header controls live in the menu panel, so open it for them and close it before touching the page
+    _click = pg.click; HDR = (".looks", ".lang", "#tmode", "#homeBtn", "#statsBtn", "#membersBtn", "#myBtn", "#auth")
+    async def click(sel, *a, **k):
+        if sel != "#menuBtn" and await pg.locator("#menuBtn").is_visible():
+            op = await pg.locator("#menuBtn").get_attribute("aria-expanded") == "true"
+            hdr = sel.startswith(HDR)
+            if hdr != op: await _click("#menuBtn")
+        return await _click(sel, *a, **k)
+    pg.click = click
     return pg, errs
 
 async def test_mode(b, name, width):
@@ -282,7 +291,7 @@ async def test_mode(b, name, width):
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "dark stage images did not load"
     await pg.screenshot(path=f"{OUT}/{name}-look-D-dark-album.png")
     await pg.click("#dlg .xclose")
-    await tog.click(); await expect(tog).to_have_attribute("aria-pressed", "false")
+    await pg.click("#tmode"); await expect(tog).to_have_attribute("aria-pressed", "false")
     await expect(pg.locator("body")).to_have_class("t-D")
     assert await pg.evaluate(key) == "light"
     await pg.reload(); await pg.wait_for_timeout(1000)
@@ -743,6 +752,69 @@ async def spotify_feature(b, name, width):
     await pg.close()
     print(name, "spotify feature ok")
 
+async def header_tests(b):
+    # PC: equal heights, one row, aria-current
+    pg, errs = await page(b, 1100, SBCFG, seeded(MORE, NP_ROWS)); pg.cp = [playing(1, "Track One", "Artist A")]
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1500)
+    await expect(pg.locator("#menuBtn")).to_be_hidden()
+    async def heights(tag):
+        hs = await pg.evaluate("[...document.querySelectorAll('#bar .hc:not(#menuBtn)')].filter(e=>e.offsetParent).map(e=>[e.className.slice(0,20),Math.round(e.getBoundingClientRect().height*10)/10])")
+        assert len(hs) >= 4 and all(abs(h - 40) <= 1 for _, h in hs), (tag, hs)
+        return hs
+    for k in "ADE":
+        await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(500)
+        print("header heights", k, await heights(k))
+        if k == "D":
+            await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(500); await pg.screenshot(path=f"{OUT}/hdr-pc-D.png", clip={"x":0,"y":0,"width":1100,"height":150})
+            await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500); await pg.screenshot(path=f"{OUT}/hdr-pc-D-dark.png", clip={"x":0,"y":0,"width":1100,"height":150})
+        else: await pg.screenshot(path=f"{OUT}/hdr-pc-{k}.png", clip={"x":0,"y":0,"width":1100,"height":150})
+    await pg.click(".looks [data-look=A]")
+    cur = lambda: pg.locator("#bar [aria-current=page]")
+    await expect(cur()).to_have_id("homeBtn")
+    await pg.click("#statsBtn"); await expect(cur()).to_have_id("statsBtn")
+    await pg.click("#membersBtn"); await expect(cur()).to_have_id("membersBtn")
+    await pg.evaluate("location.hash='#/u/helgi'"); await pg.wait_for_timeout(300)
+    await expect(cur()).to_have_count(1)
+    assert await cur().get_attribute("id") in ("myBtn", "membersBtn")
+    assert not errs, errs
+    await pg.close()
+    # phone: compact menu
+    for w in (360, 390):
+        pg, errs = await page(b, w, SBCFG, seeded(MORE, NP_ROWS)); pg.cp = [playing(1, "A Rather Long Track Title Indeed", "Some Artist With A Long Name")]
+        await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+        await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1500)
+        btn = pg.locator("#menuBtn"); menu = pg.locator("#menu")
+        await expect(btn).to_be_visible(); await expect(btn).to_have_attribute("aria-expanded", "false")
+        bb = await btn.bounding_box(); assert round(bb["width"]) == 44 and round(bb["height"]) == 44, bb
+        await expect(menu).to_be_hidden(); await expect(pg.locator("#statsBtn")).to_be_hidden(); await expect(pg.locator(".looks")).to_be_hidden()
+        await expect(pg.locator("#np")).to_be_visible()
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= w, "closed overflow"
+        await pg.screenshot(path=f"{OUT}/hdr-phone-{w}-closed.png", clip={"x":0,"y":0,"width":w,"height":200})
+        await btn.click(); await expect(menu).to_be_visible(); await expect(btn).to_have_attribute("aria-expanded", "true")
+        for sel in ("#homeBtn", "#statsBtn", "#membersBtn", ".looks", ".lang", "#auth"): await expect(pg.locator(sel)).to_be_visible()
+        for sel in ("#homeBtn", "#statsBtn", "#membersBtn"):
+            assert (await pg.locator(sel).bounding_box())["height"] >= 44
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= w, "open overflow"
+        if w == 390:
+            await pg.wait_for_timeout(300); await pg.screenshot(path=f"{OUT}/hdr-phone-open-A.png", clip={"x":0,"y":0,"width":w,"height":720})
+            await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(500); await expect(menu).to_be_visible()
+            await pg.screenshot(path=f"{OUT}/hdr-phone-open-E.png", clip={"x":0,"y":0,"width":w,"height":720})
+            await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500); await expect(menu).to_be_visible()
+            await expect(pg.locator("#tmode")).to_be_visible()
+            await pg.screenshot(path=f"{OUT}/hdr-phone-open-D-dark.png", clip={"x":0,"y":0,"width":w,"height":720})
+            await pg.click(".looks [data-look=A]"); await pg.emulate_media(color_scheme="light"); await expect(menu).to_be_visible()
+        await pg.locator(".looks [data-look=B]").click(); await expect(pg.locator("body")).to_have_class("t-B"); await expect(menu).to_be_visible()   # look change keeps it open
+        await pg.keyboard.press("Escape"); await expect(menu).to_be_hidden(); await expect(btn).to_be_focused()
+        await btn.click(); await pg.locator("#statsBtn").click()
+        await expect(pg.locator("#hero h2").first).to_have_text("Stats"); await expect(menu).to_be_hidden()
+        await btn.click(); await expect(menu).to_be_visible(); await btn.click(); await expect(menu).to_be_hidden()    # toggle
+        await btn.click(); await pg.mouse.click(w // 2, 800); await expect(menu).to_be_hidden()                       # outside tap
+        await btn.click(); await pg.evaluate("location.hash='#/members'"); await expect(menu).to_be_hidden()          # route change
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= w, "page overflow"
+        assert not errs, errs
+        await pg.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -750,6 +822,7 @@ async def main():
             await test_mode(b, name, w)
         for name, w in (("pc", 1100), ("phone", 390)):
             await signed_in(b, name, w); await joining(b, name, w); await spotify_feature(b, name, w)
+        await header_tests(b)
         await b.close()
     srv.shutdown()
     print("screenshots:", OUT)

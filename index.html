@@ -96,7 +96,15 @@ a{color:var(--link)}
 h1,h2,h3{margin:0}
 h1{font:var(--logo)}
 header{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%;min-width:0}
+header{--hh:40px}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 auto;max-width:100%;min-width:0}
+.hc{box-sizing:border-box;height:var(--hh);font-size:13px;font-weight:600;margin:0}
+#menu,.msec{display:contents}.mlab,#menuBtn{display:none}.grow{flex:1 1 0;order:4}
+.seg.looks{order:1}.seg.lang{order:2}.seg.dk{order:3}#np{order:5}.seg.nav{order:6}.seg.auth{order:7}
+.seg.nav button,.seg.auth button{color:var(--ink)}.seg.nav button[aria-pressed=true]{color:var(--metal-ink)}
+#np{display:inline-flex;align-items:center;padding:0 10px 0 6px;border-radius:9px}
+#menuBtn{width:44px;height:44px;padding:0;place-items:center;border-radius:10px;box-shadow:none;background:var(--well);color:var(--ink);border:1px solid var(--well-line)}
+#menuBtn svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
 .sub{color:var(--dim)}.sm{font-size:13px}
 .lab,label{display:block;color:var(--dim);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin:16px 0 6px}
@@ -125,10 +133,10 @@ input:focus,textarea:focus{border-color:var(--focus)}
 textarea{resize:vertical;line-height:1.55}
 label>input,label>textarea,label>.row{margin-top:6px;text-transform:none;letter-spacing:normal;font-weight:400;color:var(--ink)}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1;min-width:0}.row>button{flex:none}
-.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--well);border:1px solid var(--well-line)}
-.seg button{border-radius:6px;background:none;border:0;box-shadow:none;padding:6px 13px;color:var(--dim);font-size:13px}
+.seg{display:inline-flex;align-items:stretch;padding:3px;border-radius:9px;background:var(--well);border:1px solid var(--well-line)}
+.seg button{border-radius:6px;background:none;border:0;box-shadow:none;padding:0 13px;color:var(--dim);font-size:13px;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--metal);color:var(--metal-ink)}
-.looks button{padding:4px;display:grid;place-items:center}
+.looks button,.tmode{padding:0;display:grid;place-items:center;width:calc(var(--hh) - 8px)}
 .looks i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #fff6}
 .looks button[aria-pressed=true]{background:none;box-shadow:0 0 0 2px var(--focus) inset}
 #wk{display:block;margin-top:6px;max-width:100%}#whint:empty{display:none}
@@ -284,7 +292,7 @@ ol.tracks li.l .tn{color:var(--dim)}
 .t-D .liquid,.t-D .veil{display:none}
 .t-D::before{content:"";position:fixed;inset:0;z-index:-2;opacity:.35;pointer-events:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D .pi,.t-D .stat,.t-D .mem,.t-D .np,.t-D .scard,.t-D #note:not(:empty){border-radius:0}
+.t-D .glass,.t-D .tile,.t-D button,.t-D input,.t-D textarea,.t-D .seg,.t-D .seg button,.t-D dialog,.t-D .chip,.t-D .tag,.t-D .thoughts,.t-D ol.tracks,.t-D ol.tracks li,.t-D .arow,.t-D .pill,.t-D select.who,.t-D .pi,.t-D .stat,.t-D .mem,.t-D .np,.t-D #menuBtn,.t-D #menu,.t-D .scard,.t-D #note:not(:empty){border-radius:0}
 .t-D .glass{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 .t-D .tile{box-shadow:none}.t-D .tile.now{box-shadow:inset 0 0 0 1px var(--on)}
 .t-D button:not(.primary){box-shadow:none}
@@ -306,7 +314,7 @@ ol.tracks li.l .tn{color:var(--dim)}
 .acard.d{display:block}
 .stage-w{display:flex;justify-content:center;overflow:hidden;height:300px;margin:14px -22px 16px;border-block:1px solid var(--stage-line);
   background:var(--stage)}
-.tmode{padding:4px;display:grid;place-items:center}.tmode svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tmode svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .stage{position:relative;aspect-ratio:1;height:100%;flex:none}
 .stage>*,.stage .hands>*,.stage .rec>*{position:absolute}
 .stage .hands,.stage .rec,.stage .lay{inset:0;width:100%;height:100%}
@@ -332,7 +340,7 @@ ol.tracks li.l .tn{color:var(--dim)}
   .page{padding:16px}.phead{gap:14px}.mono.big{width:60px;height:60px;font-size:28px}
 }
 /* now playing chip, share prompt, stats */
-.np{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:300px;padding:3px 10px 3px 3px;border-radius:8px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--well);border:1px solid var(--well-line)}
+.np{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:300px;padding:0 10px 0 6px;border-radius:9px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--well);border:1px solid var(--well-line)}
 a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .np img{width:24px;height:24px;border-radius:4px;object-fit:cover;flex:none}.np .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.np.off .nt{color:var(--dim)}.np:not(:has(img)){padding-left:10px}
 .eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none;vertical-align:-1px;margin-right:6px}.np .eq{margin:0}.eq i{width:3px;height:30%;background:currentColor;border-radius:1px}
@@ -359,6 +367,27 @@ a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--fo
 .srow .sr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none}.srow .mono.sm2{width:40px;height:40px;font-size:18px}
 .t-D .srow>img{border-radius:0}
 .drow{padding:8px 0}.dv{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}
+@media (max-width:720px){
+  header{--hh:44px;align-items:center}header h1{order:1;min-width:0}
+  #bar{display:contents}
+  #menuBtn{display:grid;order:2;margin-left:auto}
+  #np{order:3;flex:1 0 100%;max-width:100%;height:36px}
+  #menu{display:none;position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;padding:6px 12px 12px;border-radius:12px;max-height:calc(100vh - 90px);overflow:auto;
+    background:linear-gradient(var(--glass),var(--glass)),linear-gradient(var(--glass),var(--glass)),linear-gradient(var(--glass),var(--glass));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--well-line);box-shadow:0 14px 34px var(--shadow,#0006)}
+  header.menu-open #menu{display:block;animation:mopen .16s ease-out}
+  @keyframes mopen{from{opacity:0;transform:translateY(-6px)}}
+  .msec{display:block}.mlab{display:block;margin:12px 0 6px;color:var(--dim);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+  .grow{display:none}.msec:has(.auth){margin-top:14px}
+  #menu .seg{display:flex;height:auto;order:0}
+  #menu .seg.nav{flex-direction:column;border:0;padding:0;background:none}
+  #menu .seg.nav button{min-height:44px;width:100%;text-align:left;padding:0 12px;font-size:15px}
+  #menu .seg.nav button+button{border-top:1px solid var(--well-line)}
+  #menu .seg.looks button,#menu .seg .tmode{flex:1;width:auto;min-height:44px}
+  #menu .seg.lang button{flex:1;min-height:44px}
+  #menu .seg.auth button{flex:1;min-height:44px}
+  #menu .seg.dk{display:flex}
+}
+@media (prefers-reduced-motion:reduce){header.menu-open #menu{animation:none}}
 @media (max-width:560px){.np{max-width:100%}.chart{gap:3px}.hrow{grid-template-columns:minmax(0,36%) 1fr 1.6em}}
 </style>
 </head>
@@ -415,7 +444,7 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   noClient:"Add your Spotify client ID in config.js first.",more:"Show more",less:"Show less",confirmDel:"Delete this album and its review?",
   loadErr:"Couldn't load reviews: ",testMode:"Test mode: not set up yet, so anything you save stays in this browser.",
   spotifyErr:s=>"Spotify said "+s+(s===403?" – check the app's user list and Premium":""),rateLabel:"Rating out of 5 stars",
-  look:"Look",lang:"Language",darkMode:"Dark mode",
+  look:"Look",lang:"Language",darkMode:"Dark mode",menu:"Menu",navSec:"Navigate",myProfile:"My profile",
   members:"Members",home:"Home",noMember:"No such member",goHome:"Back to the club",albumsListened:"Albums listened",avgRating:"Average rating",firstShare:"First listens",favArtist:"Favourite artist",
   ofN:(a,b)=>a+" of "+b,secWeek:"This week",secQueue:"Queue",secPlanned:"Planned",secReviews:"Reviews",noneYet:"Nothing here yet",viewWeeks:"View their weeks",viewMine:"View my weeks",
   editProfile:"Edit profile",handle:"Handle",name:"Name",bio:"Bio",handleHint:"2–24 characters: a–z, 0–9, _ and -",badHandle:"Handle: 2–24 characters, a–z, 0–9, _ or -.",badName:"Name: 1–40 characters.",badBio:"Bio: at most 280 characters.",
@@ -449,7 +478,7 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   noClient:"Settu Spotify client ID í config.js fyrst.",more:"Sýna meira",less:"Sýna minna",confirmDel:"Eyða þessari plötu og umsögninni?",
   loadErr:"Gat ekki sótt umsagnir: ",testMode:"Prufuhamur: ekki búið að setja upp, svo það sem þú vistar geymist aðeins í þessum vafra.",
   spotifyErr:s=>"Spotify svaraði "+s+(s===403?" – athugaðu notendalista appsins og Premium":""),rateLabel:"Einkunn af 5 stjörnum",
-  look:"Útlit",lang:"Tungumál",darkMode:"Dökk stilling",
+  look:"Útlit",lang:"Tungumál",darkMode:"Dökk stilling",menu:"Valmynd",navSec:"Vafra",myProfile:"Mitt svæði",
   members:"Meðlimir",home:"Heim",noMember:"Enginn slíkur meðlimur",goHome:"Aftur í klúbbinn",albumsListened:"Plötur hlustaðar",avgRating:"Meðaleinkunn",firstShare:"Fyrsta hlustun",favArtist:"Uppáhaldsflytjandi",
   ofN:(a,b)=>a+" af "+b,secWeek:"Þessi vika",secQueue:"Biðröð",secPlanned:"Á dagskrá",secReviews:"Umsagnir",noneYet:"Ekkert hér enn",viewWeeks:"Skoða vikurnar þeirra",viewMine:"Skoða mínar vikur",
   editProfile:"Breyta prófíl",handle:"Notandanafn",name:"Nafn",bio:"Um mig",handleHint:"2–24 stafir: a–z, 0–9, _ og -",badHandle:"Notandanafn: 2–24 stafir, a–z, 0–9, _ eða -.",badName:"Nafn: 1–40 stafir.",badBio:"Um mig: mest 280 stafir.",
@@ -572,7 +601,7 @@ async function load(){
 /* ---------- routes: #/ (home), #/members, #/u/<handle> ---------- */
 const route=()=>{const [a,b]=location.hash.replace(/^#\/?/,"").split("/");
   return a==="members"?{p:"members"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
-addEventListener("hashchange",()=>{$("#dlg").close();render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{$("#dlg").close();menuOpen=false;render();scrollTo(0,0)});
 const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
 const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
 const rowsOf=m=>LIVE?reviews.filter(r=>r.user_id===m.user_id):reviews;
@@ -584,27 +613,34 @@ async function setWeek(id,date){ // move an album into a week (or null = back to
   store.set("demo",demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x).map(x=>x.id===id?{...x,week:date}:x));return "";
 }
 
+/* ---------- header menu (phones: a panel; PC: the same controls in one row) ---------- */
+let menuOpen=false;
+function setMenu(on){menuOpen=on;$("header").classList.toggle("menu-open",on);const b=$("#menuBtn");if(b) b.setAttribute("aria-expanded",on)}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&menuOpen){setMenu(false);const b=$("#menuBtn");if(b&&b.offsetParent) b.focus()}});
+addEventListener("click",e=>{if(menuOpen&&!e.target.closest("#menu,#menuBtn")) setMenu(false)});
 /* ---------- page ---------- */
 function render(){
   document.documentElement.lang=lang;
   document.title=t("club");$("header h1 .c").textContent=t("club");
   $("#note").textContent=note==="testMode"?t("testMode"):note;
-  const bar=$("#bar");
-  bar.innerHTML=`<div class="seg looks" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div>
-  <div class="seg lang" role="group" aria-label="${t("lang")}">${["en","is"].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join("")}</div>`;
-  if(look==="D"){const d=dark();bar.insertAdjacentHTML("beforeend",`<div class="seg"><button type="button" class="tmode" id="tmode" aria-pressed="${d}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${d?SUN:MOON}</button></div>`);
-    $("#tmode").onclick=()=>{const n=d?"light":"dark";if(n==="dark"===mq.matches) localStorage.removeItem("lookDMode"); else localStorage.setItem("lookDMode",n);applyLook();render()}}
+  const bar=$("#bar"),rt=route(),ae=document.activeElement,fk=ae&&bar.contains(ae)?(ae.id?"#"+ae.id:ae.dataset.look?`[data-look=${ae.dataset.look}]`:ae.dataset.l?`[data-l=${ae.dataset.l}]`:""):"";
+  const mine=LIVE&&me?members.find(m=>m.user_id===me.id):null,pg=(on,id,h,txt)=>`<button type="button" id="${id}" aria-pressed="${on}"${on?' aria-current="page"':""} data-go="${h}">${txt}</button>`;
+  bar.innerHTML=`<button type="button" id="menuBtn" class="hc" aria-label="${t("menu")}" title="${t("menu")}" aria-expanded="${menuOpen}" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="menu" role="group" aria-label="${t("menu")}">
+  <div class="msec"><div class="mlab">${t("navSec")}</div><nav class="seg nav hc" aria-label="${t("navSec")}">${pg(rt.p==="home","homeBtn","#/",t("home"))}${pg(rt.p==="stats","statsBtn","#/stats",t("stats"))}${pg(rt.p==="members"||rt.p==="user"&&!(mine&&rt.h===mine.handle),"membersBtn","#/members",t("members"))}${mine?pg(rt.p==="user"&&rt.h===mine.handle,"myBtn","#/u/"+encodeURIComponent(mine.handle),t("myProfile")):""}</nav></div>
+  <div class="msec"><div class="mlab">${t("look")}</div><div class="seg looks hc" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div></div>
+  <div class="msec"><div class="mlab">${t("lang")}</div><div class="seg lang hc" role="group" aria-label="${t("lang")}">${["en","is"].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join("")}</div></div>
+  ${look==="D"?`<div class="msec"><div class="mlab">${t("darkMode")}</div><div class="seg dk hc"><button type="button" class="tmode" id="tmode" aria-pressed="${dark()}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${dark()?SUN:MOON}</button></div></div>`:""}
+  <span class="grow"></span>
+  ${LIVE?`<div class="msec"><div class="seg auth hc"><button type="button" id="auth">${me?t("signOut"):t("signIn")}</button></div></div>`:""}</div>`;
+  $("header").classList.toggle("menu-open",menuOpen);
+  if($("#tmode")) $("#tmode").onclick=()=>{const d=dark(),n=d?"light":"dark";if(n==="dark"===mq.matches) localStorage.removeItem("lookDMode"); else localStorage.setItem("lookDMode",n);applyLook();render()};
+  $("#menuBtn").onclick=()=>setMenu(!menuOpen);
   bar.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{look=b.dataset.look;localStorage.setItem("look",look);applyLook();render()});
   bar.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem("lang",lang);$("#dlg").close();if(!$("#login").hidden) (panel==="join"?joinPanel(true):signIn(true));render()});
-  const rt=route();
-  bar.insertAdjacentHTML("beforeend",(rt.p!=="home"?`<button type="button" id="homeBtn">${t("home")}</button>`:"")+`<button type="button" id="statsBtn" aria-pressed="${rt.p==="stats"}">${t("stats")}</button><button type="button" id="membersBtn" aria-pressed="${rt.p==="members"}">${t("members")}</button>`);
-  $("#statsBtn").onclick=()=>{location.hash="#/stats"};
-  $("#membersBtn").onclick=()=>{location.hash="#/members"};
-  if($("#homeBtn")) $("#homeBtn").onclick=()=>{location.hash="#/"};
-  if(LIVE){
-    const b=document.createElement("button");b.id="auth";b.textContent=me?t("signOut"):t("signIn");
-    b.onclick=me?async()=>{await sb.auth.signOut();load()}:()=>signIn();bar.append(b);
-  }
+  bar.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{setMenu(false);if(location.hash.replace(/^#\/?/,"")===b.dataset.go.replace(/^#\/?/,"")) return;location.hash=b.dataset.go});
+  if(LIVE){const b=$("#auth");b.onclick=me?async()=>{setMenu(false);await sb.auth.signOut();load()}:()=>{setMenu(false);signIn()}}
+  if(fk){const e=bar.querySelector(fk);if(e) e.focus()}
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
   $("#npask").hidden=true;updateNP();
   if(rt.p==="stats") return statsPage();
@@ -869,12 +905,12 @@ function npChip(){
   if(!npOn()||!np) return "";
   const tit=esc(np.track+" — "+np.artist),u=np.url,
     inner=`${np.cover?`<img src="${esc(np.cover)}" alt="">`:""}<span class="nt"><b>${esc(np.track)}</b> — ${esc(np.artist)}</span>${eqHTML(np.playing)}`;
-  return u?`<a id="np" class="np${np.playing?"":" off"}" href="${esc(u)}" target="_blank" rel="noopener" title="${tit}">${inner}</a>`:`<span id="np" class="np${np.playing?"":" off"}" title="${tit}">${inner}</span>`;
+  return u?`<a id="np" class="np hc${np.playing?"":" off"}" href="${esc(u)}" target="_blank" rel="noopener" title="${tit}">${inner}</a>`:`<span id="np" class="np hc${np.playing?"":" off"}" title="${tit}">${inner}</span>`;
 }
 function updateNP(){ // header chip and the one-time share question, without a full render
   $("#np")?.remove();
   const h=npChip();
-  if(h){const a=$("#auth");a?a.insertAdjacentHTML("beforebegin",h):$("#bar").insertAdjacentHTML("beforeend",h)}
+  if(h) $("#bar").insertAdjacentHTML("beforeend",h)
   const el=$("#npask"),show=LIVE&&isMember()&&hasScope("user-read-currently-playing")&&!spForbidden&&store.get("shareNP",null)===null;
   if(!show){el.hidden=true;return}
   if(!el.hidden) return;
