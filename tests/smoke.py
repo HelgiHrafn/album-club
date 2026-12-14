@@ -1,11 +1,12 @@
-"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club]
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club,progress]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
 3. Joining with an invite link.
 4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase).
 5. Spotify playlists (Listened and Favourites) against an in-memory fake of the playlist, album and search endpoints.
-6. Club ratings (--only=club): others' scores stay hidden until you rate the album; club average; agreement on the stats page."""
-import re, base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
+6. Club ratings (--only=club): others' scores stay hidden until you rate the album; club average; agreement on the stats page.
+7. Listening progress (--only=progress): recent plays counted against planned albums (fake recently-played with the `after` cursor), the progress line, Mark as listened, per-browser storage."""
+import time, re, base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
 
@@ -72,7 +73,7 @@ CORS = {"access-control-allow-origin": "*", "access-control-allow-methods": "GET
 class FakeSp:
     """In-memory Spotify: /me, /me/playlists, /playlists/{id}/items, /albums/{id}/tracks and /search (Personal tier shapes)."""
     def __init__(s):
-        s.albums = {}; s.search = {}; s.pls = {}; s.log = []; s.limit = False; s.legacy_delete = False; s.n = 0; s.search_q = []
+        s.plays = None; s.rp_q = []; s.rp_status = 200; s.albums = {}; s.search = {}; s.pls = {}; s.log = []; s.limit = False; s.legacy_delete = False; s.n = 0; s.search_q = []
     def uri(s, aid, i): return f"spotify:track:{aid}-{i}"
     def uris(s, aid): return [s.uri(aid, i) for i in range(len(s.albums[aid]))]
     def by_name(s, name, owner="spuser"): return next((p for p in s.pls.values() if p["name"] == name and p["owner"] == owner), None)
@@ -84,6 +85,12 @@ class FakeSp:
     def handle(s, method, path, body):
         u = urlparse(path); qs = parse_qs(u.query); p = u.path; s.log.append((method, p, body))
         if s.limit: return 429, None, {"retry-after": "30"}
+        if p == "/me/player/recently-played":   # s.plays = [(played_at ms, track id, album id)]; `after` = ms cursor
+            s.rp_q.append(qs)
+            if s.rp_status != 200: return s.rp_status, None, {}
+            after = int(qs["after"][0]) if "after" in qs else 0; lim = int(qs.get("limit", ["20"])[0]); assert 1 <= lim <= 50, lim
+            its = sorted((x for x in s.plays if x[0] > after), reverse=True)[:lim]
+            return 200, {"items": [{"track": {"id": tid, "name": tid, "album": {"id": aid}}, "played_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(ms // 1000)) + f".{ms % 1000:03d}Z"} for ms, tid, aid in its]}, {}
         if p == "/me": return 200, {"id": "spuser"}, {}
         if p == "/me/playlists":
             if method == "POST":
@@ -145,6 +152,10 @@ async def page(b, width, config, sb_js=""):
             pg.cp_calls += 1
             x = pg.cp[min(pg.cp_calls, len(pg.cp)) - 1] if pg.cp else 204
             return r.fulfill(status=x, body="") if isinstance(x, int) else r.fulfill(json=x)
+        if "/me/player/recently-played" in u and pg.fk.plays is not None:
+            if r.request.method == "OPTIONS": return r.fulfill(status=204, headers=CORS, body="")
+            st, js, hd = pg.fk.handle("GET", u.split("/v1", 1)[1], None)
+            return r.fulfill(status=st, json=js, headers={**CORS, **hd}) if js is not None else r.fulfill(status=st, body="", headers={**CORS, **hd})
         if "/me/top/" in u or "/me/player/recently-played" in u:
             if pg.top_status != 200: return r.fulfill(status=pg.top_status, body="")
             return r.fulfill(json=TOP_ARTISTS if "/top/artists" in u else TOP_TRACKS if "/top/tracks" in u else RECENT)
@@ -1192,6 +1203,157 @@ async def club_ratings(b, name, width):
     assert not errs, errs; await pg.close()
     print(name, "club ratings ok")
 
+TOKEN_RP = TOKEN_SC.replace("scope:'user-read-currently-playing user-read-recently-played user-top-read'", "scope:'user-read-recently-played'")
+T0 = 1765368000000   # 2026-12-10 12:00 UTC, the page clock's start
+LP_ROWS = [drow(1, "2026-12-07", "Alpha", "Artist X", aid="ALPHA", status="planned"),
+           drow(2, "2026-12-14", "Beta", "Beta Band", "musicbrainz", status="planned"),
+           drow(3, "2026-12-21", "Gamma", "Nobody", "manual", status="planned"),
+           drow(4, "2027-01-04", "Done", "Artist D", aid="DONE", status="listened")]
+for _r in LP_ROWS: _r["score"] = None if _r["status"] == "planned" else 7
+
+def lp_world(fk, plays):
+    fk.albums["ALPHA"] = [f"Alpha {i}" for i in range(12)]
+    fk.albums["BETA"] = [f"Bee {i}" for i in range(5)]
+    fk.albums["DONE"] = ["d1", "d2"]
+    fk.search["beta"] = [{"id": "BETA", "name": "Beta (Deluxe Edition)", "artists": [{"name": "The Beta Band"}]}]
+    fk.plays = [(T0 - 60000 * (i + 1) * 10 + k, f"ALPHA-{n}", "ALPHA") for k, (i, n) in enumerate(plays)]
+
+async def progress(b, name, width):
+    cfg = "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}"
+    seed = "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','A')}" % json.dumps(json.dumps(LP_ROWS))
+    URL = "http://127.0.0.1:8765/"
+    lps = lambda pg: pg.locator("#hero .lp:not(:empty)")
+    async def poll(pg, reset=True):
+        n = len(pg.fk.rp_q)
+        if reset: await pg.evaluate("lpLast=0")
+        await pg.evaluate("lpPoll()")
+        for _ in range(40):
+            if len(pg.fk.rp_q) > n or not reset: break
+            await pg.wait_for_timeout(100)
+        await pg.wait_for_timeout(500)
+    # 1. No recently-played scope: nothing on the cards, no requests; the editor offers to connect
+    pg, errs = await page(b, width, cfg); lp_world(pg.fk, [(0, 0), (1, 1)])
+    await pg.add_init_script(seed + TOKEN)
+    await pg.goto(URL); await pg.wait_for_timeout(1200)
+    await expect(pg.locator("#hero .alb").first).to_be_visible(); await expect(lps(pg)).to_have_count(0)
+    assert not pg.fk.rp_q, "polled without scope"
+    await pg.click("#open"); await expect(pg.locator("#dlg .lpc")).to_have_text("Connect Spotify to track listening")
+    await pg.screenshot(path=f"{OUT}/{name}-lp-1-noscope.png")
+    await pg.click("#dlg .lpc"); await pg.wait_for_url("**accounts.spotify.com/authorize**")
+    assert not errs, errs; await pg.close()
+
+    # 2. Scope present: 3 of 12 tracks of Alpha (one twice) and 1 of Beta (found by search, MusicBrainz source)
+    pg, errs = await page(b, width, cfg); fk = pg.fk; lp_world(fk, [(0, 0), (1, 1), (2, 2), (3, 1)])
+    fk.plays.append((T0 - 5000, "BETA-0", "BETA")); fk.plays.append((T0 - 4000, "OTHER-1", "OTHER"))
+    await pg.add_init_script(seed + TOKEN_RP)
+    await pg.goto(URL); await pg.wait_for_timeout(1500)
+    await expect(lps(pg)).to_have_count(1); await expect(lps(pg)).to_contain_text("Played 3 of 12 tracks")
+    await expect(pg.locator("#hero .lpm")).to_have_count(0)
+    assert len(fk.rp_q) == 1 and "after" not in fk.rp_q[0] and fk.rp_q[0]["limit"] == ["50"], fk.rp_q
+    st = json.loads(await pg.evaluate("localStorage.getItem('lp')"))
+    assert st["v"] == 1 and st["after"] == T0 - 4000 and sorted(st["albums"]["ALPHA"]) == ["ALPHA-0", "ALPHA-1", "ALPHA-2"] and st["albums"]["BETA"] == ["BETA-0"], st
+    assert fk.search_q == ['album:"Beta" artist:"Beta Band"', 'album:"Gamma" artist:"Nobody"'], fk.search_q   # resolved once by the playlists resolver
+    await expect(pg.locator("#hero .lpb")).to_have_attribute("aria-valuenow", "3")
+    await pg.screenshot(path=f"{OUT}/{name}-lp-2-hero.png")
+    await pg.evaluate("location.hash='#/u/you'"); await pg.wait_for_timeout(500)
+    await expect(pg.locator("[data-sec=secPlanned] .lp:not(:empty)")).to_have_text("Played 1 of 5 tracks")
+    await expect(pg.locator("[data-sec=secWeek] .lp")).to_have_text("Played 3 of 12 tracks")
+    await expect(pg.locator("[data-sec=secPlanned] .pi")).to_have_count(2)   # Gamma (no Spotify match) has an empty slot
+    await expect(pg.locator("[data-sec=secPlanned] .lp:empty")).to_have_count(1)
+    await pg.locator("[data-sec=secWeek]").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-3-profile.png")
+    # editor: progress above the status switch
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await pg.click("#open"); await expect(pg.locator("#dlg .lped")).to_have_text("Played 3 of 12 tracks")
+    await expect(pg.locator("#dlg .lpm")).to_have_count(0)
+    await pg.locator("#dlg .lped").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-4-editor.png")
+    await pg.keyboard.press("Escape")
+
+    # 3. Second poll: only newer plays are asked for (after=), no double counting
+    mark = len(fk.rp_q)
+    await pg.evaluate("lpPoll()"); await pg.wait_for_timeout(400)
+    assert len(fk.rp_q) == mark, "polled again inside 3 minutes"
+    fk.plays += [(T0 + 1000, "ALPHA-0", "ALPHA"), (T0 + 2000, "ALPHA-3", "ALPHA"), (T0 + 3000, "ALPHA-4", "ALPHA"), (T0 + 4000, "ALPHA-3", "ALPHA")]
+    await poll(pg); assert fk.rp_q[-1]["after"] == [str(T0 - 4000)], fk.rp_q[-1]
+    await expect(lps(pg)).to_contain_text("Played 5 of 12 tracks")
+    # a track of the same album under another album id counts through the track id list
+    fk.plays.append((T0 + 5000, "ALPHA-5", "OTHER-EDITION"))
+    await poll(pg); await expect(lps(pg)).to_contain_text("Played 6 of 12 tracks")
+    await poll(pg); await expect(lps(pg)).to_contain_text("Played 6 of 12 tracks")   # nothing new: unchanged
+    # 4. 80 percent: 10 of 12 offers Mark as listened?
+    fk.plays += [(T0 + 6000 + i, f"ALPHA-{i}", "ALPHA") for i in range(6, 10)]
+    await poll(pg); await expect(lps(pg)).to_contain_text("Played 10 of 12 tracks")
+    await expect(pg.locator("#hero .lpm")).to_have_text("Mark as listened?")
+    await pg.screenshot(path=f"{OUT}/{name}-lp-5-mark.png")
+    await pg.evaluate("location.hash='#/u/you'"); await pg.wait_for_timeout(500)
+    await expect(pg.locator("[data-sec=secWeek] .lpm")).to_have_count(1); await expect(pg.locator("[data-sec=secPlanned] .lpm")).to_have_count(0)
+    await pg.locator("[data-sec=secWeek]").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-6-profile-mark.png")
+    await pg.click("[data-sec=secWeek] .lpm")
+    await expect(pg.locator("dialog[open] #status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
+    await expect(pg.locator("dialog[open] #card h3")).to_have_text("Alpha")
+    assert json.loads(await pg.evaluate("localStorage.getItem('demo')"))[0]["status"] == "planned", "saved by itself"
+    await pg.keyboard.press("Escape")
+    # in the editor the button only switches the status
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await pg.click("#open"); await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")
+    await expect(pg.locator("#dlg .lped .lpm")).to_have_text("Mark as listened?")
+    await pg.locator("#dlg .lped").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-7-editor-mark.png")
+    await pg.click("#dlg .lped .lpm")
+    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened"); await expect(pg.locator("#dlg .lped .lpm")).to_have_count(0)
+    await pg.keyboard.press("Escape")
+    # 5. Icelandic, and the stored progress survives a reload
+    await pg.evaluate("localStorage.setItem('lang','is')"); await pg.reload(); await pg.wait_for_timeout(1200)
+    await expect(lps(pg)).to_contain_text("Spilað 10 af 12 lögum"); await expect(pg.locator("#hero .lpm")).to_have_text("Merkja sem hlustað?")
+    await pg.click("#open"); await expect(pg.locator("#dlg .lped")).to_contain_text("Spilað 10 af 12 lögum")
+    await pg.screenshot(path=f"{OUT}/{name}-lp-8-is.png"); await pg.keyboard.press("Escape")
+    # 6. Alpha becomes Listened: its progress is dropped on the next poll
+    await pg.evaluate("(()=>{const d=JSON.parse(localStorage.demo);d[0].status='listened';localStorage.demo=JSON.stringify(d)})()"); await pg.evaluate("load()")
+    await expect(pg.locator("#hero .lp")).to_have_count(0)
+    await poll(pg); assert "ALPHA" not in json.loads(await pg.evaluate("localStorage.getItem('lp')"))["albums"]
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "overflow"
+    assert not errs, errs; await pg.close()
+
+    # 7. 403 from recently-played: stops quietly, no more requests
+    pg, errs = await page(b, width, cfg); fk = pg.fk; lp_world(fk, [(0, 0)]); fk.rp_status = 403
+    await pg.add_init_script(seed + TOKEN_RP)
+    await pg.goto(URL); await pg.wait_for_timeout(1200)
+    assert len(fk.rp_q) == 1, fk.rp_q
+    await pg.evaluate("lpLast=0"); await pg.evaluate("lpPoll()"); await pg.wait_for_timeout(400)
+    assert len(fk.rp_q) == 1, "kept polling after 403"; await expect(lps(pg)).to_have_count(0)
+    assert not errs, errs; await pg.close()
+
+    # 8. Other members' planned albums show nothing (signed in as u1; Anna's planned album is this week too)
+    sb = seeded(MORE, "[]").replace("reviews:[", "reviews:[{id:99,user_id:'u2',week:'2026-12-07',status:'planned',score:null,first_listen:null,album:{name:'Anna Plan',artist:'AP',year:'2020',cover:'',source:'spotify',id:'ALPHA',tracks:[]},thoughts:'',fav_tracks:[],least_tracks:[]},", 1)
+    pg, errs = await page(b, width, SBCFG, sb); fk = pg.fk; lp_world(fk, [(0, 0), (1, 1), (2, 2)])
+    fk.albums["P1"] = ["p1", "p2", "p3", "p4"]; fk.plays.append((T0 - 1000, "P1-0", "P1")); fk.plays.append((T0 - 900, "P1-1", "P1"))
+    await pg.add_init_script(TOKEN_RP + "localStorage.setItem('lang','en')")
+    await pg.goto(URL); await pg.wait_for_timeout(1500)
+    assert len(fk.rp_q) == 1, fk.rp_q
+    await expect(pg.locator("#hero .lp")).to_have_count(0)   # Helgi has nothing planned this week; Anna's row is not his
+    st = json.loads(await pg.evaluate("localStorage.getItem('lp')")); assert list(st["albums"]) == ["P1"], st   # only my own planned album is tracked
+    await pg.evaluate("location.hash='#/u/helgi'"); await pg.wait_for_timeout(500)
+    await expect(pg.locator("[data-sec=secPlanned] .lp")).to_have_text("Played 2 of 4 tracks")
+    await pg.evaluate("location.hash='#/u/anna'"); await pg.wait_for_timeout(500)
+    await expect(pg.locator("[data-sec=secWeek] .pi")).to_have_count(2); await expect(pg.locator("[data-sec=secWeek] .lp")).to_have_count(0)
+    await pg.evaluate("viewing='u2';location.hash='#/'"); await pg.wait_for_timeout(500)
+    await expect(pg.locator("#hero .alb.planned")).to_contain_text("Anna Plan"); await expect(pg.locator("#hero .lp")).to_have_count(0)
+    assert not errs, errs; await pg.close()
+
+    # 9. Looks A, D light, D dark, E: hero, profile and editor with the Mark button
+    for look, mode in (("A", None), ("D", "light"), ("D", "dark"), ("E", None)):
+        pg, errs = await page(b, width, cfg); fk = pg.fk; lp_world(fk, [(i, i) for i in range(10)])
+        await pg.add_init_script(seed + TOKEN_RP + f"localStorage.setItem('look','{look}');" + (f"localStorage.setItem('lookDMode','{mode}');" if mode else ""))
+        await pg.goto(URL); await pg.wait_for_timeout(1400)
+        await expect(pg.locator("#hero .lpm")).to_have_text("Mark as listened?")
+        await pg.screenshot(path=f"{OUT}/{name}-lp-look{look}{mode or ''}-hero.png")
+        await pg.evaluate("location.hash='#/u/you'"); await pg.wait_for_timeout(500)
+        await pg.locator("[data-sec=secWeek]").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-look{look}{mode or ''}-profile.png")
+        await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+        await pg.click("#open"); await pg.locator("#dlg .lped").scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
+        await pg.screenshot(path=f"{OUT}/{name}-lp-look{look}{mode or ''}-editor.png")
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= width, f"overflow {look}"
+        assert not errs, errs; await pg.close()
+    print(name, "progress ok")
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -1203,6 +1365,7 @@ async def main():
             if run("spotify"): await spotify_feature(b, name, w)
             if run("playlists"): await playlists(b, name, w)
             if run("club"): await club_ratings(b, name, w)
+            if run("progress"): await progress(b, name, w)
         if run("header"): await header_tests(b)
         await b.close()
     srv.shutdown()

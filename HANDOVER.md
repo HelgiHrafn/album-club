@@ -33,6 +33,7 @@ the link can read. A friend or two may get their own logins later.
 - Move an album between weeks: the album editor has a Week field (Queue + all 56 weeks; Queue only while Planned). It is part of the Spotify-login draft. No database change.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Header: on PC every control is 40px tall (`--hh`) in a two-row grid that keeps controls fixed when the language changes: row 1 is the title with the right-anchored looks, language, dark toggle (`#mset`); row 2 is Home/Stats/Members(/My profile) as one `.seg.nav` with `aria-current` (fixed-width buttons), then the now playing chip and sign in/out (fixed width); at 720px and below the same controls sit in a menu panel opened by `#menuBtn` (`menuOpen`/`setMenu()`), tests open it via a click wrapper in `page()`.
+- Listening progress (branch `feature/listening-progress`, no database change): while the page is open and visible, `lpPoll()` (js/progress.js) reads `/me/player/recently-played` for the member's own planned albums that have a week, once after load and then at most every 3 minutes (sooner only when the planned set changes). Album id: Spotify rows use `album.id`, others the playlists resolver `plAlbumId` (`sp_alb` cache); tracks via `plTracks`. A play counts when its `track.album.id` equals the album id or its track id is among the album's track ids; distinct track ids only. Stored per browser in localStorage `lp` = `{v:1,after,albums:{<spotifyAlbumId>:[trackIds]},tot:{<albumId>:trackCount}}`, so progress accumulates beyond the 50-play window (nothing in the database, other browsers start from zero). Albums no longer planned are dropped on the next poll; a newly planned album triggers one full 50-play fetch. At 80% or more the card shows "Mark as listened?", which opens the editor with Listened selected (not saved). Own rows only, shown on the home hero, week list, profile lists and the editor (the editor also offers "Connect Spotify" when the scope is missing); 401/403 stop the polling for the page, 429 waits via `spUntil`. The currently playing track is not counted.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
 - `.mcp.json` (git-ignored) points at Supabase's MCP server for this project. It loads in a new
@@ -50,6 +51,7 @@ the link can read. A friend or two may get their own logins later.
 | `js/members.js` | Members and profile pages |
 | `js/spotify.js` | Spotify scopes, now playing, sharing with the club |
 | `js/playlists.js` | Spotify playlists (Listened, Favourites) |
+| `js/progress.js` | Listening progress on planned albums (recently-played poll, progress line, Mark as listened) |
 | `js/stats.js` | Stats page |
 | `js/spotify-auth.js` | Spotify PKCE login, cover/link helpers, MusicBrainz |
 | `js/editor.js` | Dialogs and the album editor |
@@ -101,6 +103,7 @@ Endpoints used (Personal tier, after the Feb/Dec 2026 changes):
 - Read `GET /playlists/{id}/items?limit=50` (uri at `item.uri`, older `track.uri` also accepted). Add `POST .../items` `{uris}` (max 100). Remove `DELETE .../items` `{items:[{uri}]}` (max 100; `tracks:[{uri}]` only as a fallback after a 400).
 - Album tracks `GET /albums/{id}/tracks?limit=50`. Search `GET /search?type=album&limit=5&q=album:"x" artist:"y"` (limit max is now 10). Resolved ids for MusicBrainz/manual albums are cached in `sp_alb` (key `name|artist`); not-found is not cached.
 - Scopes added: `playlist-modify-private playlist-read-private`. Members must reconnect Spotify once (Connect Spotify on the profile page).
+- Recently played `GET /me/player/recently-played?limit=50[&after=<ms>]` (scope `user-read-recently-played`): items `{track:{id,album:{id}},played_at}`, newest first; `after` is a Unix ms cursor (we keep the newest `played_at` seen) so later polls only return newer plays. Used by listening progress (`js/progress.js`).
 - Quota is per developer account (all members of the app share it); a 429 (QUOTA_EXCEEDED) stops the sync and says "try again later". Requests run one after another.
 Sync rules (`plSync()`, in the profile's "Spotify playlists" section; also quietly after an editor save when the switch `plOn` is on):
 - "Album Club — Listened": every track of each own Listened album, in week order, appended. "Album Club — Favourites": own `fav_tracks` of Listened albums, matched to the album's Spotify tracks by name (case-insensitive, trimmed, also without "- Remaster…"/"(feat…)"); unmatched names are only counted.

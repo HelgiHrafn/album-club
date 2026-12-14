@@ -23,7 +23,7 @@ function back(w){return weekRows(w).length>1?weekView(w):openWeek(w)}
 function weekView(w){
   const rows=weekRows(w);
   const d=shell(w,`<div class="alist">${rows.map(r=>`<button type="button" class="arow${planned(r)?" planned":""}" data-id="${r.id}"><img src="${esc(coverSrc(r.album))}" alt="">
-    <span><b>${esc(r.album.name)}</b><br><span class="sub">${esc(r.album.artist)}</span><br>${planned(r)?`<span class="pill pl">${t("planned")}</span>`:veil(r)?lockTag(r):r.score?starsHTML(r.score,"sm"):""}</span></button>`).join("")}</div>
+    <span><b>${esc(r.album.name)}</b><br><span class="sub">${esc(r.album.artist)}</span><br>${planned(r)?`<span class="pill pl">${t("planned")}</span>${lpSlot(r,1)}`:veil(r)?lockTag(r):r.score?starsHTML(r.score,"sm"):""}</span></button>`).join("")}</div>
     ${mine()?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
     <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
   d.querySelectorAll(".arow").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
@@ -102,6 +102,7 @@ function editor(w,r,prefill,draft){
    <button type="button" id="m-use">${t("mUse")}</button></div>
   <div id="card"></div>
   <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${WEEKS.map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
+  <span class="lp lped" data-lp="${r.id||0}" data-ed="1"></span>
   <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
   <div id="lsec">
    <div class="rate"><div><div class="lab">${t("rating")}</div><div class="rater" id="rater"></div></div>
@@ -125,7 +126,7 @@ function editor(w,r,prefill,draft){
   const club=()=>{const c=q("#club");c.innerHTML=clubHTML(album);arm(c)};
   const showSel=()=>{const o=q("#wk");o.value=sel;q("#whint").textContent=sel===home?"":sel?t("moveWeek").replace("{n}",wk(sel).n):t("moveQueue");q("#phint").hidden=status!=="planned"||!sel};
   const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#wk").options[0].disabled=s==="listened";if(s==="listened"&&!sel) sel=back0;showSel();club();
-    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
+    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned");lpPaint()};
   q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   q("#wk").onchange=e=>{sel=e.target.value;msg("");showSel()};
   function tracks(focus){

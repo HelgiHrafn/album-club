@@ -111,7 +111,7 @@ async function load(){
   }else{reviews=demoRows().map(norm);themes=store.get("themes",{});note="testMode";
     members=[{user_id:"demo",name:"You",handle:"you",bio:"",...store.get("profile",{})}]}
   render();
-  npTick();
+  npTick();lpPoll();
   if(LIVE) await pendingInvite();
 }
 /* ---------- routes: #/ (home), #/members, #/u/<handle> ---------- */
@@ -173,7 +173,7 @@ function renderHome(){
   const card=r=>{const a=r.album,pl=planned(r);return`<article class="alb${pl?" planned":""}">
     <button type="button" class="cov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(coverSrc(a))}" alt=""><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></button>
     <div class="ai"><h2><span class="c">${esc(a.name)}</span></h2><div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
-    ${veil(r)?lockTag(r):!pl&&r.score?starsHTML(r.score,"md"):""}${r.picked_by?`<div class="sub sm">${t("pickedBy")} ${esc(r.picked_by)}</div>`:""}
+    ${veil(r)?lockTag(r):!pl&&r.score?starsHTML(r.score,"md"):""}${lpSlot(r)}${r.picked_by?`<div class="sub sm">${t("pickedBy")} ${esc(r.picked_by)}</div>`:""}
     ${!pl&&!veil(r)&&r.thoughts?fold(`<p class="quote">${esc(r.thoughts)}</p>`,"9em"):""}</div></article>`};
   $("#hero").innerHTML=`<section class="hero glass">${spark("calc(100% - 46px)","16px",26,.6)}${spark("calc(100% - 78px)","52px",12,1.9)}
     <div class="kick"><span class="orb"></span>${t("thisWeek")} · ${esc(range(w))}</div>
