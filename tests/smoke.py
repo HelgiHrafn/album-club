@@ -299,13 +299,13 @@ async def test_mode(b, name, width):
     assert await pg.evaluate("localStorage.getItem('albumSource')") == '"search"'   # last used pane is remembered
     await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "search")
     await pg.click("#srcseg [data-p=manual]")
-    await pg.click("#m-use"); await expect(pg.locator("#dlg .msg")).to_have_text("Title and artist are required.")
+    await pg.click("#m-use"); await expect(pg.locator("#dlg #smsg")).to_have_text("Title and artist are required.")
     await pg.fill("#m-name", "Home Tape"); await pg.fill("#m-artist", "Local Band")
     await pg.fill("#m-url", "javascript:alert(1)"); await pg.click("#m-use")
-    await expect(pg.locator("#dlg .msg")).to_contain_text("must start with http")
+    await expect(pg.locator("#dlg #smsg")).to_contain_text("must start with http")
     await expect(pg.locator("#card h3")).to_have_count(0)
     await pg.fill("#m-url", "https://www.bandcamp.com/localband"); await pg.fill("#m-cover", "data:image/png;base64,AAAA"); await pg.click("#m-use")
-    await expect(pg.locator("#dlg .msg")).to_contain_text("cover link")
+    await expect(pg.locator("#dlg #smsg")).to_contain_text("cover link")
     await pg.fill("#m-cover", ""); await pg.fill("#m-year", "2023"); await pg.fill("#m-tracks", " First \n\n Second\n")
     await pg.click("#m-use")
     await expect(pg.locator("#card h3")).to_have_text("Home Tape")
@@ -383,7 +383,7 @@ async def test_mode(b, name, width):
         assert f.suggested_filename.startswith("album-club-") and f.suggested_filename.endswith(".png"), f.suggested_filename
         size = await pg.evaluate("p=>new Promise(ok=>{const i=new Image();i.onload=()=>ok([i.naturalWidth,i.naturalHeight]);i.src=p})", "data:image/png;base64," + base64.b64encode(open(path, "rb").read()).decode())
         assert size == [1080, 1080], size
-        await expect(pg.locator("#dlg .msg")).to_have_text("Picture saved to your downloads.")
+        await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture saved to your downloads.")
     await pg.click("#dlg .xclose")
     await pg.click("#tmode"); await expect(tog).to_have_attribute("aria-pressed", "false")
     await expect(pg.locator("body")).to_have_class("t-D")

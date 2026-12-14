@@ -89,6 +89,8 @@ function editor(w,r,prefill,draft){
   const showBack=w&&(r.id?rows.length>1:rows.length>0);
   const d=shell(w,`<form novalidate>
   ${queue.length?`<div id="fq"><div class="lab">${t("fromQueue")}</div><div class="alist">${queue.map(x=>`<button type="button" class="arow" data-id="${x.id}"><img src="${esc(coverSrc(x.album))}" alt=""><span><b>${esc(x.album.name)}</b><br><span class="sub">${esc(x.album.artist)}</span></span></button>`).join("")}</div></div>`:""}
+  <button type="button" class="ghost" id="srctog" aria-expanded="false" hidden>${t("changeAlbum")}</button>
+  <div id="srcbox">
   <div class="seg" id="srcseg" role="group" aria-label="${t("srcLabel")}">${["spotify","search","manual"].map(p=>`<button type="button" data-p="${p}" aria-pressed="${pane===p}">${t("src_"+p)}</button>`).join("")}</div>
   <div class="pane" id="p-spotify"><label>${t("link")}<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…" autocomplete="off" inputmode="url"><button type="button" id="fetch">${t("load")}</button></div></label></div>
   <div class="pane" id="p-search"><label>${t("searchLabel")}<div class="row"><input id="sq" placeholder="${t("searchPh")}" autocomplete="off"><button type="button" id="sgo">${t("searchGo")}</button></div></label><div class="alist sres" id="sres" role="status"></div></div>
@@ -100,6 +102,8 @@ function editor(w,r,prefill,draft){
    <label>${t("mUrl")}<input id="m-url" maxlength="500" inputmode="url" autocomplete="off" placeholder="${t("mUrlPh")}" value="${esc(man.url)}"></label>
    <label>${t("mTracks")}<textarea id="m-tracks" rows="5">${esc((man.tracks||[]).join("\n"))}</textarea></label>
    <button type="button" id="m-use">${t("mUse")}</button></div>
+  <div class="msg" id="smsg" role="status"></div>
+  </div>
   <div id="card"></div>
   <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${WEEKS.map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
   <span class="lp lped" data-lp="${r.id||0}" data-ed="1"></span>
@@ -120,7 +124,10 @@ function editor(w,r,prefill,draft){
   ${r.id&&w?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
   <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button><button type="button" id="share" title="${t("shareHint")}">${t("shareCard")}</button>`:""}
   <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></form>`);
-  const q=s=>d.querySelector(s),msg=m=>q(".msg").textContent=m;
+  const q=s=>d.querySelector(s),msg=m=>q(".msg:not(#smsg)").textContent=m,smsg=m=>q("#smsg").textContent=m;
+  // once an album is chosen the source picker folds away behind a "change album" button
+  const fold=c=>{q("#srcbox").hidden=c;q("#srctog").hidden=!album;q("#srctog").setAttribute("aria-expanded",!c)};
+  q("#srctog").onclick=()=>fold(!q("#srcbox").hidden);
 
   const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
   const club=()=>{const c=q("#club");c.innerHTML=clubHTML(album);arm(c)};
@@ -164,35 +171,35 @@ function editor(w,r,prefill,draft){
   const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,fav_tracks:fav,least_tracks:least});
   async function fetchIt(){
     const link=q("#link").value.trim(),id=albumId(link);
-    if(!id) return msg(t("badLink"));
-    if(!C.SPOTIFY_CLIENT_ID) return msg(t("noClient"));
-    msg(t("loading"));
+    if(!id) return smsg(t("badLink"));
+    if(!C.SPOTIFY_CLIENT_ID) return smsg(t("noClient"));
+    smsg(t("loading"));
     try{const a=await getAlbum(id,{week:w?w.date:null,link,id:r.id??null,draft:draftNow()});
       if(a) setAlbum(a)}
-    catch(e){msg(e.message)}
+    catch(e){smsg(e.message)}
   }
-  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();club();msg("")}
+  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();club();smsg("");fold(true)}
   const showPane=p=>{pane=p;q("#srcseg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p));
     ["spotify","search","manual"].forEach(k=>q("#p-"+k).hidden=k!==p)};
-  q("#srcseg").querySelectorAll("button").forEach(b=>b.onclick=()=>{store.set("albumSource",b.dataset.p);showPane(b.dataset.p);msg("")});
+  q("#srcseg").querySelectorAll("button").forEach(b=>b.onclick=()=>{store.set("albumSource",b.dataset.p);showPane(b.dataset.p);smsg("")});
   // MusicBrainz search
   const TYPES={Album:"tAlbum",EP:"tEP",Single:"tSingle"},sres=q("#sres");let groups=[],busy=false;
   const credit=g=>(g["artist-credit"]||[]).map(c=>(c.name||c.artist?.name||"")+(c.joinphrase||"")).join("");
   async function search(){
     const text=q("#sq").value.trim();if(!text||busy) return;
-    busy=true;sres.innerHTML="";msg(t("loading"));
+    busy=true;sres.innerHTML="";smsg(t("loading"));
     try{const j=await mb("release-group?query="+encodeURIComponent(text)+"&fmt=json&limit=8");groups=(j["release-groups"]||[]).slice(0,8);
-      msg(groups.length?"":t("noResults"));
+      smsg(groups.length?"":t("noResults"));
       sres.innerHTML=groups.map((g,i)=>`<button type="button" class="arow" data-i="${i}"><img src="https://coverartarchive.org/release-group/${esc(g.id)}/front-250" alt="" loading="lazy">
         <span><b>${esc(g.title)}</b><br><span class="sub">${esc(credit(g))}${g["first-release-date"]?" · "+esc(g["first-release-date"].slice(0,4)):""}${TYPES[g["primary-type"]]?" · "+t(TYPES[g["primary-type"]]):""}</span></span></button>`).join("");
       sres.querySelectorAll("img").forEach(im=>im.onerror=()=>{im.onerror=null;im.src=PH});
       sres.querySelectorAll(".arow").forEach(b=>b.onclick=()=>pick(groups[+b.dataset.i]));
-    }catch(e){msg(e.message)}
+    }catch(e){smsg(e.message)}
     busy=false;
   }
   const imgOk=u=>new Promise(ok=>{const im=new Image(),to=setTimeout(()=>ok(false),6000);im.onload=()=>{clearTimeout(to);ok(true)};im.onerror=()=>{clearTimeout(to);ok(false)};im.src=u});
   async function pick(g){
-    if(!g||busy) return;busy=true;msg(t("loading"));
+    if(!g||busy) return;busy=true;smsg(t("loading"));
     try{const j=await mb("release?release-group="+encodeURIComponent(g.id)+"&inc=recordings&fmt=json&limit=25");
       const n=x=>(x.media||[]).reduce((m,d)=>m+(d.tracks||[]).length,0);
       const rel=[...(j.releases||[])].sort((x,y)=>(y.status==="Official")-(x.status==="Official")||(x.date||"9999").localeCompare(y.date||"9999")||n(y)-n(x))[0];
@@ -200,7 +207,7 @@ function editor(w,r,prefill,draft){
       const cover="https://coverartarchive.org/release-group/"+g.id+"/front-500";
       setAlbum({source:"musicbrainz",id:g.id,name:g.title,artist:credit(g),year:(g["first-release-date"]||"").slice(0,4),
         cover:await imgOk(cover)?cover:"",url:"https://musicbrainz.org/release-group/"+g.id,tracks:tr});
-    }catch(e){msg(e.message)}
+    }catch(e){smsg(e.message)}
     busy=false;
   }
   q("#sgo").onclick=search;
@@ -208,9 +215,9 @@ function editor(w,r,prefill,draft){
   // manual entry
   q("#m-use").onclick=()=>{
     const v=id=>q("#"+id).value.trim(),name=v("m-name").slice(0,200),artist=v("m-artist").slice(0,200),cover=v("m-cover"),url=v("m-url");
-    if(!name||!artist) return msg(t("mNeed"));
-    if(cover&&!safeUrl(cover)) return msg(t("mBadCover"));
-    if(url&&!safeUrl(url)) return msg(t("mBadUrl"));
+    if(!name||!artist) return smsg(t("mNeed"));
+    if(cover&&!safeUrl(cover)) return smsg(t("mBadCover"));
+    if(url&&!safeUrl(url)) return smsg(t("mBadUrl"));
     setAlbum({source:"manual",id:"",name,artist,year:v("m-year").slice(0,10),cover,url,
       tracks:q("#m-tracks").value.split("\n").map(x=>x.trim().slice(0,200)).filter(Boolean).slice(0,100)});
   };
@@ -239,7 +246,7 @@ function editor(w,r,prefill,draft){
     else{const all=demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x);
       if(r.id){const i=all.findIndex(x=>x.id===r.id);all[i]={...all[i],...row}}else all.push({...row,id:Date.now()});store.set("demo",all)}
     d.close();load().then(plAuto)};
-  card();setStatus(status);tracks();showPane(pane);
+  card();setStatus(status);tracks();showPane(pane);fold(!!album);
   if(prefill){q("#link").value=prefill;fetchIt()}
 }
 
