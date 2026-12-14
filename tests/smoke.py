@@ -1,9 +1,11 @@
-"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,header]
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
 3. Joining with an invite link.
-4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase)."""
-import base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
+4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase).
+5. Spotify playlists (Listened and Favourites) against an in-memory fake of the playlist, album and search endpoints."""
+import re, base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
+from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
 
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
@@ -63,6 +65,59 @@ FAKE_SB = """window.supabase={createClient(){
    session={user:{id:'u2',email}};return{data:{user:session.user,session},error:null}},
   signOut:async()=>{session=null}}}}};"""
 
+TOKEN_PL = TOKEN_SC.replace("user-top-read'", "user-top-read playlist-modify-private playlist-read-private'")
+CORS = {"access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "authorization,content-type"}
+
+class FakeSp:
+    """In-memory Spotify: /me, /me/playlists, /playlists/{id}/items, /albums/{id}/tracks and /search (Personal tier shapes)."""
+    def __init__(s):
+        s.albums = {}; s.search = {}; s.pls = {}; s.log = []; s.limit = False; s.legacy_delete = False; s.n = 0; s.search_q = []
+    def uri(s, aid, i): return f"spotify:track:{aid}-{i}"
+    def uris(s, aid): return [s.uri(aid, i) for i in range(len(s.albums[aid]))]
+    def by_name(s, name, owner="spuser"): return next((p for p in s.pls.values() if p["name"] == name and p["owner"] == owner), None)
+    def count(s, method, tail): return sum(1 for m, p, _ in s.log if m == method and p.endswith(tail))
+    def page(s, arr, qs, base):
+        lim = min(int(qs.get("limit", ["20"])[0]), 50); off = int(qs.get("offset", ["0"])[0])
+        nxt = None if off + lim >= len(arr) else f"https://api.spotify.com/v1{base}?limit={lim}&offset={off + lim}"
+        return arr[off:off + lim], nxt
+    def handle(s, method, path, body):
+        u = urlparse(path); qs = parse_qs(u.query); p = u.path; s.log.append((method, p, body))
+        if s.limit: return 429, None, {"retry-after": "30"}
+        if p == "/me": return 200, {"id": "spuser"}, {}
+        if p == "/me/playlists":
+            if method == "POST":
+                assert body["public"] is False and body["name"], body
+                s.n += 1; pid = f"PL{s.n}"; s.pls[pid] = {"id": pid, "name": body["name"], "owner": "spuser", "items": []}
+                return 201, {"id": pid, "name": body["name"]}, {}
+            items, nxt = s.page([{"id": x["id"], "name": x["name"], "owner": {"id": x["owner"]}} for x in s.pls.values()], qs, p)
+            return 200, {"items": items, "next": nxt}, {}
+        m = re.match(r"/playlists/([^/]+)/items$", p)
+        if m:
+            pl = s.pls.get(m.group(1))
+            if not pl: return 404, None, {}
+            if method == "GET":
+                items, nxt = s.page([{"item": {"uri": x, "type": "track"}} for x in pl["items"]], qs, p)
+                return 200, {"items": items, "next": nxt}, {}
+            if method == "POST":
+                if len(body["uris"]) > 100: return 400, None, {}
+                pl["items"] += body["uris"]; return 201, {"snapshot_id": "x"}, {}
+            if method == "DELETE":
+                if s.legacy_delete and "items" in body: return 400, None, {}
+                lst = body.get("items") or body.get("tracks")
+                if not lst or len(lst) > 100: return 400, None, {}
+                gone = {x["uri"] for x in lst}; pl["items"] = [x for x in pl["items"] if x not in gone]; return 200, {"snapshot_id": "y"}, {}
+        m = re.match(r"/albums/([^/]+)/tracks$", p)
+        if m:
+            if m.group(1) not in s.albums: return 404, None, {}
+            names = s.albums[m.group(1)]; lim = min(int(qs.get("limit", ["20"])[0]), 50); off = int(qs.get("offset", ["0"])[0])
+            nxt = None if off + lim >= len(names) else f"https://api.spotify.com/v1{p}?limit={lim}&offset={off + lim}"
+            return 200, {"items": [{"name": n, "uri": s.uri(m.group(1), i)} for i, n in enumerate(names) if off <= i < off + lim], "next": nxt}, {}
+        if p == "/search":
+            lim = int(qs["limit"][0]); assert 1 <= lim <= 10, lim
+            q = qs["q"][0]; s.search_q.append(q); nm = re.match(r'album:"(.*?)" artist:"', q).group(1).lower()
+            return 200, {"albums": {"items": s.search.get(nm, [])[:lim]}}, {}
+        return 404, None, {}
+
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 GROUPS = {"release-groups": [
     {"id": "aaaaaaaa-0000-0000-0000-000000000001", "title": "Fake Popstar", "primary-type": "Album", "first-release-date": "2024-05-03",
@@ -92,7 +147,13 @@ async def page(b, width, config, sb_js=""):
         if "/me/top/" in u or "/me/player/recently-played" in u:
             if pg.top_status != 200: return r.fulfill(status=pg.top_status, body="")
             return r.fulfill(json=TOP_ARTISTS if "/top/artists" in u else TOP_TRACKS if "/top/tracks" in u else RECENT)
+        path = u.split("/v1", 1)[1] if "/v1" in u else ""
+        if r.request.method == "OPTIONS": return r.fulfill(status=204, headers=CORS, body="")
+        if re.match(r"/(me$|me/playlists|playlists/|search|albums/[^/?]+/tracks)", path):
+            st, js, hd = pg.fk.handle(r.request.method, path, r.request.post_data_json if r.request.post_data else None)
+            return r.fulfill(status=st, json=js, headers={**CORS, **hd}) if js is not None else r.fulfill(status=st, body="", headers={**CORS, **hd})
         return r.fulfill(json=FAKE)
+    pg.fk = FakeSp()
     await pg.route("https://api.spotify.com/**", spotify)
     await pg.route("https://accounts.spotify.com/**", lambda r: r.fulfill(body="<html>spotify login</html>", content_type="text/html"))
     calls = {"rg": 0}
@@ -755,6 +816,144 @@ async def spotify_feature(b, name, width):
     await pg.close()
     print(name, "spotify feature ok")
 
+def drow(i, wk, name, artist, src="spotify", aid=None, status="listened", fav=()):
+    a = {"name": name, "artist": artist, "year": "2020", "cover": SVG.format("teal"), "source": src, "tracks": []}
+    if aid: a["id"] = aid
+    return {"id": i, "week": wk, "status": status, "score": 7, "first_listen": None, "album": a, "thoughts": "", "fav_tracks": list(fav), "least_tracks": []}
+PL_ROWS = [drow(1, "2026-12-14", "Beta", "Beta Band", "musicbrainz", fav=["Bee Two", "Missing Song"]),
+           drow(2, "2026-12-07", "Alpha", "Artist X", aid="ALPHA", fav=["ONE ", "Two"]),
+           drow(3, "2026-12-21", "Gamma", "Nobody", "manual"),
+           drow(4, "2026-12-28", "Omega", "Artist O", aid="OMEGA"),
+           drow(5, "2027-01-04", "Delta", "Artist D", aid="DELTA", status="planned", fav=["Dee"])]
+LISTENED = "Album Club — Listened"; FAVS = "Album Club — Favourites"
+
+def pl_world(fk):
+    fk.albums["ALPHA"] = ["One", "Two - Remastered 2011", "Three (feat. Guest)"]
+    fk.albums["BETA"] = ["Bee One", "Bee Two"]
+    fk.albums["OMEGA"] = [f"Om {i}" for i in range(120)]
+    fk.albums["DELTA"] = ["Dee", "Dum"]
+    fk.albums["1234567890abcdefghijkl"] = [f"Song {i}" for i in range(1, 9)]
+    fk.search["beta"] = [{"id": "BETAX", "name": "Beta", "artists": [{"name": "Other Person"}]},
+                         {"id": "BETA", "name": "Beta (Deluxe Edition)", "artists": [{"name": "The Beta Band"}]}]
+    fk.search["gamma"] = [{"id": "GX", "name": "Gamma Ray", "artists": [{"name": "Nobody"}]}]
+    fk.pls["DECOY"] = {"id": "DECOY", "name": LISTENED, "owner": "someone", "items": ["spotify:track:keep"]}
+
+async def playlists(b, name, width):
+    cfg = "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}"
+    seed = "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','A')}" % json.dumps(json.dumps(PL_ROWS))
+    URL = "http://127.0.0.1:8765/#/u/you"
+    sec = lambda pg: pg.locator("#plsec")
+    # 1. Token without the playlist scopes: explanation and a connect button, no switch
+    pg, errs = await page(b, width, cfg)
+    await pg.add_init_script(seed + TOKEN_SC)
+    await pg.goto(URL); await pg.wait_for_timeout(1000)
+    await expect(sec(pg).locator("h3")).to_have_text("Spotify playlists")
+    await expect(pg.locator("#plconn")).to_have_text("Connect Spotify")
+    await expect(pg.locator("#plsw")).to_have_count(0); await expect(pg.locator("#plnow")).to_have_count(0)
+    await sec(pg).scroll_into_view_if_needed()
+    await sec(pg).screenshot(path=f"{OUT}/{name}-pl-1-noscope.png")
+    await pg.click("#plconn"); await pg.wait_for_url("**accounts.spotify.com/authorize**")
+    assert "playlist-modify-private" in pg.url and "playlist-read-private" in pg.url, pg.url
+    assert not errs, errs; await pg.close()
+
+    # 2. With scopes: first sync
+    pg, errs = await page(b, width, cfg); fk = pg.fk; pl_world(fk)
+    await pg.add_init_script(seed + TOKEN_PL)
+    await pg.goto(URL); await pg.wait_for_timeout(1000)
+    await expect(pg.locator("#plsw")).to_have_attribute("aria-checked", "false")
+    await expect(pg.locator("#pllinks a")).to_have_count(0)
+    await sec(pg).screenshot(path=f"{OUT}/{name}-pl-2-scoped.png")
+    await pg.click("#plnow")
+    await expect(pg.locator("#plmsg")).to_have_text("Playlists updated: 128 added, 0 removed. 1 album not found on Spotify. 1 favourite track not found on the album.", timeout=15000)
+    lis, fav = fk.by_name(LISTENED), fk.by_name(FAVS)
+    exp = fk.uris("ALPHA") + fk.uris("BETA") + fk.uris("OMEGA")   # week order; Gamma not found; Delta planned
+    assert lis["items"] == exp, (len(lis["items"]), lis["items"][:5])
+    assert fav["items"] == [fk.uri("ALPHA", 0), fk.uri("ALPHA", 1), fk.uri("BETA", 1)], fav["items"]   # case/trim and "- Remastered" tolerant, Alpha before Beta
+    assert fk.pls["DECOY"]["items"] == ["spotify:track:keep"], "touched someone else's playlist"
+    assert [x["public"] for m, p, x in fk.log if m == "POST" and p == "/me/playlists"] == [False, False]
+    assert any(m == "POST" and p.endswith("/items") and len(x["uris"]) == 100 for m, p, x in fk.log), "100 per request"
+    assert any('album:"Beta" artist:"Beta Band"' == q for q in fk.search_q) and any(q.startswith('album:"Gamma"') for q in fk.search_q), fk.search_q
+    assert json.loads(await pg.evaluate("localStorage.getItem('sp_alb')")) == {"Beta|Beta Band": "BETA"}
+    await expect(pg.locator("#pllinks a")).to_have_count(2)
+    await expect(pg.locator("#pllinks a").first).to_have_attribute("href", f"https://open.spotify.com/playlist/{lis['id']}")
+    await expect(pg.locator("#pllinks a").nth(1)).to_have_attribute("href", f"https://open.spotify.com/playlist/{fav['id']}")
+    await sec(pg).scroll_into_view_if_needed()
+    await sec(pg).screenshot(path=f"{OUT}/{name}-pl-3-synced.png")
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "overflow"
+
+    # 3. Second sync: nothing changes, no writes
+    mark = len(fk.log)
+    await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_contain_text("Playlists are up to date.", timeout=15000)
+    assert not [1 for m, p, _ in fk.log[mark:] if m in ("POST", "DELETE")], "second sync wrote"
+    assert len(set(lis["items"])) == len(lis["items"]), "duplicates"
+    # a hand-added track and a deleted playlist: the cached id gives 404, so it is found or created again by name
+    lis["items"].append("spotify:track:HAND")
+    # 4. Remove a heart: only Favourites loses that track
+    await pg.evaluate("""(()=>{const d=JSON.parse(localStorage.demo);d.find(r=>r.id===1).fav_tracks=['Missing Song'];localStorage.demo=JSON.stringify(d)})()""")
+    await pg.evaluate("load()"); await pg.click("#plnow")
+    await expect(pg.locator("#plmsg")).to_contain_text("0 added, 1 removed", timeout=15000)
+    assert fav["items"] == [fk.uri("ALPHA", 0), fk.uri("ALPHA", 1)] and "spotify:track:HAND" in lis["items"] and len(lis["items"]) == 126
+    # 5. Alpha back to Planned: its tracks leave both playlists, the hand-added one stays (legacy DELETE body fallback)
+    fk.legacy_delete = True
+    await pg.evaluate("""(()=>{const d=JSON.parse(localStorage.demo);d.find(r=>r.id===2).status='planned';localStorage.demo=JSON.stringify(d)})()""")
+    await pg.evaluate("load()"); await pg.click("#plnow")
+    await expect(pg.locator("#plmsg")).to_contain_text("0 added, 5 removed", timeout=15000)
+    assert lis["items"] == fk.uris("BETA") + fk.uris("OMEGA") + ["spotify:track:HAND"] and fav["items"] == [], (lis["items"][:4], fav["items"])
+    fk.legacy_delete = False
+    # 6. Back to Listened: re-added (appended), still no duplicates; then the Listened playlist vanishes on Spotify: found/created again
+    await pg.evaluate("""(()=>{const d=JSON.parse(localStorage.demo);d.find(r=>r.id===2).status='listened';localStorage.demo=JSON.stringify(d)})()""")
+    await pg.evaluate("load()"); await pg.click("#plnow")
+    await expect(pg.locator("#plmsg")).to_contain_text("5 added, 0 removed", timeout=15000)
+    assert len(set(lis["items"])) == len(lis["items"]) == 126 and lis["items"][-3:] == fk.uris("ALPHA")
+    del fk.pls[lis["id"]]
+    await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_have_text(re.compile(r"125 added, 0 removed"), timeout=15000)
+    lis2 = fk.by_name(LISTENED); assert lis2["id"] != lis["id"] and sorted(lis2["items"]) == sorted(fk.uris("ALPHA") + fk.uris("BETA") + fk.uris("OMEGA")), len(lis2["items"])
+    # 7. Switch on, then a save in the editor syncs by itself
+    await pg.click("#plsw"); await expect(pg.locator("#plsw")).to_have_attribute("aria-checked", "true")
+    assert await pg.evaluate("localStorage.getItem('plOn')") == "true"
+    await pg.wait_for_timeout(500)
+    await pg.goto("http://127.0.0.1:8765/#/"); await pg.reload(); await pg.wait_for_timeout(1000)
+    mark = len(fk.log)
+    await pg.click("[data-w='2027-03-15']")
+    await pg.fill("#link", LINK); await pg.click("#fetch")
+    await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
+    await pg.click("#status [data-s=listened]"); await pg.click("#save")
+    for _ in range(40):
+        if fk.uris("1234567890abcdefghijkl")[0] in fk.by_name(LISTENED)["items"]: break
+        await pg.wait_for_timeout(250)
+    assert fk.by_name(LISTENED)["items"][-8:] == fk.uris("1234567890abcdefghijkl"), "no auto sync after save"
+    # 8. Switched off: a save does not touch Spotify
+    await pg.evaluate("localStorage.setItem('plOn','false')"); mark = len(fk.log)
+    await pg.click("[data-w='2027-03-22']"); await pg.fill("#link", LINK); await pg.click("#fetch")
+    await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
+    await pg.click("#status [data-s=listened]"); await pg.click("#save"); await pg.wait_for_timeout(1200)
+    assert len(fk.log) == mark, "synced while switched off"
+    # 9. 429: reported, nothing else happens
+    await pg.goto(URL); await pg.wait_for_timeout(800)
+    fk.limit = True; mark = len(fk.log)
+    await pg.click("#plnow")
+    await expect(pg.locator("#plmsg")).to_have_text("Spotify is limiting requests. Try again later.", timeout=15000)
+    assert len(fk.log) - mark == 1, fk.log[mark:]
+    await expect(pg.locator("#plnow")).to_be_enabled()
+    assert not errs, errs; await pg.close()
+
+    # 10. Icelandic, and the other looks: screenshots of the section after a sync
+    for look, mode in (("A", None), ("D", "light"), ("D", "dark"), ("E", None)):
+        pg, errs = await page(b, width, cfg); fk = pg.fk; pl_world(fk)
+        await pg.add_init_script(seed + TOKEN_PL + f"localStorage.setItem('look','{look}');" + (f"localStorage.setItem('lookDMode','{mode}');" if mode else ""))
+        await pg.goto(URL); await pg.wait_for_timeout(900)
+        await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_contain_text("added", timeout=15000)
+        await sec(pg).scroll_into_view_if_needed()
+        await pg.screenshot(path=f"{OUT}/{name}-pl-look{look}{mode or ''}.png")
+        if look == "A":
+            await pg.evaluate("localStorage.setItem('lang','is')"); await pg.reload(); await pg.wait_for_timeout(900)
+            await expect(sec(pg).locator("h3")).to_have_text("Spilunarlistar á Spotify")
+            await expect(pg.locator("#plsw")).to_contain_text("Halda listunum uppfærðum"); await expect(pg.locator("#plnow")).to_have_text("Samstilla núna")
+            await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_contain_text("Spilunarlistarnir eru uppfærðir.", timeout=15000)
+            await sec(pg).scroll_into_view_if_needed(); await sec(pg).screenshot(path=f"{OUT}/{name}-pl-is.png")
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= width, f"overflow {look}"
+        assert not errs, errs; await pg.close()
+
 async def header_tests(b):
     # PC: equal heights, one row, aria-current
     pg, errs = await page(b, 1100, SBCFG, seeded(MORE, NP_ROWS)); pg.cp = [playing(1, "Track One", "Artist A")]
@@ -855,6 +1054,7 @@ async def main():
             if run("signed"): await signed_in(b, name, w)
             if run("join"): await joining(b, name, w)
             if run("spotify"): await spotify_feature(b, name, w)
+            if run("playlists"): await playlists(b, name, w)
         if run("header"): await header_tests(b)
         await b.close()
     srv.shutdown()
