@@ -227,6 +227,8 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")  # new albums start planned
     await expect(pg.locator("#lsec")).to_be_hidden()
+    await expect(pg.locator("#dlg [name=thoughts]")).to_be_visible(); await expect(pg.locator(".tg.fav")).not_to_have_count(0)  # notes and tracks while listening
+    await expect(pg.locator("#phint")).to_contain_text("write notes and mark tracks")
     await pg.click("#status [data-s=listened]")
     await pg.click("#first [data-v=false]")
     await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "false")

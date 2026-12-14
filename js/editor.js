@@ -108,10 +108,10 @@ function editor(w,r,prefill,draft){
    <div class="rate"><div><div class="lab">${t("rating")}</div><div class="rater" id="rater"></div></div>
    <div><div class="lab">${t("replay")}</div><div class="seg" id="replay">${["Yes","Maybe","No"].map(o=>`<button type="button" data-v="${o}" aria-pressed="${replay===o}">${t(o)}</button>`).join("")}</div></div></div>
    <div id="club"></div>
-   <label>${t("thoughts")}<textarea name="thoughts" rows="7" placeholder="${t("thoughtsPh")}">${esc(src.thoughts)}</textarea></label>
-   <div id="trk"></div>
   </div>
   <div class="sub sm" id="phint" style="margin-top:10px">${t("plannedHint")}</div>
+  <label>${t("thoughts")}<textarea name="thoughts" rows="7" placeholder="${t("thoughtsPh")}">${esc(src.thoughts)}</textarea></label>
+  <div id="trk"></div>
   <div><div class="lab">${t("firstListen")}?</div><div class="seg" id="first">
   ${[[true,"firstListen"],[false,"heardBefore"]].map(([v,k])=>`<button type="button" data-v="${v}" aria-pressed="${first===v}">${t(k)}</button>`).join("")}
   </div></div>
