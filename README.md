@@ -48,7 +48,7 @@ Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`).
 - The pencil at the top of a week adds or edits its theme. Clear the text to remove it.
 - Members lists everyone; a profile shows stats, this week, planned albums and reviews. On your own profile you can edit it, invite friends, and keep a queue of albums with no week yet (Schedule puts one in a week; a week's editor also offers "From my queue").
 - To move an album to another week (or to your queue, if it is Planned), open it and change the Week field; it moves when you save.
-- EN / IS in the top corner switches language.
+- EN / IS in the header switches language. On phones the header shows a menu button (three lines) that opens Home, Stats, Members, the look, language, dark mode and sign in; Escape, tapping outside or choosing a page closes it.
 
 ## Notes
 - Without config the page runs in test mode and saves to this browser only.
