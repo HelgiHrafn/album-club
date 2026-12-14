@@ -2,7 +2,8 @@
 
 Weekly album listening challenge as a static web app. Read HANDOVER.md before making changes.
 
-- No build step: plain HTML/CSS/JS in `index.html`. Keep it that way unless asked.
+- No build step: plain HTML/CSS/JS. `index.html` holds the markup; styles are in `css/`, code in `js/` as ordered classic scripts sharing globals (see HANDOVER Files). Keep it that way unless asked.
+- A function called at top level must be declared in the same or an earlier script; keep the `?v=` on the css/js links and bump it on deploys.
 - `config.js` holds public values only. Never commit the Supabase secret key or the Spotify client secret.
 - Escape anything from Spotify or the database with `esc()` before putting it in `innerHTML`.
 - Smoke test: `python tests/smoke.py` (needs `playwright` and Chromium). Runs in test mode with a fake Spotify.
