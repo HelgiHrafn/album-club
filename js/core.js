@@ -1,14 +1,11 @@
 /* ---------- looks ---------- */
 const LOOKS={
-  A:{name:"Lilac melt",meta:"#2a2340",sw:"linear-gradient(135deg,#f4f0ff,#8e86c4 45%,#8c5f46 70%,#e9cbb5)",
-     stops:["#f4f0ff","#b7aee0","#5d5283","#1c1626","#8c5f46","#e9cbb5","#ffffff","#9fc6e0","#6b78b5","#241d38"],o:{}},
-  B:{name:"Holo ice",meta:"#dfe9f7",sw:"linear-gradient(135deg,#fff,#bfe3f2 40%,#c7b8ee 70%,#8aa6cf)",
-     stops:["#ffffff","#d6ecf7","#9ab8dc","#5a6c9c","#e9e2ff","#ffffff","#bfe3f2","#c7b8ee","#ffffff","#8aa6cf"],o:{seed:9,band:.1,spec:.7}},
   C:{name:"Black chrome",meta:"#020306",sw:"radial-gradient(circle at 35% 30%,#dfe6ff,#4f63ff 35%,#0d1030 70%,#000)",
      stops:["#05060c","#1a2350","#6f86ff","#e9efff","#ffffff","#8f7cff","#1a1430","#05060a","#3b4fb8","#dfe6ff"],o:{seed:2,band:.12,spec:1.1}},
   D:{name:"Latex lace",meta:"#f3f2ef",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,#fbfaf7",paper:true},
   E:{name:"Red latex",meta:"#0d0d0d",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23fff%22 fill-opacity=%22.92%22 d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,radial-gradient(circle at 35% 28%,#ff8a92,#d01a28 40%,#7a0710 80%,#3a0509)",paper:true}};
-let look=LOOKS[localStorage.getItem("look")]?localStorage.getItem("look"):"A";
+let look=LOOKS[localStorage.getItem("look")]?localStorage.getItem("look"):"D";
+if(localStorage.getItem("look")&&!LOOKS[localStorage.getItem("look")]) localStorage.removeItem("look"); // looks A and B were removed (Dec 2026)
 function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={}){
   const st=stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1400" viewBox="0 0 1400 1400"><defs><linearGradient id="g" x1="0" y1="0" x2="${band}" y2="${band*1.3}" spreadMethod="reflect">${st}</linearGradient>

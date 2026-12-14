@@ -43,7 +43,7 @@ the link can read. A friend or two may get their own logins later.
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page head, body markup, then the script tags (no inline css or js) |
-| `css/base.css` | Base styles and looks A-C |
+| `css/base.css` | Base variables (dark glass) and look C |
 | `css/look-d.css` | Look D/E (paper, black latex) and the late media queries |
 | `js/i18n.js` | Globals (`C`, `LIVE`, `sb`, `$`, `esc`, `store`) and EN/IS text (`T`, `lang`, `t`) |
 | `js/core.js` | Looks, weeks, icons, data and state, same-album and club visibility, routes, header menu, page, themes |
@@ -81,7 +81,7 @@ the link can read. A friend or two may get their own logins later.
 - Several albums per person per week: no unique (user_id, week); rows ordered by id.
 - Dates are formatted in code, not with Intl: Chrome has no Icelandic date data.
 - Language: EN/IS toggle in the header, remembered per browser; default from the browser language.
-- Looks are CSS custom properties on `body.t-A/B/C/D`; the liquid background is an SVG filter built in JS
+- Looks are CSS custom properties on `body.t-C/D` (E is `t-D dark red`; looks A and B were removed in Dec 2026, default D); the liquid background is an SVG filter built in JS
   (look D has `paper:true` and no liquid; its ornaments are the `.orn` layer).
 - Look D's hands are layered images in `stage/` (record, back, cover, shade, thumbs; also `stage/dark/` and `stage/red/`) positioned by
   `stage/geometry.css`. To use a new hands image, rerun `python tools/cut-stage.py <image> stage`:

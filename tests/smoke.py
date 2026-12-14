@@ -190,7 +190,7 @@ async def page(b, width, config, sb_js=""):
 
 async def test_mode(b, name, width):
     pg, errs = await page(b, width, "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}")
-    await pg.add_init_script("if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);%slocalStorage.setItem('lang','en');localStorage.setItem('look','A')}" % (json.dumps(json.dumps(OLD)), TOKEN))
+    await pg.add_init_script("if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);%slocalStorage.setItem('lang','en');localStorage.setItem('look','C')}" % (json.dumps(json.dumps(OLD)), TOKEN))
     await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1500)
     await expect(pg.locator("#yearh")).to_have_count(0)
     await pg.screenshot(path=f"{OUT}/{name}-1-home.png")
@@ -360,7 +360,7 @@ async def test_mode(b, name, width):
     await pg.click("#homeBtn")
 
     # Looks and Icelandic
-    for k in "BCD":
+    for k in "CD":
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
         await expect(pg.locator("body")).to_have_class(f"t-{k}")
         await pg.screenshot(path=f"{OUT}/{name}-look-{k}.png")
@@ -438,7 +438,7 @@ async def test_mode(b, name, width):
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "stage placeholder"
     await pg.screenshot(path=f"{OUT}/{name}-look-D-manual.png")
     await pg.click("#dlg .xclose")
-    await pg.click(".looks [data-look=A]")
+    await pg.click(".looks [data-look=C]")
     await pg.click(".lang [data-l=is]")
     await expect(pg.locator("header h1")).to_have_text("Plötuklúbburinn")
     kick = await pg.inner_text("#hero .kick"); tile = await pg.inner_text("[data-w='2027-03-15'] .td")
@@ -450,7 +450,7 @@ async def test_mode(b, name, width):
     await expect(pg.locator("[data-w='2026-12-07'].two")).to_have_count(0)
 
     # Move an album between weeks from its album view (English again)
-    await pg.click(".lang [data-l=en]"); await pg.click(".looks [data-look=A]")
+    await pg.click(".lang [data-l=en]"); await pg.click(".looks [data-look=C]")
     await pg.click("[data-w='2026-12-07']")
     await expect(pg.locator("#wk")).to_have_value("2026-12-07"); await expect(pg.locator("#wk option")).to_have_count(57)
     await expect(pg.locator("#wk option").nth(0)).to_have_text("Queue"); await expect(pg.locator("#wk option").nth(1)).to_contain_text("Week 1 ·")
@@ -486,7 +486,7 @@ async def test_mode(b, name, width):
     await pg.click("[data-w='2027-01-04']"); await pg.click("#status [data-s=listened]")          # put it back for the later checks
     await pg.select_option("#wk", "2026-12-07"); await pg.click("#save"); await pg.wait_for_timeout(300)
     await pg.click("[data-w='2026-12-07']"); await pg.click("#dlg .xclose")
-    await pg.click(".looks [data-look=A]")
+    await pg.click(".looks [data-look=C]")
 
     # Profile pages in Look D, light and dark
     await pg.evaluate("location.hash='#/u/you'"); await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(600)
@@ -501,7 +501,7 @@ async def test_mode(b, name, width):
     await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(600)
     await pg.screenshot(path=f"{OUT}/{name}-profile-E.png", full_page=True)
     assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "profile E overflow"
-    await pg.evaluate("location.hash='#/'"); await pg.click(".looks [data-look=A]"); await pg.emulate_media(color_scheme="light")
+    await pg.evaluate("location.hash='#/'"); await pg.click(".looks [data-look=C]"); await pg.emulate_media(color_scheme="light")
     width_used = await pg.evaluate("document.documentElement.scrollWidth")
     print(name, "errors:", errs, "| width:", width_used, "| hero:", kick, "| tile:", tile)
     assert not errs and width_used <= width
@@ -823,7 +823,7 @@ async def spotify_feature(b, name, width):
     assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats overflow"
     await pg.click(".lang [data-l=is]"); await expect(pg.locator("#hero h2").first).to_have_text("Tölfræði")
     await pg.click(".lang [data-l=en]")
-    for k in "BCD":
+    for k in "CD":
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(700)
         assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats overflow " + k
         if k != "D": await pg.screenshot(path=f"{OUT}/{name}-stats-{k}.png", full_page=True)
@@ -870,7 +870,7 @@ def pl_world(fk):
 
 async def playlists(b, name, width):
     cfg = "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}"
-    seed = "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','A')}" % json.dumps(json.dumps(PL_ROWS))
+    seed = "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','C')}" % json.dumps(json.dumps(PL_ROWS))
     URL = "http://127.0.0.1:8765/#/u/you"
     sec = lambda pg: pg.locator("#plsec")
     # 1. Token without the playlist scopes: explanation and a connect button, no switch
@@ -968,14 +968,14 @@ async def playlists(b, name, width):
     assert not errs, errs; await pg.close()
 
     # 10. Icelandic, and the other looks: screenshots of the section after a sync
-    for look, mode in (("A", None), ("D", "light"), ("D", "dark"), ("E", None)):
+    for look, mode in (("C", None), ("D", "light"), ("D", "dark"), ("E", None)):
         pg, errs = await page(b, width, cfg); fk = pg.fk; pl_world(fk)
         await pg.add_init_script(seed + TOKEN_PL + f"localStorage.setItem('look','{look}');" + (f"localStorage.setItem('lookDMode','{mode}');" if mode else ""))
         await pg.goto(URL); await pg.wait_for_timeout(900)
         await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_contain_text("added", timeout=15000)
         await sec(pg).scroll_into_view_if_needed()
         await pg.screenshot(path=f"{OUT}/{name}-pl-look{look}{mode or ''}.png")
-        if look == "A":
+        if look == "C":
             await pg.evaluate("localStorage.setItem('lang','is')"); await pg.reload(); await pg.wait_for_timeout(900)
             await expect(sec(pg).locator("h3")).to_have_text("Spilunarlistar á Spotify")
             await expect(pg.locator("#plsw")).to_contain_text("Halda listunum uppfærðum"); await expect(pg.locator("#plnow")).to_have_text("Samstilla núna")
@@ -994,7 +994,7 @@ async def header_tests(b):
         hs = await pg.evaluate("[...document.querySelectorAll('#bar .hc:not(#menuBtn)')].filter(e=>e.offsetParent).map(e=>[e.className.slice(0,20),Math.round(e.getBoundingClientRect().height*10)/10])")
         assert len(hs) >= 4 and all(abs(h - 40) <= 1 for _, h in hs), (tag, hs)
         return hs
-    for k in "ADE":
+    for k in "CDE":
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(500)
         print("header heights", k, await heights(k))
         if k == "D":
@@ -1003,7 +1003,7 @@ async def header_tests(b):
         else: await pg.screenshot(path=f"{OUT}/hdr-pc-{k}.png", clip={"x":0,"y":0,"width":1100,"height":150})
     # steady header: switching language moves/resizes no control
     JS = "[...document.querySelectorAll('#bar button, #bar a, #bar .np, header h1')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.id||e.dataset.look||(e.dataset.l?'l-'+e.dataset.l:e.tagName+e.className),r.left,r.top,r.width]})"
-    for k in "ADE":
+    for k in "CDE":
         await pg.click(f".looks [data-look={k}]"); await pg.click(".lang [data-l=en]"); await pg.wait_for_timeout(400)
         await pg.screenshot(path=f"{OUT}/steady-1100-{k}-en.png", clip={"x":0,"y":0,"width":1100,"height":150})
         en = await pg.evaluate(JS); await pg.click(".lang [data-l=is]"); await pg.wait_for_timeout(400)
@@ -1015,7 +1015,7 @@ async def header_tests(b):
             assert abs(en[n][0] - isl[n][0]) <= 1 and abs(en[n][2] - isl[n][2]) <= 1 and abs(en[n][1] - isl[n][1]) <= 1, (k, n, en[n], isl[n])
         print("steady header", k, {n: [round(x) for x in v] for n, v in isl.items()})
     await pg.click(".lang [data-l=en]")
-    await pg.click(".looks [data-look=A]")
+    await pg.click(".looks [data-look=C]")
     cur = lambda: pg.locator("#bar [aria-current=page]")
     await expect(cur()).to_have_id("homeBtn")
     await pg.click("#statsBtn"); await expect(cur()).to_have_id("statsBtn")
@@ -1029,7 +1029,7 @@ async def header_tests(b):
     pg, errs = await page(b, 800, SBCFG, seeded(MORE, NP_ROWS)); pg.cp = [playing(1, "A Rather Long Track Title Indeed", "Some Artist With A Long Name")]
     await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
     await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1500)
-    for k in "AD":
+    for k in "CD":
         await pg.click(f".looks [data-look={k}]")
         for l in ("en", "is"):
             await pg.click(f".lang [data-l={l}]"); await pg.wait_for_timeout(400)
@@ -1063,8 +1063,8 @@ async def header_tests(b):
             await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500); await expect(menu).to_be_visible()
             await expect(pg.locator("#tmode")).to_be_visible()
             await pg.screenshot(path=f"{OUT}/hdr-phone-open-D-dark.png", clip={"x":0,"y":0,"width":w,"height":720})
-            await pg.click(".looks [data-look=A]"); await pg.emulate_media(color_scheme="light"); await expect(menu).to_be_visible()
-        await pg.locator(".looks [data-look=B]").click(); await expect(pg.locator("body")).to_have_class("t-B"); await expect(menu).to_be_visible()   # look change keeps it open
+            await pg.click(".looks [data-look=C]"); await pg.emulate_media(color_scheme="light"); await expect(menu).to_be_visible()
+        await pg.locator(".looks [data-look=C]").click(); await expect(pg.locator("body")).to_have_class("t-C"); await expect(menu).to_be_visible()   # look change keeps it open
         await pg.keyboard.press("Escape"); await expect(menu).to_be_hidden(); await expect(btn).to_be_focused()
         await btn.click(); await pg.locator("#statsBtn").click()
         await expect(pg.locator("#hero h2").first).to_have_text("Stats"); await expect(menu).to_be_hidden()
@@ -1098,7 +1098,7 @@ def club_world(session="{user:{id:'u1',email:'h@example.com'}}", only=None):
     return sb.replace("{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}", "{user_id:'u1',name:'Helgi',handle:'helgi',bio:null},{user_id:'u2',name:'Anna',handle:'anna',bio:null},{user_id:'u3',name:'Bjorn',handle:'bjorn',bio:null},{user_id:'u4',name:'Cleo',handle:'cleo',bio:null}")
 
 async def club_ratings(b, name, width):
-    async def start(sb, lang="en", hash_="", look="A"):
+    async def start(sb, lang="en", hash_="", look="C"):
         pg, errs = await page(b, width, SBCFG, sb)
         await pg.add_init_script(f"localStorage.setItem('lang','{lang}');localStorage.setItem('look','{look}')")
         await pg.goto("http://127.0.0.1:8765/" + hash_); await pg.wait_for_timeout(1000)
@@ -1222,7 +1222,7 @@ def lp_world(fk, plays):
 
 async def progress(b, name, width):
     cfg = "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}"
-    seed = "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','A')}" % json.dumps(json.dumps(LP_ROWS))
+    seed = "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','C')}" % json.dumps(json.dumps(LP_ROWS))
     URL = "http://127.0.0.1:8765/"
     lps = lambda pg: pg.locator("#hero .lp:not(:empty)")
     async def poll(pg, reset=True):
@@ -1341,7 +1341,7 @@ async def progress(b, name, width):
     assert not errs, errs; await pg.close()
 
     # 9. Looks A, D light, D dark, E: hero, profile and editor with the Mark button
-    for look, mode in (("A", None), ("D", "light"), ("D", "dark"), ("E", None)):
+    for look, mode in (("C", None), ("D", "light"), ("D", "dark"), ("E", None)):
         pg, errs = await page(b, width, cfg); fk = pg.fk; lp_world(fk, [(i, i) for i in range(10)])
         await pg.add_init_script(seed + TOKEN_RP + f"localStorage.setItem('look','{look}');" + (f"localStorage.setItem('lookDMode','{mode}');" if mode else ""))
         await pg.goto(URL); await pg.wait_for_timeout(1400)
