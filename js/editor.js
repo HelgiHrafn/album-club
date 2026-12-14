@@ -117,7 +117,7 @@ function editor(w,r,prefill,draft){
   <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label>
   <div class="msg" role="status"></div>
   ${r.id&&w?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
-  <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button>`:""}
+  <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button><button type="button" id="share" title="${t("shareHint")}">${t("shareCard")}</button>`:""}
   <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></form>`);
   const q=s=>d.querySelector(s),msg=m=>q(".msg").textContent=m;
 
@@ -219,6 +219,8 @@ function editor(w,r,prefill,draft){
   q("#back")?.addEventListener("click",()=>back(w));
   d.querySelectorAll("#fq .arow").forEach(b=>b.onclick=async()=>{const e=await setWeek(+b.dataset.id,w.date);if(e) return msg(e);d.close();load()});
   q("#another")?.addEventListener("click",()=>editor(w));
+  q("#share")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;
+    try{const how=await shareCard(w,{...r,status});if(how==="downloaded") msg(t("cardSaved"))}catch{msg(t("cardErr"))}finally{b.disabled=false}});
   q("#del")?.addEventListener("click",async()=>{
     if(!confirm(t("confirmDel"))) return;
     if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
