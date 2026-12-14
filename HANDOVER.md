@@ -31,7 +31,7 @@ the link can read. A friend or two may get their own logins later.
 - Phase C (branch `feature/now-playing-stats`, on top of B, not merged or pushed; needs `migrations/007-now-playing.sql` first): Spotify now playing chip in the header (polls `currently-playing` every 30 s while the page is visible), opt-in sharing with the club (`now_playing` table, members-only read; shown on `#/members` and profiles), and a Stats page (`#/stats`: club stats from reviews, plus your own Spotify top artists/tracks and recently played, nothing saved). Spotify login now asks for `user-read-currently-playing user-read-recently-played user-top-read`; old tokens have no scopes and show a Connect Spotify button.
 - Move an album between weeks: the album editor has a Week field (Queue + all 56 weeks; Queue only while Planned). It is part of the Spotify-login draft. No database change.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
-- Header: on PC every control is 40px tall (`--hh`) in one row (looks, language, dark toggle, now playing chip, Home/Stats/Members(/My profile) as one `.seg.nav` with `aria-current`, sign in/out); at 720px and below the same controls sit in a menu panel opened by `#menuBtn` (`menuOpen`/`setMenu()`), tests open it via a click wrapper in `page()`.
+- Header: on PC every control is 40px tall (`--hh`) in a two-row grid that keeps controls fixed when the language changes: row 1 is the title with the right-anchored looks, language, dark toggle (`#mset`); row 2 is Home/Stats/Members(/My profile) as one `.seg.nav` with `aria-current` (fixed-width buttons), then the now playing chip and sign in/out (fixed width); at 720px and below the same controls sit in a menu panel opened by `#menuBtn` (`menuOpen`/`setMenu()`), tests open it via a click wrapper in `page()`.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
 - `.mcp.json` (git-ignored) points at Supabase's MCP server for this project. It loads in a new
@@ -45,7 +45,7 @@ the link can read. A friend or two may get their own logins later.
 | `schema.sql` | Full schema for a new project |
 | `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
-| `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify |
+| `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify; `--only=test,signed,join,spotify,header` runs just those parts |
 | `README.md` | Setup steps |
 
 ## Decisions
