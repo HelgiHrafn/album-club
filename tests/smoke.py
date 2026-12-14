@@ -281,9 +281,21 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#card a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
     await expect(pg.locator("#card a")).to_contain_text("Open in MusicBrainz")
     await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 A", "Disc1 B", "Disc2 A"])   # official, earliest, both discs
+    await expect(pg.locator("ol.tracks li.disc")).to_have_text(["Disc 1", "Disc 2"])
+    await expect(pg.locator("#srcbox")).to_be_hidden(); await expect(pg.locator("#srctog")).to_be_visible()   # picker folded once chosen
+    # trim: drop disc 2, then one track, restore, drop disc 2 again
+    await pg.click("#trim"); await pg.locator("#trk").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-5b-trim.png")
+    await pg.click("[data-disc='2']")
+    await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 A", "Disc1 B"]); await expect(pg.locator("ol.tracks li.disc")).to_have_count(0)
+    await pg.click(".tx[data-i='0']"); await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 B"])
+    await expect(pg.locator(".tx")).to_have_count(0)   # the last track can't be removed
+    await pg.click("#untrim"); await expect(pg.locator("ol.tracks li .tn")).to_have_count(3)
+    await pg.click("[data-disc='2']"); await pg.click("#trim")
     await pg.click("#status [data-s=listened]"); await pg.click(".tg.fav[data-i='1']")
     await pg.click("#save"); await pg.wait_for_timeout(300)
+    assert await pg.evaluate("JSON.parse(localStorage.demo).find(r=>r.week==='2027-03-22').album.trimmed"), "trimmed saved"
     await pg.click("[data-w='2027-03-22']")
+    await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 A", "Disc1 B"])
     await expect(pg.locator("#dlg .acard a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
     await pg.click("#dlg .xclose")
     # second pick has no cover art: stored cover is empty, placeholder shown

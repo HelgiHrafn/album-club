@@ -24,7 +24,7 @@ async function getAlbum(id,pending){
   if(!res.ok) throw new Error(t("spotifyErr",res.status));
   const j=await res.json();
   return{source:"spotify",id:j.id,name:j.name,artist:j.artists.map(a=>a.name).join(", "),year:(j.release_date||"").slice(0,4),
-    cover:j.images[0]?.url||"",url:j.external_urls.spotify,tracks:j.tracks.items.map(x=>x.name)};
+    cover:j.images[0]?.url||"",url:j.external_urls.spotify,tracks:j.tracks.items.map(x=>x.name),...discsOf(j.tracks.items.map(x=>x.disc_number||1))};
 }
 const PH="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8c8ca0"/><path d="M50 22C51.5 40 60 48.5 78 50C60 51.5 51.5 60 50 78C48.5 60 40 51.5 22 50C40 48.5 48.5 40 50 22Z" fill="#fff" fill-opacity=".75"/></svg>');
 const safeUrl=u=>{try{return /^https?:$/.test(new URL(String(u||"")).protocol)?String(u):""}catch{return ""}};

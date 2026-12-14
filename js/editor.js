@@ -38,11 +38,17 @@ const albumCard=(a,pl)=>latex()?`<div class="acard d${pl?" planned":""}">${stage
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div>`:""}</div>`
   :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(coverSrc(a))}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div></div>`:"";
-function trackList(a,fav,least,edit){
+// a.discs (only stored when an album has more than one disc): the disc number of each track, parallel to a.tracks
+const discsOf=d=>new Set(d).size>1?{discs:d}:{};
+function trackList(a,fav,least,edit,trim,full){
   if(!a?.tracks?.length) return "";
-  return `<div class="lab trk-h"><span>${t("tracks")}</span>${edit?`<span>${HEART} ${fav.length} ${DOWN} ${least.length}</span>`:""}</div>
-  <ol class="tracks">${a.tracks.map((n,i)=>{const f=fav.includes(n),l=least.includes(n);return`<li class="${f?"f":""}${l?" l":""}"><span class="no">${i+1}</span><span class="tn">${esc(n)}</span>
-  ${edit?`<button type="button" class="tg fav${f?" on":""}" data-i="${i}" data-k="fav" aria-pressed="${f}" aria-label="${t("fav")}: ${esc(n)}">${HEART}</button>
+  const ds=a.discs?.length===a.tracks.length&&new Set(a.discs).size>1?a.discs:null;let no=0;
+  const head=edit?`<span>${trim?"":`${HEART} ${fav.length} ${DOWN} ${least.length}`}<button type="button" class="trim" id="trim" aria-pressed="${!!trim}">${t(trim?"trimDone":"trimEdit")}</button></span>`:"";
+  return `<div class="lab trk-h"><span>${t("tracks")}</span>${head}</div>
+  ${trim?`<div class="sub sm trimhint">${t("trimHint")}${full?` <button type="button" class="trim" id="untrim">${t("trimReset",full)}</button>`:""}</div>`:""}
+  <ol class="tracks${trim?" trimming":""}">${a.tracks.map((n,i)=>{const f=fav.includes(n),l=least.includes(n),dh=ds&&(i===0||ds[i]!==ds[i-1]);if(dh) no=0;no++;
+  return`${dh?`<li class="disc"><span>${t("disc",ds[i])}</span>${trim&&a.tracks.length>ds.filter(x=>x===ds[i]).length?`<button type="button" class="trim" data-disc="${ds[i]}">${t("trimDisc",ds[i])}</button>`:""}</li>`:""}<li class="${f?"f":""}${l?" l":""}"><span class="no">${ds?no:i+1}</span><span class="tn">${esc(n)}</span>
+  ${trim?(a.tracks.length>1?`<button type="button" class="tx" data-i="${i}" aria-label="${t("trimOne")}: ${esc(n)}">×</button>`:""):edit?`<button type="button" class="tg fav${f?" on":""}" data-i="${i}" data-k="fav" aria-pressed="${f}" aria-label="${t("fav")}: ${esc(n)}">${HEART}</button>
   <button type="button" class="tg least${l?" on":""}" data-i="${i}" data-k="least" aria-pressed="${l}" aria-label="${t("least")}: ${esc(n)}">${DOWN}</button>`
   :f?`<span class="tg fav on" aria-label="${t("fav")}">${HEART}</span>`:l?`<span class="tg least on" aria-label="${t("least")}">${DOWN}</span>`:""}</li>`}).join("")}</ol>`;
 }
@@ -79,7 +85,7 @@ function clubHTML(a){ // the club's view of the album I'm editing: hidden until 
 }
 function editor(w,r,prefill,draft){
   r=r||{};const rows=w?weekRows(w):[],src={...r,...(draft||{})},queue=!r.id&&w?myQueue():[];
-  let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
+  let album=r.album,full=r.album,trim=false,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
   let status=w?src.status||"planned":"planned";
   const home=w?w.date:"",back0=w?w.date:thisWeek().date;let sel=typeof draft?.week==="string"&&(draft.week===""||wk(draft.week))?draft.week:home;
   let first=src.first_listen??null;
@@ -137,7 +143,17 @@ function editor(w,r,prefill,draft){
   q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   q("#wk").onchange=e=>{sel=e.target.value;msg("");showSel()};
   function tracks(focus){
-    q("#trk").innerHTML=trackList(album,fav,least,true);
+    q("#trk").innerHTML=trackList(album,fav,least,true,trim,full&&full.tracks.length>album.tracks.length?full.tracks.length:0);
+    if(!q("#trim")) return;
+    q("#trim").onclick=()=>{trim=!trim;tracks("#trim")};
+    if(q("#untrim")) q("#untrim").onclick=()=>{album=full;tracks("#trim")};
+    // drop tracks (or a whole disc), e.g. half of a double album; fav/least keep only tracks still on it
+    const cut=keep=>{const ix=album.tracks.map((_,i)=>i).filter(keep);
+      const d=album.discs?.length===album.tracks.length?ix.map(i=>album.discs[i]):null;
+      album={...album,tracks:ix.map(i=>album.tracks[i]),trimmed:true};delete album.discs;Object.assign(album,discsOf(d||[]));
+      fav=fav.filter(n=>album.tracks.includes(n));least=least.filter(n=>album.tracks.includes(n));tracks("#trim")};
+    q("#trk").querySelectorAll(".tx").forEach(b=>b.onclick=()=>cut(i=>i!==+b.dataset.i));
+    q("#trk").querySelectorAll("[data-disc]").forEach(b=>b.onclick=()=>cut(i=>album.discs[i]!==+b.dataset.disc));
     q("#trk").querySelectorAll(".tg").forEach(b=>b.onclick=()=>{
       const n=album.tracks[b.dataset.i],[list,other]=b.dataset.k==="fav"?[fav,least]:[least,fav];
       if(list.includes(n)) list.splice(list.indexOf(n),1);
@@ -178,7 +194,7 @@ function editor(w,r,prefill,draft){
       if(a) setAlbum(a)}
     catch(e){smsg(e.message)}
   }
-  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();club();smsg("");fold(true)}
+  function setAlbum(a){album=full=a;trim=false;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();club();smsg("");fold(true)}
   const showPane=p=>{pane=p;q("#srcseg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p));
     ["spotify","search","manual"].forEach(k=>q("#p-"+k).hidden=k!==p)};
   q("#srcseg").querySelectorAll("button").forEach(b=>b.onclick=()=>{store.set("albumSource",b.dataset.p);showPane(b.dataset.p);smsg("")});
@@ -203,10 +219,11 @@ function editor(w,r,prefill,draft){
     try{const j=await mb("release?release-group="+encodeURIComponent(g.id)+"&inc=recordings&fmt=json&limit=25");
       const n=x=>(x.media||[]).reduce((m,d)=>m+(d.tracks||[]).length,0);
       const rel=[...(j.releases||[])].sort((x,y)=>(y.status==="Official")-(x.status==="Official")||(x.date||"9999").localeCompare(y.date||"9999")||n(y)-n(x))[0];
-      const tr=(rel?.media||[]).flatMap(d=>(d.tracks||[]).map(x=>x.title)).filter(Boolean).map(x=>x.slice(0,200));
+      const md=(rel?.media||[]).map((d,k)=>(d.tracks||[]).filter(x=>x.title).map(x=>[x.title.slice(0,200),k+1])).flat();
+      const tr=md.map(x=>x[0]);
       const cover="https://coverartarchive.org/release-group/"+g.id+"/front-500";
       setAlbum({source:"musicbrainz",id:g.id,name:g.title,artist:credit(g),year:(g["first-release-date"]||"").slice(0,4),
-        cover:await imgOk(cover)?cover:"",url:"https://musicbrainz.org/release-group/"+g.id,tracks:tr});
+        cover:await imgOk(cover)?cover:"",url:"https://musicbrainz.org/release-group/"+g.id,tracks:tr,...discsOf(md.map(x=>x[1]))});
     }catch(e){smsg(e.message)}
     busy=false;
   }
