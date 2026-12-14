@@ -32,7 +32,7 @@ async function plAlbumId(a,ctx){ // Spotify album id, or "" when it can't be fou
   ctx.res.set(key,id);return id;
 }
 // a trimmed album (tracks removed in the editor) keeps only the Spotify tracks whose names are still on it
-const plKeep=(tr,a)=>a?.trimmed&&a.tracks?.length?tr.filter(x=>a.tracks.some(n=>tk1(n)===tk1(x.name)||tk2(n)===tk2(x.name))):tr;
+const plKeep=(tr,a)=>{if(!a?.trimmed||!a.tracks?.length) return tr;const k=tr.filter(x=>a.tracks.some(n=>tk1(n)===tk1(x.name)||tk2(n)===tk2(x.name)));return k.length?k:tr};
 async function plTracks(id,ctx){ // [{name,uri}] of an album
   if(ctx.tr.has(id)) return ctx.tr.get(id);
   let out=[];

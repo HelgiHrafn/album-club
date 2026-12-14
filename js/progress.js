@@ -8,11 +8,13 @@ const lpWho=()=>{if(LIVE&&me&&lp.who!==me.id){lp={v:1,after:0,albums:{},tot:{},w
 const lpOwn=r=>!LIVE||!!(me&&r.user_id===me.id);
 const lpRows=()=>reviews.filter(r=>r.album&&planned(r)&&r.week&&lpOwn(r));
 const lpAid=a=>(a.source||"spotify")==="spotify"&&a.id?a.id:store.get("sp_alb",{})[(a.name||"")+"|"+(a.artist||"")]||""; // same cache key as plAlbumId
+let lpRetry=0;
 async function lpPoll(){
   lpWho();
   if(lpBusy||lpDead||spForbidden||!hasScope(LPS)||!isMember()||document.visibilityState!=="visible"||Date.now()<spUntil) return;
   const rows=lpRows();if(!rows.length) return;
-  const sig=rows.map(r=>r.id+":"+(r.album.id||"")+(r.album.name||"")).join("|"),now=Date.now();
+  const sig=rows.map(r=>r.id+":"+(r.album.id||"")+(r.album.name||"")+(r.album.trimmed?"~"+r.album.tracks.length:"")).join("|"),now=Date.now();
+  if(sig!==lpSig&&now-lpLast<15e3){clearTimeout(lpRetry);lpRetry=setTimeout(lpPoll,15e3-(now-lpLast)+50)} // changed too soon after the last poll: try again shortly
   if(!(now-lpLast>=18e4||(sig!==lpSig&&now-lpLast>=15e3))) return; // every 3 minutes, sooner only when the planned albums changed
   lpBusy=true;lpLast=now;lpSig=sig;
   try{
@@ -20,7 +22,7 @@ async function lpPoll(){
     for(const r of rows){ // album ids (search for non-Spotify albums) and track ids, resolved once per page load
       const aid=await plAlbumId(r.album,lpCtx);if(!aid||infos.some(x=>x.aid===aid)) continue;
       const tr=plKeep(await plTracks(aid,lpCtx),r.album),trim=!!r.album.trimmed;
-      infos.push({aid,trim,ids:new Set(tr.map(x=>String(x.uri).split(":").pop())),total:tr.length||r.album.tracks?.length||0});
+      infos.push({aid,trim,n:r.album.tracks?.length||0,ids:new Set(tr.map(x=>String(x.uri).split(":").pop())),total:tr.length||r.album.tracks?.length||0});
     }
     if(!infos.length) return;
     const fresh=infos.some(x=>!(x.aid in lp.albums)); // a newly planned album: look at the whole window again, not only after the cursor
@@ -33,8 +35,8 @@ async function lpPoll(){
     }
     lp.after=newest;
     const keep=new Set(infos.map(x=>x.aid));
-    infos.forEach(x=>{lp.albums[x.aid]??=[];lp.tot[x.aid]=x.total});
-    Object.keys(lp.albums).forEach(k=>{if(!keep.has(k)){delete lp.albums[k];delete lp.tot[k]}}); // albums no longer planned
+    infos.forEach(x=>{lp.albums[x.aid]=(lp.albums[x.aid]||[]).filter(id=>!x.trim||x.ids.has(id));lp.tot[x.aid]=x.total;if(x.trim) (lp.tk??={})[x.aid]=x.n;else if(lp.tk) delete lp.tk[x.aid]}); // trimmed: forget plays of removed tracks; tk = the kept count they were counted for
+    Object.keys(lp.albums).forEach(k=>{if(!keep.has(k)){delete lp.albums[k];delete lp.tot[k];if(lp.tk) delete lp.tk[k]}}); // albums no longer planned
     store.set("lp",lp);lpPaint();
   }catch(e){if(e instanceof PlErr&&(e.code==="auth"||e.st===403)) lpDead=true} // 401/403: stop quietly; 429 is held back by spUntil
   finally{lpBusy=false}
@@ -44,7 +46,7 @@ function lpInner(r,ed,sp){ // the progress line of one planned album, "" when th
   if(!hasScope(LPS)) return ed&&lpRows().length?`<a href="#" class="lpc" data-lpconn>${t("lpConn")}</a>`:"";
   if(!r||!planned(r)||!r.week||!lpOwn(r)) return "";
   const aid=lpAid(r.album),total=lp.tot[aid]||r.album.tracks?.length||0,n=Math.min((lp.albums[aid]||[]).length,total);
-  if(!aid||!n) return "";
+  if(!aid||!n||(r.album.trimmed&&lp.tk?.[aid]!==r.album.tracks?.length)) return ""; // trimmed since the last poll: wait for the recount
   const st=ed&&document.querySelector("#dlg")?.querySelector("#status [aria-pressed=true]")?.dataset.s,btn=n/total>=.8&&st!=="listened";
   const mk=btn?(sp?`<span role="button" tabindex="0" class="lpm" data-lpmark="${r.id}">${t("lpMark")}</span>`:`<button type="button" class="lpm" data-lpmark="${r.id}">${t("lpMark")}</button>`):"";
   return`<span class="lpb" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}" aria-label="${esc(t("lpOf",n,total))}"><i style="width:${Math.round(100*n/total)}%"></i></span><span class="lpt">${esc(t("lpOf",n,total))}</span>${mk}`;

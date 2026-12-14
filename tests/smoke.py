@@ -1335,6 +1335,20 @@ async def progress(b, name, width):
     assert len(fk.rp_q) == 1, "kept polling after 403"; await expect(lps(pg)).to_have_count(0)
     assert not errs, errs; await pg.close()
 
+    # 7b. Trimmed album (tracks removed in the editor): counts only kept tracks, out of the kept total
+    pg, errs = await page(b, width, cfg); fk = pg.fk; lp_world(fk, [(i, i) for i in range(6)])
+    await pg.add_init_script(seed + TOKEN_RP)
+    await pg.goto(URL); await pg.wait_for_timeout(1500)
+    await expect(lps(pg)).to_contain_text("Played 6 of 12 tracks")
+    await pg.evaluate("(()=>{const d=JSON.parse(localStorage.demo);Object.assign(d[0].album,{tracks:['Alpha 0','Alpha 1','Alpha 8','Alpha 9'],trimmed:true});localStorage.demo=JSON.stringify(d)})()")
+    await pg.evaluate("load()")   # as after saving: hidden until the recount, which runs within 15 s of the last poll
+    await expect(lps(pg)).to_have_count(0)
+    await expect(lps(pg)).to_contain_text("Played 2 of 4 tracks", timeout=20000)
+    assert sorted(json.loads(await pg.evaluate("localStorage.getItem('lp')"))["albums"]["ALPHA"]) == ["ALPHA-0", "ALPHA-1"]
+    fk.plays.append((T0 + 1000, "ALPHA-5", "ALPHA")); fk.plays.append((T0 + 2000, "ALPHA-8", "ALPHA"))   # a removed track doesn't count
+    await poll(pg); await expect(lps(pg)).to_contain_text("Played 3 of 4 tracks")
+    assert not errs, errs; await pg.close()
+
     # 8. Other members' planned albums show nothing (signed in as u1; Anna's planned album is this week too)
     sb = seeded(MORE, "[]").replace("reviews:[", "reviews:[{id:99,user_id:'u2',week:'2026-12-07',status:'planned',score:null,first_listen:null,album:{name:'Anna Plan',artist:'AP',year:'2020',cover:'',source:'spotify',id:'ALPHA',tracks:[]},thoughts:'',fav_tracks:[],least_tracks:[]},", 1)
     pg, errs = await page(b, width, SBCFG, sb); fk = pg.fk; lp_world(fk, [(0, 0), (1, 1), (2, 2)])
