@@ -76,6 +76,19 @@ the link can read. A friend or two may get their own logins later.
 - Refresh tokens expire 6 months after authorization; the app then sends you through Spotify login again.
 - https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
 
+## Spotify API notes (playlists, branch `feature/spotify-playlists`)
+Endpoints used (Personal tier, after the Feb/Dec 2026 changes):
+- Removed, do not use: `POST /users/{id}/playlists` (use `POST /me/playlists`, JSON `{name, public:false, description}`) and `/playlists/{id}/tracks` (use `/playlists/{id}/items`).
+- Find playlists: `GET /me/playlists?limit=50` (follow `next`), exact name and `owner.id` = `GET /me` id. Ids are cached in localStorage `sp_pl` per Spotify user (also `managed` album ids); a 404 on a cached id means look it up by name again, create if missing.
+- Read `GET /playlists/{id}/items?limit=50` (uri at `item.uri`, older `track.uri` also accepted). Add `POST .../items` `{uris}` (max 100). Remove `DELETE .../items` `{items:[{uri}]}` (max 100; `tracks:[{uri}]` only as a fallback after a 400).
+- Album tracks `GET /albums/{id}/tracks?limit=50`. Search `GET /search?type=album&limit=5&q=album:"x" artist:"y"` (limit max is now 10). Resolved ids for MusicBrainz/manual albums are cached in `sp_alb` (key `name|artist`); not-found is not cached.
+- Scopes added: `playlist-modify-private playlist-read-private`. Members must reconnect Spotify once (Connect Spotify on the profile page).
+- Quota is per developer account (all members of the app share it); a 429 (QUOTA_EXCEEDED) stops the sync and says "try again later". Requests run one after another.
+Sync rules (`plSync()`, in the profile's "Spotify playlists" section; also quietly after an editor save when the switch `plOn` is on):
+- "Album Club — Listened": every track of each own Listened album, in week order, appended. "Album Club — Favourites": own `fav_tracks` of Listened albums, matched to the album's Spotify tracks by name (case-insensitive, trimmed, also without "- Remaster…"/"(feat…)"); unmatched names are only counted.
+- Mirror only what the club manages: add missing uris, remove uris of the club's albums (current Listened albums plus those synced earlier) that are no longer wanted (back to Planned, deleted, heart removed). Tracks the member added by hand are never touched. Albums are tracked per browser (`sp_pl`), so a deleted album synced from another browser is not cleaned up.
+- Own rows only; one run at a time (a save during a run queues one more run).
+
 ## Next steps
 1. Install on the phone and sign in there (home screen apps keep separate storage).
 2. Phase B: run `migrations/006-members-invites-queue.sql` in the SQL Editor, then merge. In Supabase turn ON "Allow new users to sign up" (Authentication → Sign In / Providers), keep "Confirm email" on, and add the Pages URL to Authentication → URL Configuration (Site URL + Redirect URLs). Strangers can then create accounts, but without an invite they have no `members` row and cannot write anything.

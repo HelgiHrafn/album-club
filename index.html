@@ -352,6 +352,7 @@ a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--fo
 .sw{display:inline-flex;align-items:center;gap:10px}.sw .tr{position:relative;width:34px;height:18px;border-radius:9px;border:1px solid var(--well-line);background:var(--well);flex:none}
 .sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--dim);transition:left .15s}.sw[aria-checked=true] .tr::after{left:18px;background:var(--link)}
 .t-D .sw .tr,.t-D .sw .tr::after{border-radius:0}
+.pl .pact{margin-top:12px;align-items:center}.pl .hint{margin:0 0 4px}.pllinks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px}.pllinks:empty{display:none}.pllinks a{overflow-wrap:anywhere}
 .sgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
 .scard{padding:12px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);min-width:0}.scard>.lab{margin:0 0 8px}
 .stats-page .stats{margin:0 0 12px}.fsel{margin-bottom:6px}
@@ -475,7 +476,14 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   spForbidden:"Spotify isn't available for this account (it has to be on the app's user list).",spError:"Couldn't load from Spotify.",spLoading:"Loading…",noneS:"Nothing to show.",
   nowListening:"Listening to",lastPlayed:"Last played",justNow:"just now",agoMin:n=>n+" min ago",agoH:n=>n+" h ago",nowPlaying:"Now playing",paused:"Paused",
   shareAsk:"Share what you're playing with the club while Album Club is open?",share:"Share",notNow:"Not now",shareSwitch:"Share what I'm playing",shareOff:"Off",shareOn:"On",
-  shareHint:"Only signed-in members see it, and only while Album Club is open on your device."},
+  shareHint:"Only signed-in members see it, and only while Album Club is open on your device.",
+  plTitle:"Spotify playlists",plSwitch:"Keep my playlists up to date",plNow:"Sync now",plSyncing:"Syncing…",
+  plHint:"Keeps two private playlists in your Spotify account: every track of the albums you've listened to, and the tracks you've hearted. Only tracks from your Album Club albums are added or removed; anything you add yourself stays.",
+  plConnect:"To keep your playlists up to date, Album Club needs permission to edit your Spotify playlists. You are asked once.",
+  plDone:(a,r)=>`Playlists updated: ${a} added, ${r} removed.`,plSame:"Playlists are up to date.",
+  plMissing:n=>`${n} album${n===1?"":"s"} not found on Spotify.`,plUnm:n=>`${n} favourite track${n===1?"":"s"} not found on the album.`,
+  plLater:"Spotify is limiting requests. Try again later.",plAuth:"Spotify sign-in has expired. Connect Spotify again.",
+  plFail:s=>`Couldn't update the playlists${s?` (Spotify said ${s})`:""}.`,plDesc:"Kept up to date by Album Club",plLinks:"Open on Spotify"},
 is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
@@ -509,7 +517,15 @@ is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbb
   spForbidden:"Spotify er ekki í boði fyrir þennan aðgang (hann þarf að vera á notendalista appsins).",spError:"Gat ekki sótt frá Spotify.",spLoading:"Sæki…",noneS:"Ekkert að sýna.",
   nowListening:"Hlustar á",lastPlayed:"Síðast spilað",justNow:"rétt í þessu",agoMin:n=>"fyrir "+n+" mín.",agoH:n=>"fyrir "+n+" klst.",nowPlaying:"Í spilun",paused:"Í bið",
   shareAsk:"Deila því sem þú ert að spila með klúbbnum meðan Plötuklúbburinn er opinn?",share:"Deila",notNow:"Ekki núna",shareSwitch:"Deila því sem ég er að spila",shareOff:"Slökkt",shareOn:"Kveikt",
-  shareHint:"Aðeins innskráðir meðlimir sjá það, og aðeins meðan Plötuklúbburinn er opinn í tækinu þínu."}};
+  shareHint:"Aðeins innskráðir meðlimir sjá það, og aðeins meðan Plötuklúbburinn er opinn í tækinu þínu.",
+  plTitle:"Spilunarlistar á Spotify",plSwitch:"Halda listunum uppfærðum",plNow:"Samstilla núna",plSyncing:"Samstilli…",
+  plHint:"Heldur tveimur lokuðum spilunarlistum í Spotify-reikningnum þínum: öllum lögum af plötum sem þú hefur hlustað á og lögunum sem þú hefur merkt með hjarta. Aðeins lögum af plötunum þínum í klúbbnum er bætt við eða eytt; það sem þú bætir við sjálf(ur) helst.",
+  plConnect:"Til að halda spilunarlistunum uppfærðum þarf Plötuklúbburinn leyfi til að breyta spilunarlistunum þínum á Spotify. Beðið er um það einu sinni.",
+  plDone:(a,r)=>`Spilunarlistar uppfærðir: ${a} bætt við, ${r} fjarlægð.`,plSame:"Spilunarlistarnir eru uppfærðir.",
+  plMissing:n=>n%10===1&&n%100!==11?`${n} plata fannst ekki á Spotify.`:`${n} plötur fundust ekki á Spotify.`,
+  plUnm:n=>n%10===1&&n%100!==11?`${n} uppáhaldslag fannst ekki á plötunni.`:`${n} uppáhaldslög fundust ekki á plötunni.`,
+  plLater:"Spotify takmarkar fjölda beiðna. Reyndu aftur síðar.",plAuth:"Spotify-innskráningin er útrunnin. Tengdu Spotify aftur.",
+  plFail:s=>`Ekki tókst að uppfæra spilunarlistana${s?` (Spotify svaraði ${s})`:""}.`,plDesc:"Haldið uppfærðum af Plötuklúbbnum",plLinks:"Opna á Spotify"}};
 let lang=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("is")?"is":"en");
 const t=(k,...a)=>{const v=T[lang][k]??T.en[k]??k;return typeof v==="function"?v(...a):v};
 
@@ -834,6 +850,7 @@ function profilePage(m){
     <label>${t("bio")}<textarea name="bio" rows="3" maxlength="280">${esc(m.bio)}</textarea></label><div class="msg" role="status"></div>
     <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("cancel")}</button><button class="primary">${t("save")}</button></div></form>`:""}
    ${inv}
+   ${own&&isMember()?plSection():""}
    ${secs.map(([k,list])=>`<div class="psec" data-sec="${k}"><h3 class="c">${t(k)}</h3>${list.length?`<div class="plist">${list.map(item).join("")}</div>`:`<div class="sub">${t("noneYet")}</div>`}</div>`).join("")}
    ${own?`<button type="button" class="ghost" id="addq">＋ ${t("addQueue")}</button>`:""}</section>`);
   bindProfile(m);npOthers();
@@ -844,6 +861,7 @@ function bindProfile(m){
   const addq=$$("#addq");if(addq) addq.onclick=()=>editor(null);
   const sw=$$("#shsw");if(sw) sw.onclick=async()=>{const on=sw.getAttribute("aria-checked")!=="true";sw.setAttribute("aria-checked",on);await setShare(on)};
   const spc=$$("#spconn");if(spc) spc.onclick=()=>spotifyLogin(null);
+  bindPl(R);
   R.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const r=reviews.find(x=>x.id===+b.dataset.open);if(!r) return;
     if(!r.week) return editor(null,r);viewing=m.user_id;openReview(wk(r.week),r.id)});
   R.querySelectorAll(".pi .qc").forEach(c=>{const r=reviews.find(x=>x.id===+c.closest(".pi").dataset.id);
@@ -877,11 +895,11 @@ function bindProfile(m){
 }
 
 /* ---------- Spotify scopes, now playing, sharing with the club, stats page ---------- */
-const SCOPE="user-read-currently-playing user-read-recently-played user-top-read";
+const SCOPE="user-read-currently-playing user-read-recently-played user-top-read playlist-modify-private playlist-read-private";
 const hasScope=s=>(store.get("sp_tok",null)?.scope||"").split(" ").includes(s);
 let spForbidden=false,spUntil=0;
-async function spGet(path){ // Spotify GET with one token refresh; {status,json}. 204 = nothing, 403 = not on the app's user list, 429 = back off
-  const go=tk=>fetch("https://api.spotify.com/v1"+path,{headers:{Authorization:"Bearer "+tk.access}});
+async function spCall(method,path,body){ // Spotify request with one token refresh; {status,json}. 204 = nothing, 403 = not on the app's user list, 429 = back off
+  const go=tk=>fetch("https://api.spotify.com/v1"+path,{method,headers:{Authorization:"Bearer "+tk.access,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
   try{
     let tk=store.get("sp_tok",null);if(!tk) return{status:401};
     const refresh=()=>token({grant_type:"refresh_token",refresh_token:tk.refresh});
@@ -892,9 +910,10 @@ async function spGet(path){ // Spotify GET with one token refresh; {status,json}
     if(res.status===429){spUntil=Date.now()+(Math.min(+res.headers.get("Retry-After")||30,600))*1000;return{status:429}}
     if(res.status===403) spForbidden=true;
     if(res.status===204||!res.ok) return{status:res.status};
-    return{status:200,json:await res.json().catch(()=>null)};
+    return{status:res.status,json:await res.json().catch(()=>null)};
   }catch{return{status:0}}
 }
+const spGet=path=>spCall("GET",path),spSend=(method,path,body)=>spCall(method,path,body);
 const imgOf=(im,i=1)=>safeUrl(((im||[])[i]||(im||[])[0]||{}).url);
 const eqHTML=on=>`<span class="eq${on?" on":""}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 
@@ -967,6 +986,133 @@ async function npOthers(){
 let npTicks=0;
 setInterval(()=>{npTick();if(++npTicks%2===0) npOthers()},30000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){npTick(true);npOthers()}});
+
+/* ---------- Spotify playlists: "Album Club — Listened" and "— Favourites" in the member's own account ---------- */
+const PLN={listened:"Album Club — Listened",fav:"Album Club — Favourites"};
+const plOnNow=()=>store.get("plOn",false)===true;
+const plCan=()=>hasScope("playlist-modify-private")&&hasScope("playlist-read-private");
+let plBusy=false,plAgain=false,plLast="";
+class PlErr extends Error{constructor(code,st){super(code);this.code=code;this.st=st}}
+const plOk=(r,ok=[200,201])=>{if(r.status===429) throw new PlErr("later");if(r.status===401) throw new PlErr("auth");if(!ok.includes(r.status)) throw new PlErr("fail",r.status);return r.json||{}};
+const uniq=a=>[...new Set(a)],plChunks=(a,n=100)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
+async function plPages(path,pick){ // follow `next`, one request after another
+  const out=[];let p=path;
+  for(let i=0;p&&i<200;i++){const j=plOk(await spGet(p));out.push(...pick(j));p=(j.next||"").replace(/^https:\/\/api\.spotify\.com\/v1/,"");if(p&&!p.startsWith("/")) p=""}
+  return out;
+}
+const KEEP=/deluxe|remaster|edition|expanded|anniversary|version|bonus/;
+const nn=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+  .replace(/\s*[(\[][^)\]]*[)\]]/g,m=>KEEP.test(m)?"":m).replace(/\s+-\s+[^-]*$/,m=>KEEP.test(m)?"":m)
+  .replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const plWords=s=>nn(s).split(" ").filter(w=>w.length>1&&w!=="the"&&w!=="and");
+const tk1=s=>String(s||"").trim().toLowerCase();
+const tk2=s=>tk1(s).replace(/\s*[(\[]\s*(feat|ft|featuring|with)\b[^)\]]*[)\]]/g,"").replace(/\s*[(\[][^)\]]*remaster[^)\]]*[)\]]/g,"").replace(/\s+-\s+(\d{4}\s+)?(remaster|mono|stereo|single version)[^-]*$/,"").trim();
+async function plAlbumId(a,ctx){ // Spotify album id, or "" when it can't be found
+  if((a.source||"spotify")==="spotify"&&a.id) return a.id;
+  const key=(a.name||"")+"|"+(a.artist||"");
+  if(ctx.res.has(key)) return ctx.res.get(key);
+  const cache=store.get("sp_alb",{});let id=cache[key]||"";
+  if(!id&&a.name){
+    const q=`album:"${String(a.name).replace(/"/g,"")}" artist:"${String(a.artist||"").replace(/"/g,"")}"`,
+      items=plOk(await spGet("/search?type=album&limit=5&q="+encodeURIComponent(q))).albums?.items||[],want=nn(a.name),aw=new Set(plWords(a.artist));
+    const hit=items.find(x=>x&&x.id&&nn(x.name)===want&&(x.artists||[]).some(ar=>plWords(ar.name).some(w=>aw.has(w))));
+    if(hit){id=hit.id;cache[key]=id;store.set("sp_alb",cache)}
+  }
+  ctx.res.set(key,id);return id;
+}
+async function plTracks(id,ctx){ // [{name,uri}] of an album
+  if(ctx.tr.has(id)) return ctx.tr.get(id);
+  let out=[];
+  try{out=await plPages(`/albums/${encodeURIComponent(id)}/tracks?limit=50`,j=>(j.items||[]).filter(x=>x&&x.uri).map(x=>({name:x.name,uri:x.uri})))}
+  catch(e){if(!(e instanceof PlErr&&e.st===404)) throw e}
+  ctx.tr.set(id,out);return out;
+}
+const plItems=id=>plPages(`/playlists/${id}/items?limit=50`,j=>(j.items||[]).map(e=>e?.item?.uri||e?.track?.uri||e?.uri).filter(Boolean));
+async function plDel(id,uris){
+  for(const part of plChunks(uris)){
+    let r=await spSend("DELETE",`/playlists/${id}/items`,{items:part.map(uri=>({uri}))});
+    if(r.status===400) r=await spSend("DELETE",`/playlists/${id}/items`,{tracks:part.map(uri=>({uri}))});
+    plOk(r);
+  }
+}
+const plAdd=async(id,uris)=>{for(const part of plChunks(uris)) plOk(await spSend("POST",`/playlists/${id}/items`,{uris:part}))};
+async function plFind(name,meId){
+  const all=await plPages("/me/playlists?limit=50",j=>j.items||[]);
+  return all.find(p=>p&&p.name===name&&p.owner?.id===meId)?.id||"";
+}
+async function plRun(){
+  const ctx={tr:new Map(),res:new Map(),added:0,removed:0,missing:new Set(),unmatched:0};
+  const meId=plOk(await spGet("/me")).id;if(!meId) throw new PlErr("fail",0);
+  store.set("sp_me",meId);
+  const all=store.get("sp_pl",{}),pl=all[meId]||{},save=()=>store.set("sp_pl",{...store.get("sp_pl",{}),[meId]:pl});
+  const rows=(LIVE?reviews.filter(r=>me&&r.user_id===me.id):reviews).filter(r=>r.album&&!planned(r)&&r.week)
+    .sort((a,b)=>a.week.localeCompare(b.week)||a.id-b.id);
+  const wantL=[],wantF=[],ids=new Set();
+  for(const r of rows){
+    const key=(r.album.name||"")+" · "+(r.album.artist||""),id=await plAlbumId(r.album,ctx),tr=id?await plTracks(id,ctx):[];
+    if(!tr.length){ctx.missing.add(key);continue}
+    ids.add(id);tr.forEach(x=>wantL.push(x.uri));
+    if(r.fav_tracks?.length){
+      const m1=new Map(),m2=new Map();tr.forEach(x=>{if(!m1.has(tk1(x.name))) m1.set(tk1(x.name),x.uri);if(!m2.has(tk2(x.name))) m2.set(tk2(x.name),x.uri)});
+      uniq(r.fav_tracks).forEach(n=>{const u=m1.get(tk1(n))||m2.get(tk2(n));if(u) wantF.push(u);else ctx.unmatched++})
+    }
+  }
+  const managed=new Set(); // every track of an album the club has put in the playlists, now or earlier
+  for(const id of uniq([...ids,...(pl.managed||[])])) (await plTracks(id,ctx)).forEach(x=>managed.add(x.uri));
+  for(const [k,want0] of [["listened",uniq(wantL)],["fav",uniq(wantF)]]){
+    let id=pl[k],items=null;
+    if(id){try{items=await plItems(id)}catch(e){if(!(e instanceof PlErr&&e.st===404)) throw e;id=""}}
+    if(!id){
+      id=await plFind(PLN[k],meId);
+      if(id) items=await plItems(id);
+      else{const j=plOk(await spSend("POST","/me/playlists",{name:PLN[k],public:false,description:t("plDesc")}));if(!j.id) throw new PlErr("fail",0);id=j.id;items=[]}
+    }
+    pl[k]=id;save();
+    const have=new Set(items),wantS=new Set(want0),add=want0.filter(u=>!have.has(u)),rem=uniq(items.filter(u=>managed.has(u)&&!wantS.has(u)));
+    if(rem.length) await plDel(id,rem);
+    if(add.length) await plAdd(id,add);
+    ctx.added+=add.length;ctx.removed+=rem.length;
+  }
+  pl.managed=[...ids];save();
+  return ctx;
+}
+function plResult(c){
+  const bits=[c.added||c.removed?t("plDone",c.added,c.removed):t("plSame")];
+  if(c.missing.size) bits.push(t("plMissing",c.missing.size));
+  if(c.unmatched) bits.push(t("plUnm",c.unmatched));
+  return bits.join(" ");
+}
+function plSay(text){plLast=text;const e=document.getElementById("plmsg");if(e) e.textContent=text;plRefresh()}
+function plLinks(){
+  const id=store.get("sp_me",""),p=store.get("sp_pl",{})[id]||{};
+  return Object.entries(PLN).map(([k,n])=>{const u=p[k]&&safeUrl("https://open.spotify.com/playlist/"+encodeURIComponent(p[k]));return u?`<a href="${esc(u)}" target="_blank" rel="noopener" data-pl="${k}">${esc(n)}</a>`:""}).join("");
+}
+function plRefresh(){const e=document.getElementById("pllinks");if(e) e.innerHTML=plLinks()}
+function plBusyUI(on){const b=document.getElementById("plnow");if(b){b.disabled=on;b.textContent=on?t("plSyncing"):t("plNow")}}
+async function plSync(){ // one run at a time; a save during a run asks for one more run afterwards
+  if(!plCan()||!isMember()) return;
+  if(plBusy){plAgain=true;return}
+  plBusy=true;plBusyUI(true);
+  try{
+    if(Date.now()<spUntil) throw new PlErr("later");
+    plSay(plResult(await plRun()));
+  }catch(e){
+    plAgain=false;
+    plSay(e instanceof PlErr?e.code==="later"?t("plLater"):e.code==="auth"?t("plAuth"):t("plFail",e.st||""):t("plFail",""));
+  }finally{plBusy=false;plBusyUI(false);if(plAgain){plAgain=false;plSync()}}
+}
+const plAuto=()=>{if(plOnNow()&&plCan()) plSync()};
+function plSection(){
+  if(!plCan()) return`<div class="psec pl" id="plsec"><h3 class="c">${t("plTitle")}</h3><p class="sub hint">${t("plConnect")}</p><div class="pact"><button type="button" id="plconn">${t("connectSpotify")}</button></div></div>`;
+  return`<div class="psec pl" id="plsec"><h3 class="c">${t("plTitle")}</h3><p class="sub hint">${t("plHint")}</p>
+   <div class="pact"><button type="button" role="switch" class="sw" id="plsw" aria-checked="${plOnNow()}"><span class="tr" aria-hidden="true"></span>${t("plSwitch")}</button><button type="button" id="plnow"${plBusy?" disabled":""}>${plBusy?t("plSyncing"):t("plNow")}</button></div>
+   <div class="pllinks" id="pllinks">${plLinks()}</div><div class="msg" id="plmsg" role="status">${esc(plLast)}</div></div>`;
+}
+function bindPl(R){
+  const c=R.querySelector("#plconn");if(c) c.onclick=()=>spotifyLogin(null);
+  const sw=R.querySelector("#plsw");if(sw) sw.onclick=()=>{const on=sw.getAttribute("aria-checked")!=="true";sw.setAttribute("aria-checked",on);store.set("plOn",on);if(on) plSync()};
+  const n=R.querySelector("#plnow");if(n) n.onclick=()=>plSync();
+}
 
 /* ---------- stats page (#/stats): plain HTML/CSS charts in the look's own colours ---------- */
 let statUser="";
@@ -1289,7 +1435,7 @@ function editor(w,r,prefill,draft){
     if(!confirm(t("confirmDel"))) return;
     if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
     else store.set("demo",demoRows().filter(x=>x.id!==r.id));
-    d.close();load()});
+    d.close();load().then(plAuto)});
   q("form").onsubmit=async e=>{e.preventDefault();
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
@@ -1301,7 +1447,7 @@ function editor(w,r,prefill,draft){
       if(error){btn.disabled=false;btn.textContent=t("save");return msg(error.message)}}
     else{const all=demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x);
       if(r.id){const i=all.findIndex(x=>x.id===r.id);all[i]={...all[i],...row}}else all.push({...row,id:Date.now()});store.set("demo",all)}
-    d.close();load()};
+    d.close();load().then(plAuto)};
   card();setStatus(status);tracks();showPane(pane);
   if(prefill){q("#link").value=prefill;fetchIt()}
 }
