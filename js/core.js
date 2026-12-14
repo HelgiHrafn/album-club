@@ -124,6 +124,10 @@ const rowsOf=m=>LIVE?reviews.filter(r=>r.user_id===m.user_id):reviews;
 const isOwn=m=>!LIVE||(!!me&&m.user_id===me.id);
 const wk=d=>WEEKS.find(k=>k.date===d);
 const myQueue=()=>reviews.filter(r=>!r.week&&(!LIVE||r.user_id===me?.id));
+const nextFreeWeek=()=>WEEKS.slice(thisWeek().n-1).find(w=>!reviews.some(r=>r.week===w.date&&(!LIVE||r.user_id===me?.id)));
+let surpLast=null; // the last surprise pick, for Undo
+const surpHTML=list=>{const w=nextFreeWeek(),l=surpLast&&reviews.some(r=>r.id===surpLast.id&&r.week)?surpLast:null;
+  return`<div class="surp">${list.length?`<button type="button" id="surp"${w?"":" disabled"} title="${esc(w?t("surpriseHint",w.n):t("noFreeWeek"))}">🎲 ${t("surprise")}</button>`:""}${!w&&list.length?`<span class="sub sm">${t("noFreeWeek")}</span>`:""}${l?`<span class="sub sm" role="status">${esc(t("surprised",l.name,l.n))}</span><button type="button" class="ghost" id="surpUndo">${t("undo")}</button>`:""}</div>`};
 async function setWeek(id,date){ // move an album into a week (or null = back to the queue)
   if(LIVE){const {error}=await sb.from("reviews").update({week:date,updated_at:new Date().toISOString()}).eq("id",id);return error?.message||""}
   store.set("demo",demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x).map(x=>x.id===id?{...x,week:date}:x));return "";

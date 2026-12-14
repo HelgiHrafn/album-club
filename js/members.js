@@ -48,7 +48,7 @@ function profilePage(m){
     <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("cancel")}</button><button class="primary">${t("save")}</button></div></form>`:""}
    ${inv}
    ${own&&isMember()?plSection():""}
-   ${secs.map(([k,list])=>`<div class="psec" data-sec="${k}"><h3 class="c">${t(k)}</h3>${list.length?`<div class="plist">${list.map(item).join("")}</div>`:`<div class="sub">${t("noneYet")}</div>`}</div>`).join("")}
+   ${secs.map(([k,list])=>`<div class="psec" data-sec="${k}"><h3 class="c">${t(k)}</h3>${k==="secQueue"&&own?surpHTML(list):""}${list.length?`<div class="plist">${list.map(item).join("")}</div>`:`<div class="sub">${t("noneYet")}</div>`}</div>`).join("")}
    ${own?`<button type="button" class="ghost" id="addq">＋ ${t("addQueue")}</button>`:""}</section>`);
   bindProfile(m);npOthers();
 }
@@ -56,6 +56,10 @@ function bindProfile(m){
   const R=$("#hero"),$$=s=>R.querySelector(s),pmsg=$$("#pmsg");
   $$("#vw").onclick=()=>{viewing=m.user_id;location.hash="#/"};
   const addq=$$("#addq");if(addq) addq.onclick=()=>editor(null);
+  const sp=$$("#surp");if(sp) sp.onclick=async()=>{const w=nextFreeWeek(),q=myQueue();if(!w||!q.length) return;
+    const r=q[Math.floor(Math.random()*q.length)];sp.disabled=true;const e=await setWeek(r.id,w.date);
+    if(e){sp.disabled=false;pmsg.textContent=e;return}surpLast={id:r.id,name:r.album.name,n:w.n};load()};
+  const su=$$("#surpUndo");if(su) su.onclick=async()=>{const l=surpLast;surpLast=null;if(!l) return;const e=await setWeek(l.id,null);if(e) pmsg.textContent=e;load()};
   const sw=$$("#shsw");if(sw) sw.onclick=async()=>{const on=sw.getAttribute("aria-checked")!=="true";sw.setAttribute("aria-checked",on);await setShare(on)};
   const spc=$$("#spconn");if(spc) spc.onclick=()=>spotifyLogin(null);
   bindPl(R);

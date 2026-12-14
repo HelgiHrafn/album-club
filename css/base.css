@@ -262,7 +262,7 @@ ol.tracks li.l .tn{color:var(--dim)}
 .stat{padding:10px 12px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);min-width:0}
 .stat .lab{margin:0 0 4px;font-size:11px}.stat b{display:block;font-weight:600;overflow-wrap:anywhere}
 .pact{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.psec h3{font:var(--h-sm);margin:26px 0 10px}
+.psec h3{font:var(--h-sm);margin:26px 0 10px}.surp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-2px 0 12px}.surp button{width:auto;flex:none}
 .plist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 .pi{display:flex;gap:12px;padding:10px;border-radius:8px;background:var(--well);border:1px solid var(--well-line);min-width:0}
 .pi .cov{width:72px;flex:none;align-self:flex-start;cursor:inherit}.pi button.cov{cursor:pointer}
