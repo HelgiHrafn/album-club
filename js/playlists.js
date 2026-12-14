@@ -31,6 +31,8 @@ async function plAlbumId(a,ctx){ // Spotify album id, or "" when it can't be fou
   }
   ctx.res.set(key,id);return id;
 }
+// a trimmed album (tracks removed in the editor) keeps only the Spotify tracks whose names are still on it
+const plKeep=(tr,a)=>a?.trimmed&&a.tracks?.length?tr.filter(x=>a.tracks.some(n=>tk1(n)===tk1(x.name)||tk2(n)===tk2(x.name))):tr;
 async function plTracks(id,ctx){ // [{name,uri}] of an album
   if(ctx.tr.has(id)) return ctx.tr.get(id);
   let out=[];
@@ -60,7 +62,7 @@ async function plRun(){
     .sort((a,b)=>a.week.localeCompare(b.week)||a.id-b.id);
   const wantL=[],wantF=[],ids=new Set();
   for(const r of rows){
-    const key=(r.album.name||"")+" · "+(r.album.artist||""),id=await plAlbumId(r.album,ctx),tr=id?await plTracks(id,ctx):[];
+    const key=(r.album.name||"")+" · "+(r.album.artist||""),id=await plAlbumId(r.album,ctx),tr=id?plKeep(await plTracks(id,ctx),r.album):[];
     if(!tr.length){ctx.missing.add(key);continue}
     ids.add(id);tr.forEach(x=>wantL.push(x.uri));
     if(r.fav_tracks?.length){

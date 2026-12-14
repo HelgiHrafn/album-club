@@ -19,8 +19,8 @@ async function lpPoll(){
     const infos=[];
     for(const r of rows){ // album ids (search for non-Spotify albums) and track ids, resolved once per page load
       const aid=await plAlbumId(r.album,lpCtx);if(!aid||infos.some(x=>x.aid===aid)) continue;
-      const tr=await plTracks(aid,lpCtx);
-      infos.push({aid,ids:new Set(tr.map(x=>String(x.uri).split(":").pop())),total:tr.length||r.album.tracks?.length||0});
+      const tr=plKeep(await plTracks(aid,lpCtx),r.album),trim=!!r.album.trimmed;
+      infos.push({aid,trim,ids:new Set(tr.map(x=>String(x.uri).split(":").pop())),total:tr.length||r.album.tracks?.length||0});
     }
     if(!infos.length) return;
     const fresh=infos.some(x=>!(x.aid in lp.albums)); // a newly planned album: look at the whole window again, not only after the cursor
@@ -29,7 +29,7 @@ async function lpPoll(){
     for(const it of j.items||[]){
       const tr=it?.track,ms=Date.parse(it?.played_at);if(!tr?.id) continue;
       if(ms>newest) newest=ms;
-      for(const x of infos) if(tr.album?.id===x.aid||x.ids.has(tr.id)){const a=lp.albums[x.aid]||(lp.albums[x.aid]=[]);if(!a.includes(tr.id)&&a.length<500) a.push(tr.id)}
+      for(const x of infos) if((!x.trim&&tr.album?.id===x.aid)||x.ids.has(tr.id)){const a=lp.albums[x.aid]||(lp.albums[x.aid]=[]);if(!a.includes(tr.id)&&a.length<500) a.push(tr.id)}
     }
     lp.after=newest;
     const keep=new Set(infos.map(x=>x.aid));
