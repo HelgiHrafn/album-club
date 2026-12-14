@@ -1,0 +1,242 @@
+/* ---------- dialogs ---------- */
+{const d=$("#dlg");let downOut=false;
+ const outside=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+ d.addEventListener("pointerdown",e=>downOut=e.target===d&&outside(e));
+ d.addEventListener("click",e=>{if(downOut&&e.target===d&&outside(e)) d.close();downOut=false})}
+function shell(w,body){
+  const d=$("#dlg");
+  d.innerHTML=`<button type="button" class="xclose x" aria-label="${t("close")}" title="${t("close")}">×</button><div class="dh"><div class="kick">${w?`${t("week")} ${w.n} · ${esc(range(w))}`:t("queue")}</div>${w?`<div class="theme-line" id="dth"></div>`:""}</div>${body}`;
+  if(w) themeLine(d.querySelector("#dth"),w);
+  d.querySelectorAll(".x").forEach(b=>b.onclick=()=>d.close());
+  if(!d.open) d.showModal();
+  arm(d);d.scrollTop=0;return d;
+}
+function openWeek(w){
+  const rows=weekRows(w);
+  if(!rows.length) return mine()?editor(w):undefined;
+  if(rows.length===1) return mine()?editor(w,rows[0]):viewer(w,rows[0]);
+  weekView(w);
+}
+function openReview(w,id){const r=weekRows(w).find(x=>x.id===id);if(r) mine()?editor(w,r):viewer(w,r)}
+function back(w){return weekRows(w).length>1?weekView(w):openWeek(w)}
+
+function weekView(w){
+  const rows=weekRows(w);
+  const d=shell(w,`<div class="alist">${rows.map(r=>`<button type="button" class="arow${planned(r)?" planned":""}" data-id="${r.id}"><img src="${esc(coverSrc(r.album))}" alt="">
+    <span><b>${esc(r.album.name)}</b><br><span class="sub">${esc(r.album.artist)}</span><br>${planned(r)?`<span class="pill pl">${t("planned")}</span>`:veil(r)?lockTag(r):r.score?starsHTML(r.score,"sm"):""}</span></button>`).join("")}</div>
+    ${mine()?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
+    <div class="foot"><span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
+  d.querySelectorAll(".arow").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
+  d.querySelector("#another")?.addEventListener("click",()=>editor(w));
+}
+
+const stageHTML=(a,d=stageDir())=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
+  <div class="rec"><img class="lay" src="${d}record.webp" alt="">${a?`<img class="label" src="${esc(coverSrc(a))}" alt=""><span class="hole"></span>`:""}</div>
+  <img class="lay" src="${d}back.webp" alt="">${a?`<img class="cover" src="${esc(coverSrc(a))}" alt=""><img class="lay shade" src="${d}shade.webp" alt="">`:""}
+  <img class="lay" src="${d}thumbs.webp" alt=""></div></div></div>`;
+const albumCard=(a,pl)=>latex()?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
+  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div>`:""}</div>`
+  :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(coverSrc(a))}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
+  <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div></div>`:"";
+function trackList(a,fav,least,edit){
+  if(!a?.tracks?.length) return "";
+  return `<div class="lab trk-h"><span>${t("tracks")}</span>${edit?`<span>${HEART} ${fav.length} ${DOWN} ${least.length}</span>`:""}</div>
+  <ol class="tracks">${a.tracks.map((n,i)=>{const f=fav.includes(n),l=least.includes(n);return`<li class="${f?"f":""}${l?" l":""}"><span class="no">${i+1}</span><span class="tn">${esc(n)}</span>
+  ${edit?`<button type="button" class="tg fav${f?" on":""}" data-i="${i}" data-k="fav" aria-pressed="${f}" aria-label="${t("fav")}: ${esc(n)}">${HEART}</button>
+  <button type="button" class="tg least${l?" on":""}" data-i="${i}" data-k="least" aria-pressed="${l}" aria-label="${t("least")}: ${esc(n)}">${DOWN}</button>`
+  :f?`<span class="tg fav on" aria-label="${t("fav")}">${HEART}</span>`:l?`<span class="tg least on" aria-label="${t("least")}">${DOWN}</span>`:""}</li>`}).join("")}</ol>`;
+}
+
+function viewer(w,r){
+  const rows=weekRows(w),pl=planned(r),vl=veil(r);
+  const chips=(k,arr)=>arr?.length?`<div class="lab">${t(k)}</div><div class="chips">${arr.map(n=>`<span class="chip ${k}">${k==="favs"?HEART:DOWN}${esc(n)}</span>`).join("")}</div>`:"";
+  const d=shell(w,`${albumCard(r.album,pl)}
+  <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:vl?lockTag(r):r.score?starsHTML(r.score,"lg"):""}${!pl&&!vl&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}</div>
+  ${r.first_listen===true?`<div class="tag">${t("firstListen")}</div>`:r.first_listen===false?`<div class="tag">${t("heardBefore")}</div>`:""}
+  ${!pl&&!vl&&r.thoughts?fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(14 * 1.6em + 30px)"):""}
+  ${pl||vl?"":chips("favs",r.fav_tracks)+chips("leasts",r.least_tracks)}
+  ${r.picked_by?`<div class="lab">${t("pickedBy")}</div><div>${esc(r.picked_by)}</div>`:""}
+  ${trackList(r.album,pl||vl?[]:r.fav_tracks||[],pl||vl?[]:r.least_tracks||[],false)}
+  <div class="foot">${rows.length>1?`<button type="button" id="back">‹ ${t("back")}</button>`:""}<span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
+  d.querySelector("#back")?.addEventListener("click",()=>weekView(w));
+}
+
+function clubHTML(a){ // the club's view of the album I'm editing: hidden until I have rated it
+  if(!LIVE||!me||!a) return "";
+  const rs=reviews.filter(x=>x.user_id!==me.id&&!planned(x)&&x.week&&sameAlbum(x.album,a)),by=new Map();
+  rs.forEach(x=>{const o=by.get(x.user_id);if(!o||x.id>o.id) by.set(x.user_id,x)});
+  const list=[...by.values()].filter(hasRating).sort((x,y)=>nameOf(x.user_id).localeCompare(nameOf(y.user_id))),n=list.filter(x=>x.score).length;
+  if(!list.length) return "";
+  const head=`<div class="lab">${t("clubSec")}</div>`;
+  if(!iRated(a)) return n?`<div class="club">${head}<p class="sub lockline"><span class="lock">${LOCK}<span>${t("clubRatedN",n)}</span></span></p></div>`:"";
+  const sc=new Map(list.filter(x=>x.score).map(x=>[x.user_id,x.score]));
+  reviews.filter(x=>x.user_id===me.id&&!planned(x)&&x.score&&sameAlbum(x.album,a)).forEach(x=>sc.set(me.id,x.score));
+  const v=[...sc.values()],avg=v.reduce((p,c)=>p+c,0)/(v.length||1);
+  return`<div class="club">${head}${v.length?`<div class="cavg">${starsHTML(avg,"sm")}<b>${(avg/2).toFixed(1)}</b><span class="sub sm">· ${t("clubN",v.length)}</span></div>`:""}
+  ${list.map(x=>{const m=members.find(y=>y.user_id===x.user_id)||{name:"?",handle:""};
+   return`<div class="crow">${mono(m)}<div class="cn"><a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a>${x.score?starsHTML(x.score,"sm"):""}${x.replay?`<span class="tag">${t("replay")} ${t(x.replay)}</span>`:""}</div>
+   <div>${x.thoughts?fold(`<p class="quote">${esc(x.thoughts)}</p>`,"6em"):""}</div></div>`}).join("")}</div>`;
+}
+function editor(w,r,prefill,draft){
+  r=r||{};const rows=w?weekRows(w):[],src={...r,...(draft||{})},queue=!r.id&&w?myQueue():[];
+  let album=r.album,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
+  let status=w?src.status||"planned":"planned";
+  const home=w?w.date:"",back0=w?w.date:thisWeek().date;let sel=typeof draft?.week==="string"&&(draft.week===""||wk(draft.week))?draft.week:home;
+  let first=src.first_listen??null;
+  const man=r.album?.source==="manual"?r.album:{};
+  const stored=store.get("albumSource",null),osrc=r.album?.source;
+  let pane=osrc==="musicbrainz"?"search":osrc==="manual"?"manual":r.album||prefill||draft?"spotify":!C.SPOTIFY_CLIENT_ID?"search":["spotify","search","manual"].includes(stored)?stored:"spotify";
+  const showBack=w&&(r.id?rows.length>1:rows.length>0);
+  const d=shell(w,`<form novalidate>
+  ${queue.length?`<div id="fq"><div class="lab">${t("fromQueue")}</div><div class="alist">${queue.map(x=>`<button type="button" class="arow" data-id="${x.id}"><img src="${esc(coverSrc(x.album))}" alt=""><span><b>${esc(x.album.name)}</b><br><span class="sub">${esc(x.album.artist)}</span></span></button>`).join("")}</div></div>`:""}
+  <div class="seg" id="srcseg" role="group" aria-label="${t("srcLabel")}">${["spotify","search","manual"].map(p=>`<button type="button" data-p="${p}" aria-pressed="${pane===p}">${t("src_"+p)}</button>`).join("")}</div>
+  <div class="pane" id="p-spotify"><label>${t("link")}<div class="row"><input id="link" placeholder="https://open.spotify.com/album/…" autocomplete="off" inputmode="url"><button type="button" id="fetch">${t("load")}</button></div></label></div>
+  <div class="pane" id="p-search"><label>${t("searchLabel")}<div class="row"><input id="sq" placeholder="${t("searchPh")}" autocomplete="off"><button type="button" id="sgo">${t("searchGo")}</button></div></label><div class="alist sres" id="sres" role="status"></div></div>
+  <div class="pane" id="p-manual">
+   <label>${t("mTitle")} *<input id="m-name" maxlength="200" autocomplete="off" value="${esc(man.name)}"></label>
+   <label>${t("mArtist")} *<input id="m-artist" maxlength="200" autocomplete="off" value="${esc(man.artist)}"></label>
+   <label>${t("mYear")}<input id="m-year" maxlength="10" inputmode="numeric" autocomplete="off" value="${esc(man.year)}"></label>
+   <label>${t("mCover")}<input id="m-cover" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://…" value="${esc(man.cover)}"></label>
+   <label>${t("mUrl")}<input id="m-url" maxlength="500" inputmode="url" autocomplete="off" placeholder="${t("mUrlPh")}" value="${esc(man.url)}"></label>
+   <label>${t("mTracks")}<textarea id="m-tracks" rows="5">${esc((man.tracks||[]).join("\n"))}</textarea></label>
+   <button type="button" id="m-use">${t("mUse")}</button></div>
+  <div id="card"></div>
+  <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${WEEKS.map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
+  <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
+  <div id="lsec">
+   <div class="rate"><div><div class="lab">${t("rating")}</div><div class="rater" id="rater"></div></div>
+   <div><div class="lab">${t("replay")}</div><div class="seg" id="replay">${["Yes","Maybe","No"].map(o=>`<button type="button" data-v="${o}" aria-pressed="${replay===o}">${t(o)}</button>`).join("")}</div></div></div>
+   <div id="club"></div>
+   <label>${t("thoughts")}<textarea name="thoughts" rows="7" placeholder="${t("thoughtsPh")}">${esc(src.thoughts)}</textarea></label>
+   <div id="trk"></div>
+  </div>
+  <div class="sub sm" id="phint" style="margin-top:10px">${t("plannedHint")}</div>
+  <div><div class="lab">${t("firstListen")}?</div><div class="seg" id="first">
+  ${[[true,"firstListen"],[false,"heardBefore"]].map(([v,k])=>`<button type="button" data-v="${v}" aria-pressed="${first===v}">${t(k)}</button>`).join("")}
+  </div></div>
+  <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label>
+  <div class="msg" role="status"></div>
+  ${r.id&&w?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
+  <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button>`:""}
+  <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></form>`);
+  const q=s=>d.querySelector(s),msg=m=>q(".msg").textContent=m;
+
+  const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
+  const club=()=>{const c=q("#club");c.innerHTML=clubHTML(album);arm(c)};
+  const showSel=()=>{const o=q("#wk");o.value=sel;q("#whint").textContent=sel===home?"":sel?t("moveWeek").replace("{n}",wk(sel).n):t("moveQueue");q("#phint").hidden=status!=="planned"||!sel};
+  const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#wk").options[0].disabled=s==="listened";if(s==="listened"&&!sel) sel=back0;showSel();club();
+    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned")};
+  q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
+  q("#wk").onchange=e=>{sel=e.target.value;msg("");showSel()};
+  function tracks(focus){
+    q("#trk").innerHTML=trackList(album,fav,least,true);
+    q("#trk").querySelectorAll(".tg").forEach(b=>b.onclick=()=>{
+      const n=album.tracks[b.dataset.i],[list,other]=b.dataset.k==="fav"?[fav,least]:[least,fav];
+      if(list.includes(n)) list.splice(list.indexOf(n),1);
+      else{list.push(n);if(other.includes(n)) other.splice(other.indexOf(n),1)}
+      msg("");tracks(`.tg[data-i="${b.dataset.i}"][data-k="${b.dataset.k}"]`)});
+    if(focus) q("#trk "+focus)?.focus();
+  }
+  // stars: click a star's left half for a half-star, click the current value again to clear
+  const rater=q("#rater");
+  rater.innerHTML=starsHTML(score);
+  const st=rater.querySelector(".stars");
+  st.tabIndex=0;st.setAttribute("role","slider");st.setAttribute("aria-label",t("rateLabel"));
+  st.setAttribute("aria-valuemin","0");st.setAttribute("aria-valuemax","5");
+  const paint=v=>st.style.setProperty("--v",v*10+"%");
+  const setScore=v=>{score=Math.max(0,Math.min(10,v));paint(score);st.setAttribute("aria-valuenow",score/2);st.setAttribute("aria-valuetext",half(score))};
+  const at=e=>{const b=st.getBoundingClientRect();return Math.max(1,Math.min(10,Math.ceil((e.clientX-b.left)/b.width*10)))};
+  st.onpointermove=e=>{if(e.pointerType==="mouse") paint(at(e))};
+  st.onpointerleave=()=>paint(score);
+  st.onclick=e=>{const v=at(e);setScore(v===score?0:v)};
+  st.onkeydown=e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(k){e.preventDefault();setScore(score+k)}
+    else if(e.key==="Home"||e.key==="Delete"||e.key==="Backspace"){e.preventDefault();setScore(0)}else if(e.key==="End"){e.preventDefault();setScore(10)}};
+  setScore(score);
+  q("#replay").querySelectorAll("button").forEach(b=>b.onclick=()=>{replay=replay===b.dataset.v?"":b.dataset.v;
+    q("#replay").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===replay))});
+  q("#first").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const value=b.dataset.v==="true";
+    first=first===value?null:value;
+    q("#first").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===String(first)));
+  });
+
+  const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,fav_tracks:fav,least_tracks:least});
+  async function fetchIt(){
+    const link=q("#link").value.trim(),id=albumId(link);
+    if(!id) return msg(t("badLink"));
+    if(!C.SPOTIFY_CLIENT_ID) return msg(t("noClient"));
+    msg(t("loading"));
+    try{const a=await getAlbum(id,{week:w?w.date:null,link,id:r.id??null,draft:draftNow()});
+      if(a) setAlbum(a)}
+    catch(e){msg(e.message)}
+  }
+  function setAlbum(a){album=a;fav=fav.filter(n=>a.tracks.includes(n));least=least.filter(n=>a.tracks.includes(n));card();tracks();club();msg("")}
+  const showPane=p=>{pane=p;q("#srcseg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p));
+    ["spotify","search","manual"].forEach(k=>q("#p-"+k).hidden=k!==p)};
+  q("#srcseg").querySelectorAll("button").forEach(b=>b.onclick=()=>{store.set("albumSource",b.dataset.p);showPane(b.dataset.p);msg("")});
+  // MusicBrainz search
+  const TYPES={Album:"tAlbum",EP:"tEP",Single:"tSingle"},sres=q("#sres");let groups=[],busy=false;
+  const credit=g=>(g["artist-credit"]||[]).map(c=>(c.name||c.artist?.name||"")+(c.joinphrase||"")).join("");
+  async function search(){
+    const text=q("#sq").value.trim();if(!text||busy) return;
+    busy=true;sres.innerHTML="";msg(t("loading"));
+    try{const j=await mb("release-group?query="+encodeURIComponent(text)+"&fmt=json&limit=8");groups=(j["release-groups"]||[]).slice(0,8);
+      msg(groups.length?"":t("noResults"));
+      sres.innerHTML=groups.map((g,i)=>`<button type="button" class="arow" data-i="${i}"><img src="https://coverartarchive.org/release-group/${esc(g.id)}/front-250" alt="" loading="lazy">
+        <span><b>${esc(g.title)}</b><br><span class="sub">${esc(credit(g))}${g["first-release-date"]?" · "+esc(g["first-release-date"].slice(0,4)):""}${TYPES[g["primary-type"]]?" · "+t(TYPES[g["primary-type"]]):""}</span></span></button>`).join("");
+      sres.querySelectorAll("img").forEach(im=>im.onerror=()=>{im.onerror=null;im.src=PH});
+      sres.querySelectorAll(".arow").forEach(b=>b.onclick=()=>pick(groups[+b.dataset.i]));
+    }catch(e){msg(e.message)}
+    busy=false;
+  }
+  const imgOk=u=>new Promise(ok=>{const im=new Image(),to=setTimeout(()=>ok(false),6000);im.onload=()=>{clearTimeout(to);ok(true)};im.onerror=()=>{clearTimeout(to);ok(false)};im.src=u});
+  async function pick(g){
+    if(!g||busy) return;busy=true;msg(t("loading"));
+    try{const j=await mb("release?release-group="+encodeURIComponent(g.id)+"&inc=recordings&fmt=json&limit=25");
+      const n=x=>(x.media||[]).reduce((m,d)=>m+(d.tracks||[]).length,0);
+      const rel=[...(j.releases||[])].sort((x,y)=>(y.status==="Official")-(x.status==="Official")||(x.date||"9999").localeCompare(y.date||"9999")||n(y)-n(x))[0];
+      const tr=(rel?.media||[]).flatMap(d=>(d.tracks||[]).map(x=>x.title)).filter(Boolean).map(x=>x.slice(0,200));
+      const cover="https://coverartarchive.org/release-group/"+g.id+"/front-500";
+      setAlbum({source:"musicbrainz",id:g.id,name:g.title,artist:credit(g),year:(g["first-release-date"]||"").slice(0,4),
+        cover:await imgOk(cover)?cover:"",url:"https://musicbrainz.org/release-group/"+g.id,tracks:tr});
+    }catch(e){msg(e.message)}
+    busy=false;
+  }
+  q("#sgo").onclick=search;
+  q("#sq").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();search()}};
+  // manual entry
+  q("#m-use").onclick=()=>{
+    const v=id=>q("#"+id).value.trim(),name=v("m-name").slice(0,200),artist=v("m-artist").slice(0,200),cover=v("m-cover"),url=v("m-url");
+    if(!name||!artist) return msg(t("mNeed"));
+    if(cover&&!safeUrl(cover)) return msg(t("mBadCover"));
+    if(url&&!safeUrl(url)) return msg(t("mBadUrl"));
+    setAlbum({source:"manual",id:"",name,artist,year:v("m-year").slice(0,10),cover,url,
+      tracks:q("#m-tracks").value.split("\n").map(x=>x.trim().slice(0,200)).filter(Boolean).slice(0,100)});
+  };
+  q("#fetch").onclick=fetchIt;
+  q("#link").onpaste=()=>setTimeout(fetchIt);
+  q("#link").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fetchIt()}};
+  q("#back")?.addEventListener("click",()=>back(w));
+  d.querySelectorAll("#fq .arow").forEach(b=>b.onclick=async()=>{const e=await setWeek(+b.dataset.id,w.date);if(e) return msg(e);d.close();load()});
+  q("#another")?.addEventListener("click",()=>editor(w));
+  q("#del")?.addEventListener("click",async()=>{
+    if(!confirm(t("confirmDel"))) return;
+    if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
+    else store.set("demo",demoRows().filter(x=>x.id!==r.id));
+    d.close();load().then(plAuto)});
+  q("form").onsubmit=async e=>{e.preventDefault();
+    if(!album) return msg(t("loadFirst"));
+    const f=new FormData(e.target),btn=q("#save");
+    if(!sel&&status==="listened") return msg(t("queueListened"));
+    const row={week:sel||null,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
+      picked_by:f.get("picked_by").trim()||null,fav_tracks:fav,least_tracks:least,updated_at:new Date().toISOString()};
+    btn.disabled=true;btn.textContent=t("saving");
+    if(LIVE){const {error}=r.id?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,user_id:me.id});
+      if(error){btn.disabled=false;btn.textContent=t("save");return msg(error.message)}}
+    else{const all=demoRows().map(norm).map(({first_impression,verdict,best_track,skip_track,...x})=>x);
+      if(r.id){const i=all.findIndex(x=>x.id===r.id);all[i]={...all[i],...row}}else all.push({...row,id:Date.now()});store.set("demo",all)}
+    d.close();load().then(plAuto)};
+  card();setStatus(status);tracks();showPane(pane);
+  if(prefill){q("#link").value=prefill;fetchIt()}
+}
+

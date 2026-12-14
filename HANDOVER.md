@@ -41,13 +41,29 @@ the link can read. A friend or two may get their own logins later.
 ## Files
 | File | Purpose |
 | --- | --- |
-| `index.html` | Whole app: UI, Supabase calls, Spotify PKCE login, EN/IS text |
+| `index.html` | Page head, body markup, then the script tags (no inline css or js) |
+| `css/base.css` | Base styles and looks A-C |
+| `css/look-d.css` | Look D/E (paper, black latex) and the late media queries |
+| `js/i18n.js` | Globals (`C`, `LIVE`, `sb`, `$`, `esc`, `store`) and EN/IS text (`T`, `lang`, `t`) |
+| `js/core.js` | Looks, weeks, icons, data and state, same-album and club visibility, routes, header menu, page, themes |
+| `js/auth.js` | Sign in, join with an invite |
+| `js/members.js` | Members and profile pages |
+| `js/spotify.js` | Spotify scopes, now playing, sharing with the club |
+| `js/playlists.js` | Spotify playlists (Listened, Favourites) |
+| `js/stats.js` | Stats page |
+| `js/spotify-auth.js` | Spotify PKCE login, cover/link helpers, MusicBrainz |
+| `js/editor.js` | Dialogs and the album editor |
+| `js/main.js` | Start-up (invite link, PKCE return, `load()`) |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
 | `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
 | `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify; `--only=test,signed,join,spotify,header` runs just those parts |
 | `README.md` | Setup steps |
+
+**Load order.** The js files are plain classic scripts (no modules, `defer` or `async`) that share one global scope, loaded in the order above; the order matters. A function or constant used by a statement that runs at load (not inside a function) must be declared in the same file or an earlier one. Functions used only inside other functions can live anywhere. New code: put it in the file for its section and keep the sections in this order.
+
+**Cache-buster.** Every local css/js link in `index.html` ends in `?v=1` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
 
 ## Decisions
 - External static hosting: a claude.ai page can't fetch from Spotify.
