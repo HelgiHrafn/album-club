@@ -4,10 +4,12 @@ let lp=store.get("lp",null);if(!lp||lp.v!==1||typeof lp.albums!=="object") lp={v
 lp.tot=lp.tot||{};
 const lpCtx={tr:new Map(),res:new Map()};
 let lpBusy=false,lpDead=false,lpLast=0,lpSig="";
+const lpWho=()=>{if(LIVE&&me&&lp.who!==me.id){lp={v:1,after:0,albums:{},tot:{},who:me.id};store.set("lp",lp)}};
 const lpOwn=r=>!LIVE||!!(me&&r.user_id===me.id);
 const lpRows=()=>reviews.filter(r=>r.album&&planned(r)&&r.week&&lpOwn(r));
 const lpAid=a=>(a.source||"spotify")==="spotify"&&a.id?a.id:store.get("sp_alb",{})[(a.name||"")+"|"+(a.artist||"")]||""; // same cache key as plAlbumId
 async function lpPoll(){
+  lpWho();
   if(lpBusy||lpDead||spForbidden||!hasScope(LPS)||!isMember()||document.visibilityState!=="visible"||Date.now()<spUntil) return;
   const rows=lpRows();if(!rows.length) return;
   const sig=rows.map(r=>r.id+":"+(r.album.id||"")+(r.album.name||"")).join("|"),now=Date.now();
@@ -38,6 +40,7 @@ async function lpPoll(){
   finally{lpBusy=false}
 }
 function lpInner(r,ed,sp){ // the progress line of one planned album, "" when there is nothing to show
+  lpWho();
   if(!hasScope(LPS)) return ed&&lpRows().length?`<a href="#" class="lpc" data-lpconn>${t("lpConn")}</a>`:"";
   if(!r||!planned(r)||!r.week||!lpOwn(r)) return "";
   const aid=lpAid(r.album),total=lp.tot[aid]||r.album.tracks?.length||0,n=Math.min((lp.albums[aid]||[]).length,total);
