@@ -1,9 +1,10 @@
-"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header]
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
 3. Joining with an invite link.
 4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase).
-5. Spotify playlists (Listened and Favourites) against an in-memory fake of the playlist, album and search endpoints."""
+5. Spotify playlists (Listened and Favourites) against an in-memory fake of the playlist, album and search endpoints.
+6. Club ratings (--only=club): others' scores stay hidden until you rate the album; club average; agreement on the stats page."""
 import re, base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
@@ -774,12 +775,12 @@ async def spotify_feature(b, name, width):
     await expect(pg.locator(".hrow .hn").first).to_have_text("3")                    # Alpha x2 + Gamma
     await expect(pg.locator(".hrow")).to_have_count(5)
     await expect(pg.locator(".mrow")).to_have_count(4)
-    await expect(pg.locator(".mrow", has_text="Anna")).to_contain_text("Epsilon")
+    await expect(pg.locator(".mrow", has_text="Anna")).to_contain_text("Rate it to see")   # Epsilon is Anna's best but Helgi has not rated it
     await expect(pg.locator("#disagree .drow")).to_have_count(1)
     await expect(pg.locator("#disagree .drow")).to_contain_text("Alpha"); await expect(pg.locator("#disagree .drow")).to_contain_text("spread 3.0")
     await expect(pg.locator("#disagree .drow")).to_contain_text("Helgi 4½"); await expect(pg.locator("#disagree .drow")).to_contain_text("Anna 1½")
     cards = [c.lower() for c in await pg.locator(".scard").all_inner_texts()]
-    assert any("top albums" in c and "epsilon" in c for c in cards) and any("lowest rated" in c and "delta" in c for c in cards), "ranking cards"
+    assert any("top albums" in c and "beta" in c and "epsilon" not in c for c in cards) and not any("lowest rated" in c for c in cards), "ranking cards"   # only the 5 albums Helgi rated count: no separate lowest list
     # Spotify section (nothing is saved): top artists/tracks, recently played, range switch
     await expect(pg.locator("#splists .scard")).to_have_count(3)
     await expect(pg.locator("#splists .scard").first.locator(".srow")).to_have_count(5)
@@ -1045,6 +1046,136 @@ async def header_tests(b):
         assert not errs, errs
         await pg.close()
 
+def club_world(session="{user:{id:'u1',email:'h@example.com'}}", only=None):
+    """Four members (Helgi = me, Anna, Bjorn, Cleo) sharing albums: Spotify id match (Alpha), name|artist match with different casing / (Deluxe) (Alpha by Cleo, Gamma, Beta)."""
+    cv = SVG.format("teal")
+    def rv(i, uid, wk, name, artist, score, src="spotify", aid=None, thoughts="", replay=None, status="listened"):
+        a = {"name": name, "artist": artist, "year": "2020", "cover": cv, "source": src, "tracks": []}
+        if aid: a["id"] = aid
+        return {"id": i, "user_id": uid, "week": wk, "status": status, "score": score, "first_listen": None, "album": a, "thoughts": thoughts, "replay": replay, "fav_tracks": [], "least_tracks": []}
+    rows = [rv(1, "u1", "2026-12-07", "Alpha", "Artist X", 9, aid="A1", thoughts="Helgi on Alpha"),
+            rv(2, "u2", "2026-12-07", "Alpha", "Artist X", 3, aid="A1", thoughts="Anna on Alpha", replay="No"),
+            rv(3, "u3", "2026-12-07", "Alpha", "Artist X", 7, aid="A1", thoughts="Bjorn on Alpha", replay="Maybe"),
+            rv(4, "u4", "2026-12-07", "ALPHA (Deluxe Edition)", "artist x", 5, "musicbrainz", "mb1", thoughts="Cleo on Alpha"),
+            rv(5, "u1", "2026-12-14", "Beta", "Artist Y", None, aid="B1"),
+            rv(6, "u2", "2026-12-14", "Beta", "Artist Y", 8, aid="B1", thoughts="Anna on Beta"),
+            rv(7, "u3", "2026-12-14", "beta", "artist y", 6, "manual", thoughts="Bjorn on Beta"),
+            rv(8, "u1", "2026-12-21", "Gamma", "Artist X", 5, aid="G1"), rv(9, "u2", "2026-12-21", "GAMMA - Remastered 2011", "Artist X", 5, "manual"),
+            rv(10, "u1", "2026-12-28", "Delta", "Artist Z", 2, aid="D1"), rv(11, "u3", "2026-12-28", "Delta", "Artist Z", 10, aid="D1"),
+            rv(12, "u1", "2027-01-04", "Eta", "Artist V", 6, aid="H1"), rv(13, "u2", "2027-01-04", "Eta", "Artist V", 7, aid="H1"),
+            rv(14, "u2", "2027-01-11", "Epsilon", "Artist Q", 10, aid="E1", thoughts="Anna on Epsilon"), rv(15, "u3", "2027-01-11", "Epsilon", "Artist Q", 4, aid="E1")]
+    if only: rows = [r for r in rows if r["user_id"] in only]
+    sb = FAKE_SB.replace("session=null,nid=1", f"session={session},nid=1").replace("reviews:[],", "reviews:" + json.dumps(rows) + ",")
+    return sb.replace("{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}", "{user_id:'u1',name:'Helgi',handle:'helgi',bio:null},{user_id:'u2',name:'Anna',handle:'anna',bio:null},{user_id:'u3',name:'Bjorn',handle:'bjorn',bio:null},{user_id:'u4',name:'Cleo',handle:'cleo',bio:null}")
+
+async def club_ratings(b, name, width):
+    async def start(sb, lang="en", hash_="", look="A"):
+        pg, errs = await page(b, width, SBCFG, sb)
+        await pg.add_init_script(f"localStorage.setItem('lang','{lang}');localStorage.setItem('look','{look}')")
+        await pg.goto("http://127.0.0.1:8765/" + hash_); await pg.wait_for_timeout(1000)
+        return pg, errs
+    async def tile(pg, wk):
+        await pg.click(f"[data-w='{wk}']"); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.wait_for_timeout(300)
+    # 1. I have not rated Beta: only a count, no scores or text
+    pg, errs = await start(club_world())
+    await tile(pg, "2026-12-14")
+    await expect(pg.locator("#club")).to_contain_text("2 members have rated this. Rate it to see.")
+    club = await pg.locator("#club").inner_text(); dlg = await pg.locator("dialog").inner_text()
+    assert "Anna on Beta" not in dlg and "Bjorn on Beta" not in dlg and "4.0" not in club and "8" not in club.replace("2 members", ""), dlg
+    await expect(pg.locator("#club .stars")).to_have_count(0); await expect(pg.locator("#club .crow")).to_have_count(0)
+    await pg.screenshot(path=f"{OUT}/{name}-club-unrated.png")
+    # 2. rate it (End = 5 stars): on the next open the club is revealed, average of 10, 8, 6 = 4.0
+    await pg.focus("#rater .stars"); await pg.keyboard.press("End"); await pg.click("#save"); await pg.wait_for_timeout(500)
+    await tile(pg, "2026-12-14")
+    await expect(pg.locator("#club .cavg b")).to_have_text("4.0"); await expect(pg.locator("#club .cavg")).to_contain_text("3 members")
+    await expect(pg.locator("#club .crow")).to_have_count(2); await expect(pg.locator("#club")).to_contain_text("Anna on Beta")
+    assert not errs, errs
+    await pg.close()
+    # 3. Alpha (rated): all three others, matched by Spotify id and by name|artist (case, "(Deluxe Edition)"), average (9+3+7+5)/4 = 3.0
+    pg, errs = await start(club_world())
+    await tile(pg, "2026-12-07")
+    await expect(pg.locator("#club .crow")).to_have_count(3)
+    await expect(pg.locator("#club .cavg b")).to_have_text("3.0"); await expect(pg.locator("#club .cavg")).to_contain_text("4 members")
+    txt = await pg.locator("#club").inner_text()
+    for s_ in ("Anna", "Bjorn", "Cleo", "Anna on Alpha", "Bjorn on Alpha", "Cleo on Alpha", "Replay? No", "Replay? Maybe"): assert s_ in txt, (s_, txt)
+    await expect(pg.locator("#club .crow .stars")).to_have_count(3)
+    await expect(pg.locator("#club a[href='#/u/anna']")).to_have_count(1)
+    await pg.screenshot(path=f"{OUT}/{name}-club-rated-A.png")
+    assert not errs, errs
+    await pg.close()
+    # looks D (light, dark) and E with the dialog open
+    for look, scheme in (("D", "light"), ("D", "dark"), ("E", "dark")):
+        pg, errs = await start(club_world(), look=look)
+        await pg.emulate_media(color_scheme=scheme); await pg.wait_for_timeout(700)
+        await tile(pg, "2026-12-07"); await expect(pg.locator("#club .crow")).to_have_count(3)
+        assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "club overflow " + look
+        await pg.locator("#club .crow").nth(2).scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
+        await pg.screenshot(path=f"{OUT}/{name}-club-rated-{look}-{scheme}.png"); assert not errs, errs; await pg.close()
+    # 4. Another member's page: Alpha (I rated it) is visible, Beta (unrated) and Epsilon are hidden
+    pg, errs = await start(club_world(), hash_="#/u/anna")
+    R = "[data-sec=secReviews] .pi"; alpha = pg.locator(R, has_text="Alpha"); beta = pg.locator(R, has_text="Beta"); eps = pg.locator(R, has_text="Epsilon")
+    await expect(alpha.locator(".stars")).to_have_count(1); await expect(alpha).to_contain_text("Anna on Alpha")
+    for it in (beta, eps):
+        await expect(it.locator(".stars")).to_have_count(0); await expect(it.locator(".lock")).to_have_count(1); await expect(it).to_contain_text("Rate it to see")
+    body = await pg.locator("#hero").inner_text(); assert "Anna on Beta" not in body and "Anna on Epsilon" not in body, body
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "profile overflow"
+    await pg.screenshot(path=f"{OUT}/{name}-club-profile.png", full_page=True)
+    await pg.click("#vw"); await pg.wait_for_timeout(300)                                   # Anna's weeks: tiles and week 2026-12-14's card
+    await expect(pg.locator("[data-w='2026-12-14'] .mini .mst .lock")).to_have_count(1); await expect(pg.locator("[data-w='2026-12-14'] .stars")).to_have_count(0)
+    await expect(pg.locator("[data-w='2026-12-07'] .mini .stars")).to_have_count(1)
+    await pg.click("[data-w='2026-12-14']"); await expect(pg.locator("dialog[open] .lock")).to_have_count(1)
+    assert "Anna on Beta" not in await pg.locator("dialog").inner_text()
+    await expect(pg.locator("dialog[open] .stars")).to_have_count(0)
+    await pg.screenshot(path=f"{OUT}/{name}-club-viewer-hidden.png")
+    await pg.keyboard.press("Escape"); await pg.click("[data-w='2026-12-07']"); await expect(pg.locator("dialog[open] .stars")).to_have_count(1)
+    assert "Anna on Alpha" in await pg.locator("dialog").inner_text()
+    assert not errs, errs; await pg.close()
+    # 5. Signed out: everything hidden, the same way
+    pg, errs = await start(club_world(session="null"), hash_="#/u/anna")
+    await expect(pg.locator(".pi .stars")).to_have_count(0); await expect(pg.locator(".pi .lock")).to_have_count(6)   # 5 reviews + this week's repeat of Alpha
+    body = await pg.locator("#hero").inner_text(); assert "on Alpha" not in body and "on Epsilon" not in body, body
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await expect(pg.locator(".alb .stars, .mini .stars")).to_have_count(0); await expect(pg.locator("#grid")).not_to_contain_text("on Alpha")
+    await pg.click("#hero .cov[data-id]") ; await expect(pg.locator("dialog[open] .stars")).to_have_count(0)
+    assert "on Alpha" not in await pg.locator("dialog").inner_text()
+    assert not errs, errs; await pg.close()
+    # 6. Stats: agreement (rated by me and another): Gamma 0, Eta 0.5 agreed; Delta 4, Alpha 3 split (Beta is unrated, Epsilon not mine)
+    pg, errs = await start(club_world(), hash_="#/stats")
+    await expect(pg.locator("#agreement")).to_be_visible()
+    assert await pg.locator("#agreement .srow b").all_inner_texts() == ["Gamma", "Eta", "Delta", "Alpha"], await pg.locator("#agreement").inner_text()
+    assert [x.lower() for x in await pg.locator("#agreement .agh").all_inner_texts()] == ["agreed most", "split most"]
+    rows = await pg.locator("#agreement .srow .sr span.sub").all_inner_texts()
+    assert rows[0].startswith("2.5 · 2½") and "–" not in rows[0] and rows[1].startswith("3.3 · 3–3½"), rows
+    assert rows[2].startswith("3.0 · 1–5 ★") and rows[3].startswith("3.0 · 1½–4½ ★"), rows
+    await expect(pg.locator("#agreement .srow img")).to_have_count(4)
+    await expect(pg.locator("#disagree")).not_to_contain_text("Epsilon")
+    await expect(pg.locator(".mrow", has_text="Anna")).to_contain_text("Rate it to see"); await expect(pg.locator(".mrow", has_text="Anna")).not_to_contain_text("Epsilon")
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "stats overflow"
+    await pg.screenshot(path=f"{OUT}/{name}-club-stats.png", full_page=True)
+    await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(600); await pg.screenshot(path=f"{OUT}/{name}-club-stats-E.png", full_page=True)
+    await expect(pg.locator(".scard", has_text="Top albums")).not_to_contain_text("Epsilon")   # top/lowest lists only cover albums I rated
+    assert not errs, errs; await pg.close()
+    # 7. Stats without overlap: a hint
+    pg, errs = await start(club_world(only=("u2", "u3")), hash_="#/stats")
+    await expect(pg.locator("#agreement")).to_contain_text("Rate albums others have rated to see where the club agrees.")
+    await expect(pg.locator("#agreement .srow")).to_have_count(0); assert not errs, errs; await pg.close()
+    # 8. Icelandic
+    pg, errs = await start(club_world(), lang="is", hash_="#/stats")
+    await expect(pg.locator("#agreement")).to_contain_text("Samræmi klúbbsins"); await expect(pg.locator("#agreement")).to_contain_text("Mest sammála"); await expect(pg.locator("#agreement")).to_contain_text("Mest ósammála")
+    await pg.evaluate("location.hash='#/'"); await tile(pg, "2026-12-14")
+    await expect(pg.locator("#club")).to_contain_text("Klúbburinn"); await expect(pg.locator("#club")).to_contain_text("2 meðlimir hafa gefið einkunn. Gefðu einkunn til að sjá.")
+    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/anna'")
+    await expect(pg.locator("[data-sec=secReviews] .pi", has_text="Beta")).to_contain_text("Gefðu einkunn til að sjá")
+    assert not errs, errs; await pg.close()
+    # 9. Test mode: no club section
+    pg, errs = await page(b, width, "window.CONFIG={}")
+    await pg.add_init_script("localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(600)
+    await pg.click("#open"); await expect(pg.locator("dialog[open]")).to_be_visible()
+    await expect(pg.locator("#club")).to_have_text(""); await expect(pg.locator("#club .club")).to_have_count(0)
+    assert not errs, errs; await pg.close()
+    print(name, "club ratings ok")
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -1055,6 +1186,7 @@ async def main():
             if run("join"): await joining(b, name, w)
             if run("spotify"): await spotify_feature(b, name, w)
             if run("playlists"): await playlists(b, name, w)
+            if run("club"): await club_ratings(b, name, w)
         if run("header"): await header_tests(b)
         await b.close()
     srv.shutdown()
