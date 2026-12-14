@@ -50,6 +50,7 @@ Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`).
 - Club ratings: other members' stars, replay answers, thoughts and favourite tracks for an album stay hidden until you have rated the same album yourself. Then the album editor shows a Club section with the average and everyone's take, and the Stats page lists where the club agrees and splits.
 - On your profile, "Spotify playlists" keeps two private playlists in your Spotify account (Listened and Favourites) up to date; connect Spotify once to allow it, switch it on, or press Sync now.
 - To move an album to another week (or to your queue, if it is Planned), open it and change the Week field; it moves when you save.
+- **Share** (in an album you saved) makes a square picture of it with your stars and a line from your thoughts, in your look: the share sheet on phones, a download on PC.
 - EN / IS in the header switches language. On phones the header shows a menu button (three lines) that opens Home, Stats, Members, the look, language, dark mode and sign in; Escape, tapping outside or choosing a page closes it.
 
 ## Notes

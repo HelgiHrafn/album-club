@@ -53,6 +53,7 @@ the link can read. A friend or two may get their own logins later.
 | `js/stats.js` | Stats page |
 | `js/spotify-auth.js` | Spotify PKCE login, cover/link helpers, MusicBrainz |
 | `js/editor.js` | Dialogs and the album editor |
+| `js/share.js` | Share card: a 1080×1080 PNG of an album in the current look (`shareCard`) |
 | `js/main.js` | Start-up (invite link, PKCE return, `load()`) |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
