@@ -1,4 +1,4 @@
-"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir]
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,header]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
 3. Joining with an invite link.
@@ -7,7 +7,10 @@ import base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, fu
 from playwright.async_api import async_playwright, expect
 
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
-OUT = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--only")]
+ONLY = set(next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")), "").split(",")) - {""}
+run = lambda k: not ONLY or k in ONLY  # --only=header runs just the header tests
+OUT = ARGS[0] if ARGS else tempfile.mkdtemp()
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
 H.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), H)
@@ -769,6 +772,20 @@ async def header_tests(b):
             await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(500); await pg.screenshot(path=f"{OUT}/hdr-pc-D.png", clip={"x":0,"y":0,"width":1100,"height":150})
             await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500); await pg.screenshot(path=f"{OUT}/hdr-pc-D-dark.png", clip={"x":0,"y":0,"width":1100,"height":150})
         else: await pg.screenshot(path=f"{OUT}/hdr-pc-{k}.png", clip={"x":0,"y":0,"width":1100,"height":150})
+    # steady header: switching language moves/resizes no control
+    JS = "[...document.querySelectorAll('#bar button, #bar a, #bar .np, header h1')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.id||e.dataset.look||(e.dataset.l?'l-'+e.dataset.l:e.tagName+e.className),r.left,r.top,r.width]})"
+    for k in "ADE":
+        await pg.click(f".looks [data-look={k}]"); await pg.click(".lang [data-l=en]"); await pg.wait_for_timeout(400)
+        await pg.screenshot(path=f"{OUT}/steady-1100-{k}-en.png", clip={"x":0,"y":0,"width":1100,"height":150})
+        en = await pg.evaluate(JS); await pg.click(".lang [data-l=is]"); await pg.wait_for_timeout(400)
+        await pg.screenshot(path=f"{OUT}/steady-1100-{k}-is.png", clip={"x":0,"y":0,"width":1100,"height":150})
+        isl = await pg.evaluate(JS)
+        en = {n: v for n, *v in en if not n.startswith("H1")}; isl = {n: v for n, *v in isl if not n.startswith("H1")}
+        assert en.keys() == isl.keys() and len(en) >= 8, (k, en.keys(), isl.keys())
+        for n in en:
+            assert abs(en[n][0] - isl[n][0]) <= 1 and abs(en[n][2] - isl[n][2]) <= 1 and abs(en[n][1] - isl[n][1]) <= 1, (k, n, en[n], isl[n])
+        print("steady header", k, {n: [round(x) for x in v] for n, v in isl.items()})
+    await pg.click(".lang [data-l=en]")
     await pg.click(".looks [data-look=A]")
     cur = lambda: pg.locator("#bar [aria-current=page]")
     await expect(cur()).to_have_id("homeBtn")
@@ -777,6 +794,20 @@ async def header_tests(b):
     await pg.evaluate("location.hash='#/u/helgi'"); await pg.wait_for_timeout(300)
     await expect(cur()).to_have_count(1)
     assert await cur().get_attribute("id") in ("myBtn", "membersBtn")
+    assert not errs, errs
+    await pg.close()
+    # 800px: no horizontal overflow, nav and auth on one line, both languages and looks
+    pg, errs = await page(b, 800, SBCFG, seeded(MORE, NP_ROWS)); pg.cp = [playing(1, "A Rather Long Track Title Indeed", "Some Artist With A Long Name")]
+    await pg.add_init_script(TOKEN_SC + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1500)
+    for k in "AD":
+        await pg.click(f".looks [data-look={k}]")
+        for l in ("en", "is"):
+            await pg.click(f".lang [data-l={l}]"); await pg.wait_for_timeout(400)
+            ov = await pg.evaluate("document.documentElement.scrollWidth-innerWidth")
+            tops = await pg.evaluate("[...document.querySelectorAll('.seg.nav button,.seg.auth button')].map(e=>Math.round(e.getBoundingClientRect().top))")
+            assert ov <= 0 and len(set(tops)) == 1, (k, l, ov, tops)
+            if k == "D": await pg.screenshot(path=f"{OUT}/steady-800-D-{l}.png", clip={"x":0,"y":0,"width":800,"height":150})
     assert not errs, errs
     await pg.close()
     # phone: compact menu
@@ -819,10 +850,12 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, w in (("pc", 1100), ("phone", 390)):
-            await test_mode(b, name, w)
+            if run("test"): await test_mode(b, name, w)
         for name, w in (("pc", 1100), ("phone", 390)):
-            await signed_in(b, name, w); await joining(b, name, w); await spotify_feature(b, name, w)
-        await header_tests(b)
+            if run("signed"): await signed_in(b, name, w)
+            if run("join"): await joining(b, name, w)
+            if run("spotify"): await spotify_feature(b, name, w)
+        if run("header"): await header_tests(b)
         await b.close()
     srv.shutdown()
     print("screenshots:", OUT)

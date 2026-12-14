@@ -367,7 +367,20 @@ a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--fo
 .srow .sr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none}.srow .mono.sm2{width:40px;height:40px;font-size:18px}
 .t-D .srow>img{border-radius:0}
 .drow{padding:8px 0}.dv{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}
+@media (min-width:721px){
+  header{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,auto) auto;align-items:center;gap:10px 12px;flex-wrap:nowrap}
+  #bar{display:contents}.grow{display:none}
+  header h1{grid-row:1;grid-column:1}
+  #mset{display:flex;gap:8px;align-items:center;grid-row:1;grid-column:1/4;justify-self:end}
+  .seg.nav{grid-row:2;grid-column:1;justify-self:start}
+  #np{grid-row:2;grid-column:2;justify-self:end;min-width:0;max-width:100%;overflow:hidden}
+  .seg.auth{grid-row:2;grid-column:3;justify-self:end}
+  .seg.nav button{width:104px;padding:0;text-align:center}
+  .seg.auth button{width:84px;padding:0;text-align:center}
+  .seg.lang button{width:44px;padding:0;text-align:center}
+}
 @media (max-width:720px){
+  #mset{display:contents}
   header{--hh:44px;align-items:center}header h1{order:1;min-width:0}
   #bar{display:contents}
   #menuBtn{display:grid;order:2;margin-left:auto}
@@ -628,9 +641,9 @@ function render(){
   bar.innerHTML=`<button type="button" id="menuBtn" class="hc" aria-label="${t("menu")}" title="${t("menu")}" aria-expanded="${menuOpen}" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="menu" role="group" aria-label="${t("menu")}">
   <div class="msec"><div class="mlab">${t("navSec")}</div><nav class="seg nav hc" aria-label="${t("navSec")}">${pg(rt.p==="home","homeBtn","#/",t("home"))}${pg(rt.p==="stats","statsBtn","#/stats",t("stats"))}${pg(rt.p==="members"||rt.p==="user"&&!(mine&&rt.h===mine.handle),"membersBtn","#/members",t("members"))}${mine?pg(rt.p==="user"&&rt.h===mine.handle,"myBtn","#/u/"+encodeURIComponent(mine.handle),t("myProfile")):""}</nav></div>
-  <div class="msec"><div class="mlab">${t("look")}</div><div class="seg looks hc" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div></div>
+  <div id="mset"><div class="msec"><div class="mlab">${t("look")}</div><div class="seg looks hc" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div></div>
   <div class="msec"><div class="mlab">${t("lang")}</div><div class="seg lang hc" role="group" aria-label="${t("lang")}">${["en","is"].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join("")}</div></div>
-  ${look==="D"?`<div class="msec"><div class="mlab">${t("darkMode")}</div><div class="seg dk hc"><button type="button" class="tmode" id="tmode" aria-pressed="${dark()}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${dark()?SUN:MOON}</button></div></div>`:""}
+  ${look==="D"?`<div class="msec"><div class="mlab">${t("darkMode")}</div><div class="seg dk hc"><button type="button" class="tmode" id="tmode" aria-pressed="${dark()}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${dark()?SUN:MOON}</button></div></div>`:""}</div>
   <span class="grow"></span>
   ${LIVE?`<div class="msec"><div class="seg auth hc"><button type="button" id="auth">${me?t("signOut"):t("signIn")}</button></div></div>`:""}</div>`;
   $("header").classList.toggle("menu-open",menuOpen);
