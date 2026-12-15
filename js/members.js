@@ -7,7 +7,7 @@ function stats(m){
   return{n:rs.length,nsc:sc.length,avg:sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,fl:fl.length,first:fl.filter(r=>r.first_listen===true).length,fav:fav?fav[0]:""};
 }
 function page(title,html){
-  document.title=title+" · "+t("club");$("#grid").innerHTML="";$("#hero").innerHTML=html;arm($("#hero"));
+  document.title=title+" · "+t("club");$("#weeks").innerHTML="";$("#hero").innerHTML=html;arm($("#hero"));
 }
 function membersPage(){
   const list=[...members].sort((a,b)=>a.name.localeCompare(b.name));
@@ -22,7 +22,7 @@ function profilePage(m){
   const byWeek=(a,b)=>a.week.localeCompare(b.week)||a.id-b.id;
   const secs=[["secWeek",rs.filter(r=>r.week===cur).sort(byWeek)],["secQueue",rs.filter(r=>!r.week).sort((a,b)=>a.id-b.id)],
     ["secPlanned",rs.filter(r=>r.week>cur&&planned(r)).sort(byWeek)],["secReviews",rs.filter(r=>r.week&&!planned(r)).sort((a,b)=>b.week.localeCompare(a.week)||b.id-a.id)]];
-  const opts=WEEKS.filter(k=>k.date>=cur).map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("");
+  const opts=weeksList().filter(k=>k.date>=cur&&k.n<=thisWeek().n+12).map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("");
   const item=r=>{const a=r.album,pl=planned(r),k=r.week&&wk(r.week),q=!r.week,img=`<img src="${esc(coverSrc(a))}" alt="">`;
     return`<article class="pi${pl?" planned":""}" data-id="${r.id}">${own||!q?`<button type="button" class="cov" data-open="${r.id}" aria-label="${esc(a.name)}">${img}</button>`:`<div class="cov">${img}</div>`}
     <div class="pt"><b>${esc(a.name)}</b><div class="sub sm">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>

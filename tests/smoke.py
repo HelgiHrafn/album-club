@@ -1,4 +1,4 @@
-"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club,progress]
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club,progress,weeks]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
 3. Joining with an invite link.
@@ -137,6 +137,12 @@ def _rel(status, date, n):
 RELEASE = {"releases": [_rel("Bootleg", "2000", 9), _rel("Official", "2025-01-01", 3),
     {"status": "Official", "date": "2024-05-03", "media": [{"tracks": [{"title": "Disc1 A"}, {"title": "Disc1 B"}]}, {"tracks": [{"title": "Disc2 A"}]}]}]}
 
+async def ow(pg, date):
+    """Open a week's dialog like a click on its tile would (the home page only lists nearby weeks)."""
+    await pg.wait_for_timeout(100)   # let a pending hashchange (which closes the dialog) fire first
+    await pg.evaluate("d => { setMenu(false); openWeek(wk(d)) }", date)
+
+
 async def page(b, width, config, sb_js=""):
     pg = await b.new_page(viewport={"width": width, "height": 860})
     errs = []
@@ -238,33 +244,32 @@ async def test_mode(b, name, width):
     await pg.click("#status [data-s=planned]")
     await expect(pg.locator("#lsec")).to_be_hidden()
     await pg.fill("[name=picked_by]", "Anna"); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await expect(pg.locator("[data-w='2026-12-07'].two .mini")).to_have_count(2)
     await expect(pg.locator("#hero .alb")).to_have_count(2)
     await expect(pg.locator("#hero .alb.planned .pill")).to_have_text("Planned")
     await pg.screenshot(path=f"{OUT}/{name}-3-two.png")
 
     # Dialogs close with the corner X and by clicking outside
-    await pg.click("[data-w='2027-03-15']")
+    await ow(pg, "2027-03-15")
     await expect(pg.locator("dialog[open]")).to_have_count(1)
     await pg.click("#dlg .xclose")
     await expect(pg.locator("dialog[open]")).to_have_count(0)
-    await pg.click("[data-w='2027-03-15']")
+    await ow(pg, "2027-03-15")
     await pg.mouse.click(4, 400)
     await expect(pg.locator("dialog[open]")).to_have_count(0)
-    await pg.click("[data-w='2027-03-15']")
+    await ow(pg, "2027-03-15")
     await pg.click("#dlg [name=picked_by]")   # a click inside must not close it
     await expect(pg.locator("dialog[open]")).to_have_count(1)
     await pg.click("#dlg .xclose")
 
     # Week view, theme edit from the dialog header
-    await pg.click("[data-w='2026-12-07']")
+    await ow(pg, "2026-12-07")
     await expect(pg.locator(".arow")).to_have_count(2)
     await pg.click("#dth .pen"); await pg.fill("#dth input", "Chrome core"); await pg.press("#dth input", "Enter")
     await expect(pg.locator("#hth .tt")).to_have_text("Chrome core")
     await pg.click("#dlg .x")
 
     # Album sources: MusicBrainz search (first call 503 -> retried), then manual entry
-    await pg.click("[data-w='2027-03-22']")
+    await ow(pg, "2027-03-22")
     await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "spotify")
     await pg.click("#srcseg [data-p=search]")
     await pg.fill("#sq", "Fake Popstar"); await pg.press("#sq", "Enter")
@@ -294,12 +299,12 @@ async def test_mode(b, name, width):
     await pg.click("#status [data-s=listened]"); await pg.click(".tg.fav[data-i='1']")
     await pg.click("#save"); await pg.wait_for_timeout(300)
     assert await pg.evaluate("JSON.parse(localStorage.demo).find(r=>r.week==='2027-03-22').album.trimmed"), "trimmed saved"
-    await pg.click("[data-w='2027-03-22']")
+    await ow(pg, "2027-03-22")
     await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 A", "Disc1 B"])
     await expect(pg.locator("#dlg .acard a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
     await pg.click("#dlg .xclose")
     # second pick has no cover art: stored cover is empty, placeholder shown
-    await pg.click("[data-w='2027-03-29']")
+    await ow(pg, "2027-03-29")
     await pg.click("#srcseg [data-p=search]"); await pg.fill("#sq", "Covers"); await pg.click("#sgo")
     await expect(pg.locator("#sres .arow")).to_have_count(2, timeout=15000)
     await pg.locator("#sres .arow").nth(1).click()
@@ -307,7 +312,7 @@ async def test_mode(b, name, width):
     assert await pg.evaluate("document.querySelector('#card .cov img').src.startsWith('data:image/svg')")
     await pg.click("#dlg .xclose")
     # manual
-    await pg.click("[data-w='2027-04-05']")
+    await ow(pg, "2027-04-05")
     assert await pg.evaluate("localStorage.getItem('albumSource')") == '"search"'   # last used pane is remembered
     await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "search")
     await pg.click("#srcseg [data-p=manual]")
@@ -325,19 +330,21 @@ async def test_mode(b, name, width):
     await expect(pg.locator("ol.tracks li .tn")).to_have_text(["First", "Second"])
     await pg.screenshot(path=f"{OUT}/{name}-6-manual.png")
     await pg.click("#status [data-s=listened]"); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await pg.click("[data-w='2027-04-05']")      # now saved: opens on the manual pane, prefilled
+    await ow(pg, "2027-04-05")      # now saved: opens on the manual pane, prefilled
     await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "manual")
     await expect(pg.locator("#m-name")).to_have_value("Home Tape")
     await pg.click("#dlg .xclose")
     # manual album without tracks or link
-    await pg.click("[data-w='2027-04-12']"); await pg.click("#srcseg [data-p=manual]")
+    await ow(pg, "2027-04-12"); await pg.click("#srcseg [data-p=manual]")
     await pg.fill("#m-name", "Bare"); await pg.fill("#m-artist", "Nobody"); await pg.click("#m-use")
     await expect(pg.locator("#card h3")).to_have_text("Bare"); await expect(pg.locator("#card a")).to_have_count(0)
     await expect(pg.locator("ol.tracks")).to_have_count(0)
     await pg.click("#save"); await pg.wait_for_timeout(300)
-    await pg.click("[data-w='2027-04-05']")      # the viewer is shown to non-editors only; here the editor: close, check tile cover
+    await ow(pg, "2027-04-05")      # the viewer is shown to non-editors only; here the editor: close, check tile cover
     await pg.click("#dlg .xclose")
-    assert await pg.evaluate("[...document.querySelectorAll('[data-w=\"2027-04-05\"] .mini img')].every(i=>i.complete&&i.naturalWidth>0)"), "placeholder tile"
+    await pg.click("#planMore"); await pg.click("#planMore")      # Plan further twice: weeks 2-21 listed, so 2027-04-05 (week 18) has a tile
+    await pg.wait_for_timeout(300)
+    assert await pg.evaluate("[...document.querySelectorAll('.utile[data-w=\"2027-04-05\"] img')].every(i=>i.complete&&i.naturalWidth>0)"), "placeholder tile"
 
     # Members, profile and personal queue in test mode
     await pg.click("#membersBtn"); await expect(pg.locator(".mem")).to_have_count(1)
@@ -367,7 +374,7 @@ async def test_mode(b, name, width):
     await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
     await expect(pg.locator("[data-sec=secPlanned] .pi", has_text="Week 2 ·")).to_have_count(1)
     await pg.click("#homeBtn")
-    await expect(pg.locator("[data-w='2026-12-14'] .mini")).to_have_count(1)
+    await expect(pg.locator(".utile[data-w='2026-12-14']")).to_have_count(1)
     await pg.evaluate("location.hash='#/u/nobody'"); await expect(pg.locator("#hero h2")).to_have_text("No such member")
     await pg.click("#homeBtn")
 
@@ -439,13 +446,13 @@ async def test_mode(b, name, width):
     assert "line-through" not in deco, deco   # a least favourite is a dislike, not a deletion
     await pg.screenshot(path=f"{OUT}/{name}-look-D-album.png")
     await pg.click("#dlg .xclose")
-    await pg.click("[data-w='2027-03-15']")
+    await ow(pg, "2027-03-15")
     await expect(pg.locator("#card .stage.blank")).to_have_count(1)
     await pg.click("#srcseg [data-p=spotify]")
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card .stage:not(.blank) .cover")).to_have_count(1)
     await pg.click("#dlg .xclose")
-    await pg.click("[data-w='2027-04-05']"); await pg.wait_for_timeout(1200)   # manual album, placeholder cover in the stage
+    await ow(pg, "2027-04-05"); await pg.wait_for_timeout(1200)   # manual album, placeholder cover in the stage
     await expect(pg.locator("#card .stage:not(.blank)")).to_have_count(1)
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "stage placeholder"
     await pg.screenshot(path=f"{OUT}/{name}-look-D-manual.png")
@@ -453,18 +460,19 @@ async def test_mode(b, name, width):
     await pg.click(".looks [data-look=C]")
     await pg.click(".lang [data-l=is]")
     await expect(pg.locator("header h1")).to_have_text("Plötuklúbburinn")
-    kick = await pg.inner_text("#hero .kick"); tile = await pg.inner_text("[data-w='2027-03-15'] .td")
-    assert "VIKA" in kick.upper() and tile == "15.–21. mar.", (kick, tile)
+    kick = await pg.inner_text("#hero .kick"); tile = await pg.evaluate("range(wk('2027-03-15'),false)")
+    wl = await pg.inner_text(".ugrid .uwk")
+    assert "VIKA" in kick.upper() and tile == "15.–21. mar." and wl == "Vika 2", (kick, tile, wl)
     await pg.screenshot(path=f"{OUT}/{name}-4-is.png")
 
     # Delete the second album
-    await pg.click("[data-w='2026-12-07']"); await pg.click(".arow >> nth=1"); await pg.click("#del"); await pg.wait_for_timeout(300)
-    await expect(pg.locator("[data-w='2026-12-07'].two")).to_have_count(0)
+    await ow(pg, "2026-12-07"); await pg.click(".arow >> nth=1"); await pg.click("#del"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("#hero .alb")).to_have_count(1)
 
     # Move an album between weeks from its album view (English again)
     await pg.click(".lang [data-l=en]"); await pg.click(".looks [data-look=C]")
-    await pg.click("[data-w='2026-12-07']")
-    await expect(pg.locator("#wk")).to_have_value("2026-12-07"); await expect(pg.locator("#wk option")).to_have_count(57)
+    await ow(pg, "2026-12-07")
+    await expect(pg.locator("#wk")).to_have_value("2026-12-07"); await expect(pg.locator("#wk option")).to_have_count(1 + await pg.evaluate("weeksList().length"))
     await expect(pg.locator("#wk option").nth(0)).to_have_text("Queue"); await expect(pg.locator("#wk option").nth(1)).to_contain_text("Week 1 ·")
     await expect(pg.locator("#whint")).to_have_text("")
     await expect(pg.locator("#wk option").nth(0)).to_be_disabled()      # listened: no Queue
@@ -473,9 +481,9 @@ async def test_mode(b, name, width):
     await pg.screenshot(path=f"{OUT}/{name}-8-move.png")
     await pg.select_option("#wk", "2026-12-07"); await expect(pg.locator("#whint")).to_have_text("")
     await pg.select_option("#wk", "2026-12-21"); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await expect(pg.locator("[data-w='2026-12-21'] .mini", has_text="Sample Album")).to_have_count(1)
-    await expect(pg.locator("[data-w='2026-12-07'] .mini", has_text="Sample Album")).to_have_count(0)
-    await pg.click("[data-w='2026-12-21']")
+    await expect(pg.locator(".utile[data-w='2026-12-21'][aria-label*='Sample Album']")).to_have_count(1)
+    await expect(pg.locator("#hero .alb", has_text="Sample Album")).to_have_count(0)
+    await ow(pg, "2026-12-21")
     await expect(pg.locator("#card h3")).to_have_text("Sample Album")
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
     await pg.click("#status [data-s=planned]")
@@ -485,7 +493,7 @@ async def test_mode(b, name, width):
     await pg.click("#status [data-s=listened]")                           # Queue is not allowed while listened: back to the week it was opened in
     await expect(pg.locator("#wk")).to_have_value("2026-12-21"); await expect(pg.locator("#whint")).to_have_text("")
     await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await expect(pg.locator("[data-w='2026-12-21'] .mini", has_text="Sample Album")).to_have_count(0)
+    await expect(pg.locator(".utile[data-w='2026-12-21'][aria-label*='Sample Album']")).to_have_count(0)
     await pg.evaluate("location.hash='#/u/you'")
     await expect(pg.locator("[data-sec=secQueue] .pi", has_text="Sample Album")).to_have_count(1)
     await pg.click("[data-sec=secQueue] [data-act=edit]")                 # queued album: choose a week, it is scheduled there
@@ -494,10 +502,10 @@ async def test_mode(b, name, width):
     await pg.click("#save"); await pg.wait_for_timeout(300)
     await expect(pg.locator("[data-sec=secQueue] .pi", has_text="Sample Album")).to_have_count(0)
     await pg.click("#homeBtn")
-    await expect(pg.locator("[data-w='2027-01-04'] .mini", has_text="Sample Album")).to_have_count(1)
-    await pg.click("[data-w='2027-01-04']"); await pg.click("#status [data-s=listened]")          # put it back for the later checks
+    await expect(pg.locator(".utile[data-w='2027-01-04'][aria-label*='Sample Album']")).to_have_count(1)
+    await ow(pg, "2027-01-04"); await pg.click("#status [data-s=listened]")          # put it back for the later checks
     await pg.select_option("#wk", "2026-12-07"); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await pg.click("[data-w='2026-12-07']"); await pg.click("#dlg .xclose")
+    await ow(pg, "2026-12-07"); await pg.click("#dlg .xclose")
     await pg.click(".looks [data-look=C]")
 
     # Profile pages in Look D, light and dark
@@ -585,24 +593,24 @@ async def signed_in(b, name, width):
     await pg.select_option(".qc select", "2026-12-21"); await pg.click("[data-act=sched]")
     await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
     await pg.click("#homeBtn")
-    await expect(pg.locator("[data-w='2026-12-21'] .mini")).to_have_count(1)
+    await expect(pg.locator(".utile[data-w='2026-12-21']")).to_have_count(1)
     await pg.evaluate("location.hash='#/u/helgi'"); await pg.click("#addq"); await pg.fill("#link", LINK); await pg.click("#fetch"); await pg.click("#save"); await pg.wait_for_timeout(300)
     await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(1)
-    await pg.click("#homeBtn"); await pg.click("[data-w='2026-12-28']")
+    await pg.click("#homeBtn"); await ow(pg, "2026-12-28")
     await expect(pg.locator("#fq .arow")).to_have_count(1)
     await pg.screenshot(path=f"{OUT}/{name}-queue-pick.png")
     await pg.click("#fq .arow")
-    await expect(pg.locator("[data-w='2026-12-28'] .mini")).to_have_count(1)
-    await pg.click("[data-w='2026-12-28']"); await expect(pg.locator("#fq")).to_have_count(0); await pg.click("#dlg .xclose")
+    await expect(pg.locator(".utile[data-w='2026-12-28']")).to_have_count(1)
+    await ow(pg, "2026-12-28"); await expect(pg.locator("#fq")).to_have_count(0); await pg.click("#dlg .xclose")
     await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
     # Move the week-1 album to week 5: the row's week changes
-    await pg.evaluate("location.hash='#/'"); await pg.click("[data-w='2026-12-07']")
+    await pg.evaluate("location.hash='#/'"); await ow(pg, "2026-12-07")
     await pg.select_option("#wk", "2027-01-04"); await expect(pg.locator("#whint")).to_have_text("Moves to Week 5 when you save")
     await pg.click("#save"); await pg.wait_for_timeout(300)
     weeks = await pg.evaluate("window.__db.reviews.map(r=>r.week)")
     assert "2027-01-04" in weeks and "2026-12-07" not in weeks, weeks
-    await expect(pg.locator("[data-w='2027-01-04'] .mini")).to_have_count(1)
-    await pg.click("[data-w='2027-01-04']"); await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await expect(pg.locator(".utile[data-w='2027-01-04']")).to_have_count(1)
+    await ow(pg, "2027-01-04"); await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300)
     assert None in await pg.evaluate("window.__db.reviews.map(r=>r.week)")
     await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(1)
     await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(600)
@@ -671,7 +679,7 @@ def seeded(extra_members="", np_rows="[]", session="{user:{id:'u1',email:'h@exam
             rv(7, "u2", "2027-01-04", "Epsilon", "Artist Q", 10, True, aid="E1"), rv(8, "u1", "2027-01-11", "Zeta", "Artist W", 6, True, aid="Z1"),
             rv(9, "u2", "2027-01-11", "Eta", "Artist V", 4, False, aid="H1"), rv(10, "u1", "2027-01-18", "Planned One", "Artist P", None, None, aid="P1", status="planned")]
     sb = FAKE_SB.replace("session=null,nid=1", f"session={session},nid=1")
-    sb = sb.replace("reviews:[],", "reviews:" + json.dumps(rows) + ",")
+    sb = sb.replace("reviews:[],", "reviews:" + json.dumps(rows) + ",").replace("settings:[]", "settings:[{id:true,admin:'u1',hide_until_rated:true}]")   # the spoiler shield is off by default now: these tests expect it on
     sb = sb.replace("{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}", "{user_id:'u1',name:'Helgi',handle:'helgi',bio:null},{user_id:'u2',name:'Anna',handle:'anna',bio:null}" + extra_members)
     return sb.replace("now_playing:[]", "now_playing:" + np_rows)
 NP_ROWS = ("[{user_id:'u2',track:'Anna Song',artist:'Anna Band',album:'X',cover:null,url:'https://open.spotify.com/track/anna',is_playing:true,updated_at:new Date(Date.now()-60000).toISOString()},"
@@ -956,7 +964,7 @@ async def playlists(b, name, width):
     await pg.wait_for_timeout(500)
     await pg.goto("http://127.0.0.1:8765/#/"); await pg.reload(); await pg.wait_for_timeout(1000)
     mark = len(fk.log)
-    await pg.click("[data-w='2027-03-15']")
+    await ow(pg, "2027-03-15")
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     await pg.click("#status [data-s=listened]"); await pg.click("#save")
@@ -966,7 +974,7 @@ async def playlists(b, name, width):
     assert fk.by_name(LISTENED)["items"][-8:] == fk.uris("1234567890abcdefghijkl"), "no auto sync after save"
     # 8. Switched off: a save does not touch Spotify
     await pg.evaluate("localStorage.setItem('plOn','false')"); mark = len(fk.log)
-    await pg.click("[data-w='2027-03-22']"); await pg.fill("#link", LINK); await pg.click("#fetch")
+    await ow(pg, "2027-03-22"); await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     await pg.click("#status [data-s=listened]"); await pg.click("#save"); await pg.wait_for_timeout(1200)
     assert len(fk.log) == mark, "synced while switched off"
@@ -1116,7 +1124,7 @@ async def club_ratings(b, name, width):
         await pg.goto("http://127.0.0.1:8765/" + hash_); await pg.wait_for_timeout(1000)
         return pg, errs
     async def tile(pg, wk):
-        await pg.click(f"[data-w='{wk}']"); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.wait_for_timeout(300)
+        await ow(pg, wk); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.wait_for_timeout(300)
     # 1. I have not rated Beta: only a count, no scores or text
     pg, errs = await start(club_world())
     await tile(pg, "2026-12-14")
@@ -1162,13 +1170,15 @@ async def club_ratings(b, name, width):
     assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "profile overflow"
     await pg.screenshot(path=f"{OUT}/{name}-club-profile.png", full_page=True)
     await pg.click("#vw"); await pg.wait_for_timeout(300)                                   # Anna's weeks: tiles and week 2026-12-14's card
-    await expect(pg.locator("[data-w='2026-12-14'] .mini .mst .lock")).to_have_count(1); await expect(pg.locator("[data-w='2026-12-14'] .stars")).to_have_count(0)
-    await expect(pg.locator("[data-w='2026-12-07'] .mini .stars")).to_have_count(1)
-    await pg.click("[data-w='2026-12-14']"); await expect(pg.locator("dialog[open] .lock")).to_have_count(1)
+    await expect(pg.locator(".utile[data-w='2026-12-14']")).to_have_count(1); await expect(pg.locator("#weeks .stars, #weeks .lock")).to_have_count(0)   # Up next never shows ratings
+    await pg.clock.set_system_time("2027-01-13T12:00:00"); await pg.evaluate("render()"); await pg.wait_for_timeout(200)      # week 6: Earlier lists weeks 5..1
+    await expect(pg.locator(".prow[data-w='2026-12-14'] .lock")).to_have_count(1); await expect(pg.locator(".prow[data-w='2026-12-14'] .stars")).to_have_count(0)
+    await expect(pg.locator(".prow[data-w='2026-12-07'] .stars")).to_have_count(1)
+    await ow(pg, "2026-12-14"); await expect(pg.locator("dialog[open] .lock")).to_have_count(1)
     assert "Anna on Beta" not in await pg.locator("dialog").inner_text()
     await expect(pg.locator("dialog[open] .stars")).to_have_count(0)
     await pg.screenshot(path=f"{OUT}/{name}-club-viewer-hidden.png")
-    await pg.keyboard.press("Escape"); await pg.click("[data-w='2026-12-07']"); await expect(pg.locator("dialog[open] .stars")).to_have_count(1)
+    await pg.keyboard.press("Escape"); await ow(pg, "2026-12-07"); await expect(pg.locator("dialog[open] .stars")).to_have_count(1)
     assert "Anna on Alpha" in await pg.locator("dialog").inner_text()
     assert not errs, errs; await pg.close()
     # 5. Signed out: everything hidden, the same way
@@ -1176,7 +1186,7 @@ async def club_ratings(b, name, width):
     await expect(pg.locator(".pi .stars")).to_have_count(0); await expect(pg.locator(".pi .lock")).to_have_count(6)   # 5 reviews + this week's repeat of Alpha
     body = await pg.locator("#hero").inner_text(); assert "on Alpha" not in body and "on Epsilon" not in body, body
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
-    await expect(pg.locator(".alb .stars, .mini .stars")).to_have_count(0); await expect(pg.locator("#grid")).not_to_contain_text("on Alpha")
+    await expect(pg.locator(".alb .stars, .utile .stars, .prow .stars")).to_have_count(0); await expect(pg.locator("#weeks")).not_to_contain_text("on Alpha")
     await pg.click("#hero .cov[data-id]") ; await expect(pg.locator("dialog[open] .stars")).to_have_count(0)
     assert "on Alpha" not in await pg.locator("dialog").inner_text()
     assert not errs, errs; await pg.close()
@@ -1397,6 +1407,70 @@ async def progress(b, name, width):
         assert not errs, errs; await pg.close()
     print(name, "progress ok")
 
+async def weeks_home(b, name, width):
+    """Home page: Up next tiles, Plan further, Earlier rows grouped by month, weeks beyond 56."""
+    cv = SVG.format("teal")
+    def rv(i, wk, nm, score=8, status="listened"):
+        a = {"name": nm, "artist": "Artist " + nm, "year": "2001", "cover": cv, "tracks": [], "source": "manual"}
+        return {"id": i, "user_id": "u1", "week": wk, "status": status, "score": score, "first_listen": None, "album": a, "thoughts": "", "replay": None, "fav_tracks": [], "least_tracks": []}
+    rows = [rv(1, "2026-12-07", "Alpha"), rv(2, "2026-12-14", "Beta One", status="planned", score=None), rv(3, "2026-12-14", "Beta Two", status="planned", score=None),
+            rv(4, "2027-01-04", "Zeta"), rv(5, "2028-03-06", "Far Away")]
+    sb = FAKE_SB.replace("session=null,nid=1", "session={user:{id:'u1',email:'h@example.com'}},nid=1").replace("reviews:[],", "reviews:" + json.dumps(rows) + ",")
+    async def start(clock=None, lang="en"):
+        pg, errs = await page(b, width, SBCFG, sb)
+        await pg.add_init_script(f"localStorage.setItem('lang','{lang}');localStorage.setItem('look','D')")
+        if clock: await pg.clock.set_system_time(clock)
+        await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1000)
+        return pg, errs
+    # 1. Today is in week 1: Up next = weeks 2-5, two tiles for the two-album week, empty tiles for the rest
+    pg, errs = await start()
+    await expect(pg.locator(".ugrid .ut")).to_have_count(5)
+    await expect(pg.locator(".utile[data-w='2026-12-14']")).to_have_count(2)
+    await expect(pg.locator(".utile.empty")).to_have_count(2)
+    labels = await pg.locator(".ugrid .uwk").all_inner_texts(); assert labels == ["Wk 2", "Wk 2", "Wk 3", "Wk 4", "Wk 5"], labels
+    await expect(pg.locator(".utile[data-w='2026-12-14'] .pill.pl")).to_have_count(2)
+    await expect(pg.locator("#erH")).to_have_count(0)                                    # nothing earlier yet
+    await pg.screenshot(path=f"{OUT}/{name}-weeks-upnext.png", full_page=True)
+    await pg.click(".utile[data-id='3']"); await expect(pg.locator("dialog[open]")).to_be_visible()
+    await expect(pg.locator("dialog[open] [name=thoughts], dialog[open] #card, dialog[open] #fetch").first).to_be_attached()
+    await pg.keyboard.press("Escape")
+    await pg.click(".utile.empty[data-w='2026-12-21']"); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.keyboard.press("Escape")
+    await pg.click("#planMore"); await expect(pg.locator(".ugrid .ut")).to_have_count(13)   # weeks 2-13
+    await pg.click("#planMore"); await pg.click("#planMore"); await pg.click("#planMore"); await pg.click("#planMore"); await pg.click("#planMore")
+    await expect(pg.locator("#planMore")).to_have_count(0)                              # capped at this week + 52
+    await expect(pg.locator(".ugrid .ut")).to_have_count(52 + 1)                        # 52 weeks, week 2 has two albums
+    assert not errs, errs; await pg.close()
+    # 2. Three weeks later (week 9, Wed 3 Feb 2027): Earlier lists weeks 8..1 newest first under month headings
+    pg, errs = await start("2027-02-03T12:00:00")
+    ws = await pg.locator(".prow").evaluate_all("els => els.map(e => e.dataset.w)")
+    assert ws[0] == "2027-01-25" and ws[-1] == "2026-12-07" and len(ws) == 9, ws          # 8 weeks, 2026-12-14 has two albums
+    assert ws == sorted(ws, reverse=True), ws
+    heads = await pg.locator(".mh").all_inner_texts(); assert heads == ["January 2027", "December 2026"], heads
+    chips = await pg.locator(".mchip").all_inner_texts(); assert chips == ["Jan", "Dec ’26"], chips
+    await expect(pg.locator(".prow.none")).to_have_count(5)                              # 4 Jan weeks minus Zeta, plus 12-21 and 12-28
+    await expect(pg.locator(".prow.none").first).to_contain_text("Wk 8 · Nothing picked yet")
+    await expect(pg.locator(".prow[data-id='1'] .stars")).to_have_count(1); await expect(pg.locator(".prow[data-id='1'] .uwk")).to_have_text("Wk 1")
+    await expect(pg.locator(".prow[data-id='2'] .stars")).to_have_count(0)               # planned: no score
+    assert await pg.evaluate("[...document.querySelectorAll('.prow img')].every(i=>i.loading==='lazy')")
+    assert await pg.evaluate("document.documentElement.scrollWidth") <= width, "overflow"
+    await pg.screenshot(path=f"{OUT}/{name}-weeks-earlier.png", full_page=True)
+    await pg.click(".mchip >> nth=1"); await pg.wait_for_timeout(900)
+    top = await pg.evaluate("[document.getElementById('mo-2026-12').getBoundingClientRect().top, scrollY, document.documentElement.scrollHeight - innerHeight]")
+    assert top[1] > 0 and (top[0] < 40 or top[1] >= top[2] - 2), ("chip did not scroll to the month", top)   # at the top, or the page ends first
+    await pg.click(".prow[data-id='1']"); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.keyboard.press("Escape")
+    await pg.click(".prow.none[data-w='2026-12-21']"); await expect(pg.locator("dialog[open] #fetch, dialog[open] #link").first).to_be_attached()   # empty past week: editor to add an album
+    await pg.keyboard.press("Escape")
+    assert not errs, errs; await pg.close()
+    # 3. Weeks go on past 56: a review in week 66 (6 Mar 2028), today in week 67
+    pg, errs = await start("2028-03-15T12:00:00", lang="is")
+    assert await pg.evaluate("[thisWeek().n, wk('2028-03-06').n, weekAt(100).date]") == [67, 66, "2028-10-30"]
+    await expect(pg.locator(".prow[data-id='5'] .uwk")).to_have_text("Vika 66")
+    await expect(pg.locator(".mh").first).to_have_text("mars 2028")
+    await pg.click(".prow[data-id='5']"); await expect(pg.locator("dialog[open]")).to_contain_text("Far Away"); await pg.keyboard.press("Escape")
+    await pg.evaluate("openWeek(wk('2028-03-06'))"); await expect(pg.locator("#wk")).to_have_value("2028-03-06")
+    assert not errs, errs; await pg.close()
+    print(name, "weeks ok")
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -1409,6 +1483,7 @@ async def main():
             if run("playlists"): await playlists(b, name, w)
             if run("club"): await club_ratings(b, name, w)
             if run("progress"): await progress(b, name, w)
+            if run("weeks"): await weeks_home(b, name, w)
         if run("header"): await header_tests(b)
         await b.close()
     srv.shutdown()

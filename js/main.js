@@ -10,5 +10,5 @@
     localStorage.removeItem("sp_pkce");history.replaceState(null,"",REDIRECT);
   }
   await load();
-  if(resume&&mine()){const w=resume.week?WEEKS.find(k=>k.date===resume.week):null;if(w||resume.week===null) editor(w,reviews.find(x=>x.id===resume.id)||null,resume.link,resume.draft)}
+  if(resume&&mine()){const w=resume.week?wk(resume.week):null;if(w||resume.week===null) editor(w,reviews.find(x=>x.id===resume.id)||null,resume.link,resume.draft)}
 })();

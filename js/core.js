@@ -38,12 +38,20 @@ const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 
 
 /* ---------- weeks ---------- */
 const iso=d=>d.toISOString().slice(0,10);
-const WEEKS=Array.from({length:56},(_,i)=>{const d=new Date(Date.UTC(2026,11,7+7*i));return{date:iso(d),n:i+1,y:d.getUTCFullYear(),m:d.getUTCMonth()}});
+const W1=Date.UTC(2026,11,7); // week 1 starts here; weeks go on forever, numbered 1, 2, 3...
+const weekAt=n=>{const d=new Date(W1+(n-1)*6048e5);return{date:iso(d),n,y:d.getUTCFullYear(),m:d.getUTCMonth()}};
 const todayUTC=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
-function thisWeek(){return WEEKS[Math.max(0,Math.min(55,Math.floor((todayUTC()-Date.UTC(2026,11,7))/6048e5)))]}
+function thisWeek(){return weekAt(Math.max(0,Math.floor((todayUTC()-W1)/6048e5))+1)}
+function wk(d){ // the week starting on Monday date d (YYYY-MM-DD), or undefined
+  if(typeof d!=="string"||!/^\d{4}-\d\d-\d\d$/.test(d)) return;
+  const x=(Date.parse(d+"T00:00:00Z")-W1)/6048e5;return Number.isInteger(x)&&x>=0?weekAt(x+1):undefined}
+// finite week lists: week 1 up to this week + 12, or later when a review (or `extra`, a week date) lives there
+const weeksList=(extra)=>{const last=Math.max(thisWeek().n+12,...reviews.map(r=>wk(r.week)?.n||0),wk(extra)?.n||0);return Array.from({length:last},(_,i)=>weekAt(i+1))};
 // Own formatting: Chrome ships without Icelandic date data. "15–21 Mar 2027" / "15.–21. mar. 2027"
 const MON={en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
   is:["jan.","feb.","mar.","apr.","maí","jún.","júl.","ágú.","sep.","okt.","nóv.","des."]};
+const MONF={en:["January","February","March","April","May","June","July","August","September","October","November","December"],
+  is:["janúar","febrúar","mars","apríl","maí","júní","júlí","ágúst","september","október","nóvember","desember"]};
 function range(w,year=true){
   const a=new Date(w.date+"T00:00:00Z"),b=new Date(a.getTime()+6*864e5);
   const d=x=>x.getUTCDate()+(lang==="is"?".":""),m=x=>MON[lang][x.getUTCMonth()],y=x=>year?" "+x.getUTCFullYear():"";
@@ -122,9 +130,8 @@ const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g
 const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
 const rowsOf=m=>LIVE?reviews.filter(r=>r.user_id===m.user_id):reviews;
 const isOwn=m=>!LIVE||(!!me&&m.user_id===me.id);
-const wk=d=>WEEKS.find(k=>k.date===d);
 const myQueue=()=>reviews.filter(r=>!r.week&&(!LIVE||r.user_id===me?.id));
-const nextFreeWeek=()=>WEEKS.slice(thisWeek().n-1).find(w=>!reviews.some(r=>r.week===w.date&&(!LIVE||r.user_id===me?.id)));
+const nextFreeWeek=()=>{const n0=thisWeek().n;for(let n=n0;n<=n0+52;n++){const w=weekAt(n);if(!reviews.some(r=>r.week===w.date&&(!LIVE||r.user_id===me?.id))) return w}};
 let surpLast=null; // the last surprise pick, for Undo
 const surpHTML=list=>{const w=nextFreeWeek(),l=surpLast&&reviews.some(r=>r.id===surpLast.id&&r.week)?surpLast:null;
   return`<div class="surp">${list.length?`<button type="button" id="surp"${w?"":" disabled"} title="${esc(w?t("surpriseHint",w.n):t("noFreeWeek"))}">🎲 ${t("surprise")}</button>`:""}${!w&&list.length?`<span class="sub sm">${t("noFreeWeek")}</span>`:""}${l?`<span class="sub sm" role="status">${esc(t("surprised",l.name,l.n))}</span><button type="button" class="ghost" id="surpUndo">${t("undo")}</button>`:""}</div>`};
@@ -184,13 +191,37 @@ function renderHome(){
   $("#open").hidden=!rows.length&&!mine();$("#open").onclick=()=>openWeek(w);
   document.querySelectorAll("#hero .cov[data-id]").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
 
-  $("#grid").innerHTML=WEEKS.map(k=>{const rs=weekRows(k);
-    const mini=r=>{const pl=planned(r);return`<div class="mini${pl?" planned":""}"><div class="cov"><img loading="lazy" src="${esc(coverSrc(r.album))}" alt="">${pl?`<span class="pill pl">${t("planned")}</span>`:""}</div>
-      <div class="tl">${esc(r.album.name)}</div><div class="ta">${esc(r.album.artist)}</div>${veil(r)?(hasRating(r)?`<div class="mst">${lockTag(r,1)}</div>`:""):!pl&&r.score?`<div class="mst">${starsHTML(r.score,"sm")}</div>`:""}</div>`};
-    return`<button class="tile${k.date===w.date?" now":""}${rs.length>1?" two":""}" data-w="${k.date}">
-      <div class="covs">${rs.length?rs.map(mini).join(""):`<div class="mini"><div class="cov ph">${k.n}</div><div class="tl">${esc(theme(k))}</div></div>`}</div>
-      <div class="td">${esc(range(k,false))}</div></button>`}).join("");
-  document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>openWeek(WEEKS.find(k=>k.date===b.dataset.w)));
+  homeWeeks(w);
+}
+let horizon=4; // weeks shown under "Up next"; "Plan further" adds 8, never past this week + 52
+function homeWeeks(w){
+  const n0=w.n,max=52,hz=Math.min(horizon,max),mo=k=>MONF[lang][k.m]+" "+k.y;
+  const wkl=n=>t("wkShort",n);
+  const tile=(k,r)=>{
+    if(!r){const th=theme(k);return`<div class="ut"><button type="button" class="utile empty" data-w="${k.date}" aria-label="${esc(wkl(k.n)+(th?" · "+th:""))}"><span class="cov ph">${k.n}</span></button><div class="uwk">${wkl(k.n)}</div>${th?`<div class="uth">${esc(th)}</div>`:""}</div>`}
+    const pl=planned(r);
+    return`<div class="ut"><button type="button" class="utile${pl?" planned":""}" data-w="${k.date}" data-id="${r.id}" aria-label="${esc(r.album.name+" – "+r.album.artist)}"><span class="cov"><img loading="lazy" src="${esc(coverSrc(r.album))}" alt="">${pl?`<span class="pill pl">${t("planned")}</span>`:""}</span></button><div class="uwk">${wkl(k.n)}</div></div>`};
+  let up="";
+  for(let n=n0+1;n<=n0+hz;n++){const k=weekAt(n),rs=weekRows(k);up+=rs.length?rs.map(r=>tile(k,r)).join(""):tile(k)}
+  const past=[];for(let n=n0-1;n>=1;n--){const k=weekAt(n);past.push({k,rs:weekRows(k)})}
+  const groups=[];
+  past.forEach(p=>{const key=p.k.y+"-"+String(p.k.m+1).padStart(2,"0");let g=groups[groups.length-1];if(!g||g.key!==key){g={key,y:p.k.y,m:p.k.m,items:[]};groups.push(g)}g.items.push(p)});
+  const row=(k,r)=>{
+    if(!r) return`<button type="button" class="prow none" data-w="${k.date}"><span class="pt"><span class="pn">${wkl(k.n)} · ${t("nothing")}</span></span></button>`;
+    const pl=planned(r);
+    return`<button type="button" class="prow${pl?" planned":""}" data-w="${k.date}" data-id="${r.id}"><span class="cov pc"><img loading="lazy" src="${esc(coverSrc(r.album))}" alt=""></span>
+      <span class="pt"><span class="pn">${esc(r.album.name)}</span><span class="pa">${esc(r.album.artist)}</span></span>
+      <span class="pr"><span class="uwk">${wkl(k.n)}</span>${veil(r)?lockTag(r,1):!pl&&r.score?starsHTML(r.score,"sm"):""}</span></button>`};
+  const cy=new Date(todayUTC()).getUTCFullYear();
+  $("#weeks").innerHTML=`<section class="wsec" aria-labelledby="upH"><h2 class="kick wl" id="upH">${t("upNext")}</h2>
+    <div class="ugrid">${up}</div>
+    ${hz<max?`<div class="more-row"><button type="button" id="planMore">${t("planFurther")} ›</button></div>`:""}</section>`+
+  (groups.length?`<section class="wsec" aria-labelledby="erH"><h2 class="kick wl" id="erH">${t("earlier")}</h2>
+    <div class="mchips" role="group" aria-label="${t("earlier")}">${groups.map(g=>`<button type="button" class="chip mchip" data-mo="mo-${g.key}">${MON[lang][g.m]}${g.y!==cy?" ’"+String(g.y).slice(2):""}</button>`).join("")}</div>
+    ${groups.map(g=>`<h3 class="mh" id="mo-${g.key}">${MONF[lang][g.m]} ${g.y}</h3><div class="plist2">${g.items.map(p=>p.rs.length?p.rs.map(r=>row(p.k,r)).join(""):row(p.k)).join("")}</div>`).join("")}</section>`:"");
+  const pm=$("#planMore");if(pm) pm.onclick=()=>{horizon=Math.min(horizon+8,max);homeWeeks(w);const nb=$("#planMore");if(nb) nb.focus()};
+  document.querySelectorAll("#weeks [data-w]").forEach(b=>b.onclick=()=>{const k=wk(b.dataset.w);b.dataset.id?openReview(k,+b.dataset.id):openWeek(k)});
+  document.querySelectorAll("#weeks [data-mo]").forEach(b=>b.onclick=()=>{const h=document.getElementById(b.dataset.mo);if(h) h.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
 }
 const fold=(html,max)=>`<div class="fold" style="--fm:${max}"><div class="ft">${html}</div><button type="button" class="more" aria-expanded="false">${t("more")}</button></div>`;
 function arm(root){root.querySelectorAll(".fold").forEach(f=>{const x=f.firstElementChild,b=f.querySelector(".more");
