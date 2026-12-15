@@ -60,6 +60,7 @@ the link can read. A friend or two may get their own logins later.
 | `js/main.js` | Start-up (invite link, PKCE return, `load()`) |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
+| `favicon.*`, `apple-touch-icon.png`, `icon-*.png` | Tab and home-screen icons (black record, red label, on white), drawn by `tools/make-icons.py` |
 | `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing, 008 club settings |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
 | `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify; `--only=test,signed,join,spotify,header` runs just those parts |
