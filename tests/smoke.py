@@ -1239,10 +1239,17 @@ async def club_ratings(b, name, width):
     await tile(pg, "2026-12-14")
     await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(1); await expect(pg.locator("dialog .stage.bare")).to_have_count(0)
     await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#pedit")).to_be_visible()
-    await expect(pg.locator("#glsw")).to_have_count(0)   # not on my own profile
+    await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")   # my own switch: on by default for the admin
     await pg.evaluate("location.hash='#/u/anna'"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
     await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")
     assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2"]
+    # switching my own off: listed (the admin is the other way round), and my stage goes bare; back on removes me again
+    await pg.evaluate("location.hash='#/u/helgi'"); await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
+    assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2", "u1"]
+    await pg.evaluate("location.hash='#/'"); await tile(pg, "2026-12-14")
+    await expect(pg.locator("dialog .stage.bare")).to_have_count(1); await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(0)
+    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await pg.click("#glsw")
+    await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true"); assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2"]
     assert not errs, errs; await pg.close()
     for gl, want in (("[]", 0), ("['u2']", 1)):
         sb = club_world(session="{user:{id:'u2',email:'a@example.com'}}", hide=False).replace("hide_until_rated:false}", f"hide_until_rated:false,gloves:{gl}}}")

@@ -40,7 +40,7 @@ function profilePage(m){
     <div class="stat"><div class="lab">${t("favArtist")}</div><b>${s.fav?esc(s.fav):"–"}</b></div></div>
    <div class="pact"><button type="button" id="vw">${own?t("viewMine"):t("viewWeeks")}</button>
    ${own&&LIVE?(hasScope("user-read-currently-playing")?`<button type="button" role="switch" class="sw" id="shsw" aria-checked="${shareOn()}" title="${esc(t("shareHint"))}"><span class="tr" aria-hidden="true"></span>${t("shareSwitch")}</button>`:`<button type="button" id="spconn">${t("connectSpotify")}</button>`):""}
-   ${!own&&isAdmin()&&latex()?`<button type="button" role="switch" class="sw" id="glsw" aria-checked="${club.gloves.includes(m.user_id)}" title="${esc(t("glovesHint"))}"><span class="tr" aria-hidden="true"></span>${t("glovesSwitch")}</button>`:""}
+   ${isAdmin()&&latex()?`<button type="button" role="switch" class="sw" id="glsw" aria-checked="${hasGloves(m.user_id)}" title="${esc(t(own?"glovesMine":"glovesHint"))}"><span class="tr" aria-hidden="true"></span>${t("glovesSwitch")}</button>`:""}
    ${own&&isAdmin()?`<button type="button" role="switch" class="sw" id="hidesw" aria-checked="${club.hide}" title="${esc(t("hideHint"))}"><span class="tr" aria-hidden="true"></span>${t("hideSwitch")}</button>`:""}
    ${own?`<button type="button" id="pedit">${t("editProfile")}</button>${LIVE?`<button type="button" id="pinv" class="primary">${t("invite")}</button>`:""}`:""}</div>
    <div class="msg" id="pmsg" role="status"></div>
@@ -66,7 +66,7 @@ function bindProfile(m){
   const hs=$$("#hidesw");if(hs) hs.onclick=async()=>{const on=!club.hide;hs.disabled=true;
     const {error}=await sb.from("settings").update({hide_until_rated:on}).eq("id",true);hs.disabled=false;
     if(error){pmsg.textContent=error.message;return}club.hide=on;render()};
-  const gs=$$("#glsw");if(gs) gs.onclick=async()=>{const on=!club.gloves.includes(m.user_id),g=on?[...club.gloves,m.user_id]:club.gloves.filter(x=>x!==m.user_id);gs.disabled=true;
+  const gs=$$("#glsw");if(gs) gs.onclick=async()=>{const g=club.gloves.includes(m.user_id)?club.gloves.filter(x=>x!==m.user_id):[...club.gloves,m.user_id];gs.disabled=true;
     const {error}=await sb.from("settings").update({gloves:g}).eq("id",true);gs.disabled=false;
     if(error){pmsg.textContent=error.message;return}club.gloves=g;render()};
   const spc=$$("#spconn");if(spc) spc.onclick=()=>spotifyLogin(null);

@@ -132,7 +132,7 @@ create table if not exists public.settings (
   id boolean primary key default true check (id),     -- one row only
   admin uuid not null references public.members(user_id) on delete restrict,
   hide_until_rated boolean not null default false,
-  gloves uuid[] not null default '{}'                -- migration 009: members besides the admin who see the gloved hands
+  gloves uuid[] not null default '{}'                -- migration 009: members who see the gloved hands (the admin: on unless listed)
 );
 alter table public.settings enable row level security;
 grant select on public.settings to anon, authenticated;

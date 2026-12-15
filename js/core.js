@@ -78,7 +78,10 @@ $("header").insertAdjacentHTML("afterbegin",spark("-14px","-6px",22)+spark("min(
 let reviews=[],members=[],themes={},invites=[],me=null,viewing=null,note="";
 let club={admin:null,hide:false,gloves:[]}; // club-wide settings (migration 008); hide = others' ratings stay hidden until I rate the album; gloves (009) = members the admin let see the hands
 const isAdmin=()=>LIVE&&!!me&&club.admin===me.id;
-const gloved=()=>!LIVE||isAdmin()||!!me&&club.gloves.includes(me.id); // the gloved hands on the album stage are a secret mode: the admin, and whoever the admin turns it on for
+// the gloved hands on the album stage are a secret mode, switched per member by the admin. club.gloves lists the members it is on for;
+// the admin is the other way round (on unless listed), so the admin keeps the hands until switching them off
+const hasGloves=id=>!!id&&(id===club.admin)!==club.gloves.includes(id);
+const gloved=()=>!LIVE||!!me&&hasGloves(me.id);
 const norm=r=>({...r,status:r.status||"listened",
   thoughts:r.thoughts??[r.first_impression,r.verdict].filter(Boolean).join("\n\n"),
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
