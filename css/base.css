@@ -139,14 +139,14 @@ select.who,select.sel{width:auto;font:inherit;color:var(--ink);background:var(--
 .theme-line input{font:var(--h-sm);padding:6px 12px;border-radius:6px;min-width:0}
 .pen{padding:0;width:30px;height:30px;display:inline-grid;place-items:center;flex:none}
 .pen svg{width:14px;height:14px}
-.albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,240px));gap:24px}
-.alb{display:flex;flex-direction:column;gap:4px;min-width:0}
-.alb .cov{margin-bottom:8px}
-.alb h2{font:var(--h);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:3px}
-.albums.one{display:block}
-.albums.one .alb{flex-direction:row;gap:26px;align-items:center}
-.albums.one .alb .cov{width:250px;flex:none;margin:0}
-.albums.one .ai{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.albums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.alb{display:flex;flex-direction:column;gap:3px;min-width:0}
+.alb .cov{margin-bottom:6px}
+.alb h2{font:var(--h-sm);font-size:19px;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:2px}
+.alb .sub{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alb .ai{gap:3px}
+@media (max-width:600px){.albums{gap:12px 8px}.alb h2{font-size:13.5px}.alb .sub{font-size:11px}.alb .cov .pill{font-size:7px;padding:2px 4px;left:3px;top:3px;letter-spacing:.06em}
+  .alb .stars{font-size:10.5px}.alb .lp{gap:3px}.alb .lp .lpm{padding:4px 6px;font-size:10px}.alb .lpt{font-size:10px}}
 .ai{display:flex;flex-direction:column;gap:4px;min-width:0}
 .quote{margin:4px 0 0;font-size:14.5px;line-height:1.5;white-space:pre-line;opacity:.92}
 /* long reviews fold; .long is set in arm() only when the text actually overflows */

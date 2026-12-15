@@ -219,10 +219,11 @@ async def test_mode(b, name, width):
     await pg.fill("[name=thoughts]", "\n".join(f"line {i}" for i in range(30)))  # long review folds
     await pg.click("#save"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero .stars")).to_have_attribute("style", "--v:70%")
-    await expect(pg.locator("#hero .fold.long")).to_have_count(1)
-    await pg.click("#hero .more")
-    await expect(pg.locator("#hero .fold.open")).to_have_count(1)
-    await expect(pg.locator("#hero .more")).to_have_text("Show less")
+    await expect(pg.locator("#hero .alb .quote, #hero .alb .fold")).to_have_count(0)   # compact card: no thoughts on the home page
+    await pg.evaluate("location.hash='#/u/you'"); await expect(pg.locator("#hero .fold.long").first).to_be_visible()   # long review folds on the profile
+    await pg.click("#hero .fold.long .more"); await expect(pg.locator("#hero .fold.open")).to_have_count(1)
+    await expect(pg.locator("#hero .fold.open .more")).to_have_text("Show less")
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click("#hero .cov")
     await expect(pg.locator("#dlg #first [aria-pressed=true]")).to_have_attribute("data-v", "true")
     await pg.click("#dlg .xclose")
