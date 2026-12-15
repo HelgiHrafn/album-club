@@ -6,7 +6,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 
 /* ---------- language ---------- */
 const T={
-en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",thisWeek:"This week",upNext:"Up next",earlier:"Earlier",planFurther:"Plan further",wkShort:n=>`Wk ${n}`,nothing:"Nothing picked yet",addAlbum:"Add album",openWeek:"Open week",editReview:"Edit review",view:"View",
+en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",thisWeek:"This week",upNext:"Up next",earlier:"Earlier",earlierWeeks:"Earlier weeks",laterWeeks:"Later weeks",wkShort:n=>`Wk ${n}`,nothing:"Nothing picked yet",addAlbum:"Add album",openWeek:"Open week",editReview:"Edit review",view:"View",
   signIn:"Sign in",signOut:"Sign out",email:"Email",password:"Password",cancel:"Cancel",week:"Week",link:"Spotify album link",load:"Load",
   rating:"Rating",replay:"Replay?",Yes:"Yes",Maybe:"Maybe",No:"No",thoughts:"Thoughts",thoughtsPh:"First impressions, verdict, anything",
   tracks:"Tracks",disc:n=>"Disc "+n,trimEdit:"Edit tracks",trimDone:"Done",trimOne:"Remove track",trimDisc:n=>"Remove disc "+n,trimReset:n=>`Restore all ${n}`,trimHint:"Remove tracks that aren't part of the album, e.g. one half of a double album.",fav:"Favourite",least:"Least favourite",favs:"Favourites",leasts:"Least favourites",pickedBy:"Picked by",
@@ -51,7 +51,7 @@ en:{firstListen:"First listen", heardBefore:"Heard before", club:"Album Club",th
   plMissing:n=>`${n} album${n===1?"":"s"} not found on Spotify.`,plUnm:n=>`${n} favourite track${n===1?"":"s"} not found on the album.`,
   plLater:"Spotify is limiting requests. Try again later.",plAuth:"Spotify sign-in has expired. Connect Spotify again.",
   plFail:s=>`Couldn't update the playlists${s?` (Spotify said ${s})`:""}.`,plDesc:"Kept up to date by Album Club",plLinks:"Open on Spotify"},
-is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",upNext:"Næst",earlier:"Áður",planFurther:"Skipuleggja lengra",wkShort:n=>`Vika ${n}`,nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
+is:{firstListen:"Fyrsta hlustun", heardBefore:"Heyrt áður", club:"Plötuklúbburinn",thisWeek:"Þessi vika",upNext:"Næst",earlier:"Áður",earlierWeeks:"Fyrri vikur",laterWeeks:"Seinni vikur",wkShort:n=>`Vika ${n}`,nothing:"Ekkert valið enn",addAlbum:"Bæta við plötu",openWeek:"Opna viku",editReview:"Breyta umsögn",view:"Skoða",
   signIn:"Skrá inn",signOut:"Skrá út",email:"Netfang",password:"Lykilorð",cancel:"Hætta við",week:"Vika",link:"Spotify-hlekkur á plötu",load:"Sækja",
   rating:"Einkunn",replay:"Hlusta aftur?",Yes:"Já",Maybe:"Kannski",No:"Nei",thoughts:"Hugleiðingar",thoughtsPh:"Fyrstu kynni, dómur, hvað sem er",
   tracks:"Lög",disc:n=>"Diskur "+n,trimEdit:"Breyta lögum",trimDone:"Búið",trimOne:"Fjarlægja lag",trimDisc:n=>"Fjarlægja disk "+n,trimReset:n=>`Endurheimta öll ${n}`,trimHint:"Fjarlægðu lög sem tilheyra ekki plötunni, t.d. annan helming tvöfaldrar plötu.",fav:"Uppáhald",least:"Síst í uppáhaldi",favs:"Uppáhaldslög",leasts:"Síst í uppáhaldi",pickedBy:"Valið af",
