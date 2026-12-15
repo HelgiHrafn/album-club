@@ -4,7 +4,7 @@
 3. Joining with an invite link.
 4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase).
 5. Spotify playlists (Listened and Favourites) against an in-memory fake of the playlist, album and search endpoints.
-6. Club ratings (--only=club): others' scores stay hidden until you rate the album; club average; agreement on the stats page.
+6. Club ratings (--only=club): with the admin setting on, others' scores stay hidden until you rate the album (off: open; only the admin sees the switch); club average; agreement on the stats page.
 7. Listening progress (--only=progress): recent plays counted against planned albums (fake recently-played with the `after` cursor), the progress line, Mark as listened, per-browser storage."""
 import time, re, base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from urllib.parse import urlparse, parse_qs
@@ -42,7 +42,7 @@ TOP_TRACKS = {"items": [trk(f"t{i}", f"Top Track {i}", f"Top Artist {i}") for i 
 RECENT = {"items": [{"track": trk(f"r{i}", f"Recent Track {i}", "Recent Artist"), "played_at": "2026-12-10T11:%02d:00Z" % (50 - i)} for i in range(1, 4)]}
 
 FAKE_SB = """window.supabase={createClient(){
- const db={members:[{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}],reviews:[],themes:[],invites:[],now_playing:[]};let session=null,nid=1;window.__calls=[];window.__db=db;window.__npw=0;
+ const db={members:[{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}],reviews:[],themes:[],invites:[],now_playing:[],settings:[]};let session=null,nid=1;window.__calls=[];window.__db=db;window.__npw=0;
  const from=tbl=>{let op='select',val=null;const f=[];const api={
   select(){return api},order(){return api},eq(k,v){f.push([k,v]);return api},
   insert(p){op='insert';val=p;return api},update(p){op='update';val=p;return api},delete(){op='delete';return api},upsert(p){op='upsert';val=p;return api},
@@ -1087,7 +1087,7 @@ async def header_tests(b):
         assert not errs, errs
         await pg.close()
 
-def club_world(session="{user:{id:'u1',email:'h@example.com'}}", only=None):
+def club_world(session="{user:{id:'u1',email:'h@example.com'}}", only=None, hide=True):
     """Four members (Helgi = me, Anna, Bjorn, Cleo) sharing albums: Spotify id match (Alpha), name|artist match with different casing / (Deluxe) (Alpha by Cleo, Gamma, Beta)."""
     cv = SVG.format("teal")
     def rv(i, uid, wk, name, artist, score, src="spotify", aid=None, thoughts="", replay=None, status="listened"):
@@ -1106,7 +1106,7 @@ def club_world(session="{user:{id:'u1',email:'h@example.com'}}", only=None):
             rv(12, "u1", "2027-01-04", "Eta", "Artist V", 6, aid="H1"), rv(13, "u2", "2027-01-04", "Eta", "Artist V", 7, aid="H1"),
             rv(14, "u2", "2027-01-11", "Epsilon", "Artist Q", 10, aid="E1", thoughts="Anna on Epsilon"), rv(15, "u3", "2027-01-11", "Epsilon", "Artist Q", 4, aid="E1")]
     if only: rows = [r for r in rows if r["user_id"] in only]
-    sb = FAKE_SB.replace("session=null,nid=1", f"session={session},nid=1").replace("reviews:[],", "reviews:" + json.dumps(rows) + ",")
+    sb = FAKE_SB.replace("session=null,nid=1", f"session={session},nid=1").replace("settings:[]", f"settings:[{{id:true,admin:'u1',hide_until_rated:{str(hide).lower()}}}]").replace("reviews:[],", "reviews:" + json.dumps(rows) + ",")
     return sb.replace("{user_id:'u1',name:'Helgi',handle:'helgi',bio:null}", "{user_id:'u1',name:'Helgi',handle:'helgi',bio:null},{user_id:'u2',name:'Anna',handle:'anna',bio:null},{user_id:'u3',name:'Bjorn',handle:'bjorn',bio:null},{user_id:'u4',name:'Cleo',handle:'cleo',bio:null}")
 
 async def club_ratings(b, name, width):
@@ -1208,7 +1208,22 @@ async def club_ratings(b, name, width):
     await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/anna'")
     await expect(pg.locator("[data-sec=secReviews] .pi", has_text="Beta")).to_contain_text("Gefðu einkunn til að sjá")
     assert not errs, errs; await pg.close()
-    # 9. Test mode: no club section
+    # 9. Setting off (the default): Beta's club is open without rating; only the admin sees the switch, and it turns hiding on
+    pg, errs = await start(club_world(hide=False))
+    await tile(pg, "2026-12-14")
+    await expect(pg.locator("#club")).to_contain_text("Anna on Beta"); await expect(pg.locator("#club .lockline")).to_have_count(0)
+    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/anna'")
+    await expect(pg.locator("[data-sec=secReviews] .pi", has_text="Beta")).to_contain_text("Anna on Beta"); await expect(pg.locator("#hidesw")).to_have_count(0)
+    await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#hidesw")).to_have_attribute("aria-checked", "false")
+    await pg.click("#hidesw"); await expect(pg.locator("#hidesw")).to_have_attribute("aria-checked", "true")
+    assert await pg.evaluate("window.__db.settings[0].hide_until_rated") is True
+    await pg.evaluate("location.hash='#/'"); await tile(pg, "2026-12-14")
+    await expect(pg.locator("#club")).to_contain_text("2 members have rated this. Rate it to see.")
+    assert not errs, errs; await pg.close()
+    pg, errs = await start(club_world(session="{user:{id:'u2',email:'a@example.com'}}", hide=False), hash_="#/u/anna")
+    await expect(pg.locator("#pedit")).to_be_visible(); await expect(pg.locator("#hidesw")).to_have_count(0)   # not the admin: no switch
+    assert not errs, errs; await pg.close()
+    # 10. Test mode: no club section
     pg, errs = await page(b, width, "window.CONFIG={}")
     await pg.add_init_script("localStorage.setItem('lang','en')")
     await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(600)

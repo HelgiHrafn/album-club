@@ -40,6 +40,7 @@ function profilePage(m){
     <div class="stat"><div class="lab">${t("favArtist")}</div><b>${s.fav?esc(s.fav):"–"}</b></div></div>
    <div class="pact"><button type="button" id="vw">${own?t("viewMine"):t("viewWeeks")}</button>
    ${own&&LIVE?(hasScope("user-read-currently-playing")?`<button type="button" role="switch" class="sw" id="shsw" aria-checked="${shareOn()}" title="${esc(t("shareHint"))}"><span class="tr" aria-hidden="true"></span>${t("shareSwitch")}</button>`:`<button type="button" id="spconn">${t("connectSpotify")}</button>`):""}
+   ${own&&isAdmin()?`<button type="button" role="switch" class="sw" id="hidesw" aria-checked="${club.hide}" title="${esc(t("hideHint"))}"><span class="tr" aria-hidden="true"></span>${t("hideSwitch")}</button>`:""}
    ${own?`<button type="button" id="pedit">${t("editProfile")}</button>${LIVE?`<button type="button" id="pinv" class="primary">${t("invite")}</button>`:""}`:""}</div>
    <div class="msg" id="pmsg" role="status"></div>
    ${own?`<form class="pf" id="pform" hidden novalidate><label>${t("name")}<input name="name" maxlength="40" value="${esc(m.name)}" autocomplete="off"></label>
@@ -61,6 +62,9 @@ function bindProfile(m){
     if(e){sp.disabled=false;pmsg.textContent=e;return}surpLast={id:r.id,name:r.album.name,n:w.n};load()};
   const su=$$("#surpUndo");if(su) su.onclick=async()=>{const l=surpLast;surpLast=null;if(!l) return;const e=await setWeek(l.id,null);if(e) pmsg.textContent=e;load()};
   const sw=$$("#shsw");if(sw) sw.onclick=async()=>{const on=sw.getAttribute("aria-checked")!=="true";sw.setAttribute("aria-checked",on);await setShare(on)};
+  const hs=$$("#hidesw");if(hs) hs.onclick=async()=>{const on=!club.hide;hs.disabled=true;
+    const {error}=await sb.from("settings").update({hide_until_rated:on}).eq("id",true);hs.disabled=false;
+    if(error){pmsg.textContent=error.message;return}club.hide=on;render()};
   const spc=$$("#spconn");if(spc) spc.onclick=()=>spotifyLogin(null);
   bindPl(R);
   R.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const r=reviews.find(x=>x.id===+b.dataset.open);if(!r) return;
