@@ -205,9 +205,10 @@ select.who,select.sel{width:auto;font:inherit;color:var(--ink);background:var(--
 dialog{width:min(600px,94vw);max-height:92vh;color:var(--ink);padding:22px;border-radius:14px;
   background:linear-gradient(var(--dlg),var(--dlg)) padding-box,var(--rim) border-box;border:1px solid transparent;box-shadow:0 30px 90px #000a}
 dialog::backdrop{background:#0009;backdrop-filter:blur(5px)}
-.dh{display:flex;flex-direction:column;gap:2px}
+.dh{display:flex;flex-direction:column;gap:2px;padding-right:38px}
 .dh .theme-line{margin-bottom:4px}
-.xclose{position:sticky;top:0;float:right;z-index:3;width:36px;height:36px;padding:0;margin:-8px -8px 0 10px;display:grid;place-items:center;font-size:22px;line-height:1;font-weight:400}
+/* not a float: a sticky float can land beside the track rows when they re-render and squeeze their buttons (flex rows make room for floats) */
+.xclose{position:sticky;top:0;z-index:3;width:36px;height:36px;padding:0;margin:-8px -8px -28px auto;display:grid;place-items:center;font-size:22px;line-height:1;font-weight:400}
 .acard{display:flex;gap:16px;align-items:center;margin-top:14px}
 .acard .cov{width:104px;flex:none;cursor:default}
 .acard h3{font:var(--h-sm)}
