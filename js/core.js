@@ -76,8 +76,9 @@ $("header").insertAdjacentHTML("afterbegin",spark("-14px","-6px",22)+spark("min(
 
 /* ---------- data ---------- */
 let reviews=[],members=[],themes={},invites=[],me=null,viewing=null,note="";
-let club={admin:null,hide:false}; // club-wide settings (migration 008); hide = others' ratings stay hidden until I rate the album
+let club={admin:null,hide:false,gloves:[]}; // club-wide settings (migration 008); hide = others' ratings stay hidden until I rate the album; gloves (009) = members the admin let see the hands
 const isAdmin=()=>LIVE&&!!me&&club.admin===me.id;
+const gloved=()=>!LIVE||isAdmin()||!!me&&club.gloves.includes(me.id); // the gloved hands on the album stage are a secret mode: the admin, and whoever the admin turns it on for
 const norm=r=>({...r,status:r.status||"listened",
   thoughts:r.thoughts??[r.first_impression,r.verdict].filter(Boolean).join("\n\n"),
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
@@ -109,7 +110,7 @@ async function load(){
   if(LIVE){
     me=(await sb.auth.getSession()).data.session?.user??null;
     const [m,r,th,st]=await Promise.all([sb.from("members").select(),sb.from("reviews").select().order("id"),sb.from("themes").select(),sb.from("settings").select()]);
-    const s0=!st.error&&st.data?.[0];club={admin:s0?.admin||null,hide:!!s0?.hide_until_rated};
+    const s0=!st.error&&st.data?.[0];club={admin:s0?.admin||null,hide:!!s0?.hide_until_rated,gloves:Array.isArray(s0?.gloves)?s0.gloves:[]};
     if(m.error||r.error){note=t("loadErr")+(m.error||r.error).message;render();return}
     members=m.data;reviews=r.data.map(norm);themes=Object.fromEntries((th.data||[]).map(x=>[x.week,x.theme]));note="";
     if(!members.some(x=>x.user_id===viewing)) viewing=isMember()?me.id:members[0]?.user_id;

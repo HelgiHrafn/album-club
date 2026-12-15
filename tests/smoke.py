@@ -1234,6 +1234,26 @@ async def club_ratings(b, name, width):
     pg, errs = await start(club_world(session="{user:{id:'u2',email:'a@example.com'}}", hide=False), hash_="#/u/anna")
     await expect(pg.locator("#pedit")).to_be_visible(); await expect(pg.locator("#hidesw")).to_have_count(0)   # not the admin: no switch
     assert not errs, errs; await pg.close()
+    # 9b. Gloves are a secret mode: the admin sees the hands and can turn them on per member; others see only sleeve and record
+    pg, errs = await start(club_world(hide=False), look="D")
+    await tile(pg, "2026-12-14")
+    await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(1); await expect(pg.locator("dialog .stage.bare")).to_have_count(0)
+    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#pedit")).to_be_visible()
+    await expect(pg.locator("#glsw")).to_have_count(0)   # not on my own profile
+    await pg.evaluate("location.hash='#/u/anna'"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
+    await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")
+    assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2"]
+    assert not errs, errs; await pg.close()
+    for gl, want in (("[]", 0), ("['u2']", 1)):
+        sb = club_world(session="{user:{id:'u2',email:'a@example.com'}}", hide=False).replace("hide_until_rated:false}", f"hide_until_rated:false,gloves:{gl}}}")
+        pg, errs = await start(sb, look="D")
+        await tile(pg, "2026-12-14")
+        await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(want); await expect(pg.locator("dialog .stage img[src$='back.webp']")).to_have_count(want)
+        await expect(pg.locator("dialog .stage.bare")).to_have_count(1 - want); await expect(pg.locator("dialog .stage img[src$='record.webp']")).to_have_count(1)
+        if not want: await pg.screenshot(path=f"{OUT}/{name}-no-gloves.png")
+        await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/bjorn'"); await expect(pg.locator("#vw")).to_be_visible()
+        await expect(pg.locator("#glsw")).to_have_count(0)   # not the admin: no gloves switch
+        assert not errs, errs; await pg.close()
     # 10. Test mode: no club section
     pg, errs = await page(b, width, "window.CONFIG={}")
     await pg.add_init_script("localStorage.setItem('lang','en')")

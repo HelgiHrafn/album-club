@@ -131,11 +131,12 @@ create policy "delete own now playing" on public.now_playing for delete to authe
 create table if not exists public.settings (
   id boolean primary key default true check (id),     -- one row only
   admin uuid not null references public.members(user_id) on delete restrict,
-  hide_until_rated boolean not null default false
+  hide_until_rated boolean not null default false,
+  gloves uuid[] not null default '{}'                -- migration 009: members besides the admin who see the gloved hands
 );
 alter table public.settings enable row level security;
 grant select on public.settings to anon, authenticated;
-grant update (hide_until_rated) on public.settings to authenticated;
+grant update (hide_until_rated, gloves) on public.settings to authenticated;
 create policy "read settings" on public.settings for select using (true);
 create policy "admin changes settings" on public.settings for update to authenticated
   using (auth.uid() = admin) with check (auth.uid() = admin);
