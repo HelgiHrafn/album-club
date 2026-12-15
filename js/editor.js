@@ -111,7 +111,7 @@ function editor(w,r,prefill,draft){
   <div class="msg" id="smsg" role="status"></div>
   </div>
   <div id="card"></div>
-  <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${WEEKS.map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
+  <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${weeksList(w?.date||(typeof draft?.week==="string"?draft.week:"")).map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
   <span class="lp lped" data-lp="${r.id||0}" data-ed="1"></span>
   <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
   <div id="lsec">
