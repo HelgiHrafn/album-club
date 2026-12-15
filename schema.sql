@@ -125,5 +125,20 @@ create policy "write own now playing" on public.now_playing for insert to authen
 create policy "update own now playing" on public.now_playing for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "delete own now playing" on public.now_playing for delete to authenticated using (auth.uid() = user_id);
 
+-- Club settings (migration 008). After creating your login and members row (below), run:
+-- insert into public.settings (admin) select user_id from public.members where handle = 'helgi';
+-- hide_until_rated: others' ratings and reviews of an album stay hidden until you have rated it (off by default).
+create table if not exists public.settings (
+  id boolean primary key default true check (id),     -- one row only
+  admin uuid not null references public.members(user_id) on delete restrict,
+  hide_until_rated boolean not null default false
+);
+alter table public.settings enable row level security;
+grant select on public.settings to anon, authenticated;
+grant update (hide_until_rated) on public.settings to authenticated;
+create policy "read settings" on public.settings for select using (true);
+create policy "admin changes settings" on public.settings for update to authenticated
+  using (auth.uid() = admin) with check (auth.uid() = admin);
+
 -- After creating your login under Authentication > Users, run:
 -- insert into public.members (user_id, name, handle) select id, 'Helgi', 'helgi' from auth.users where email = 'YOU@EXAMPLE.COM';

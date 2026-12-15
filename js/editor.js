@@ -67,7 +67,7 @@ function viewer(w,r){
   d.querySelector("#back")?.addEventListener("click",()=>weekView(w));
 }
 
-function clubHTML(a){ // the club's view of the album I'm editing: hidden until I have rated it
+function clubHTML(a){ // the club's view of the album I'm editing (hidden until I have rated it, if the admin turned that on)
   if(!LIVE||!me||!a) return "";
   const rs=reviews.filter(x=>x.user_id!==me.id&&!planned(x)&&x.week&&sameAlbum(x.album,a)),by=new Map();
   rs.forEach(x=>{const o=by.get(x.user_id);if(!o||x.id>o.id) by.set(x.user_id,x)});

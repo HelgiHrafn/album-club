@@ -68,6 +68,8 @@ $("header").insertAdjacentHTML("afterbegin",spark("-14px","-6px",22)+spark("min(
 
 /* ---------- data ---------- */
 let reviews=[],members=[],themes={},invites=[],me=null,viewing=null,note="";
+let club={admin:null,hide:false}; // club-wide settings (migration 008); hide = others' ratings stay hidden until I rate the album
+const isAdmin=()=>LIVE&&!!me&&club.admin===me.id;
 const norm=r=>({...r,status:r.status||"listened",
   thoughts:r.thoughts??[r.first_impression,r.verdict].filter(Boolean).join("\n\n"),
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
@@ -89,8 +91,8 @@ let _rk={r:null,u:null,s:null};
 function myRated(){ // keys of albums I have rated (listened + score)
   if(_rk.r!==reviews||_rk.u!==me?.id){const s=new Set();if(me) reviews.forEach(r=>{if(r.user_id===me.id&&!planned(r)&&r.score) albumKeys(r.album).forEach(k=>s.add(k))});_rk={r:reviews,u:me?.id,s}}
   return _rk.s}
-const iRated=a=>!LIVE||albumKeys(a).some(k=>myRated().has(k));
-const canSee=r=>!LIVE||(!!me&&r.user_id===me.id)||iRated(r.album); // others' per-album ratings stay hidden until I have rated the album
+const iRated=a=>!LIVE||!club.hide||albumKeys(a).some(k=>myRated().has(k));
+const canSee=r=>!LIVE||(!!me&&r.user_id===me.id)||iRated(r.album); // with club.hide on, others' per-album ratings stay hidden until I have rated the album
 const veil=r=>!planned(r)&&!canSee(r);
 const hasRating=r=>!!(r.score||r.thoughts||r.replay||r.fav_tracks?.length||r.least_tracks?.length);
 const lockTag=(r,sm)=>hasRating(r)?`<span class="lock${sm?" sm":""}"${sm?` title="${t("rateToSee")}" role="img" aria-label="${t("rateToSee")}"`:""}>${LOCK}${sm?"":`<span>${t("rateToSee")}</span>`}</span>`:"";
@@ -98,7 +100,8 @@ const lockTag=(r,sm)=>hasRating(r)?`<span class="lock${sm?" sm":""}"${sm?` title
 async function load(){
   if(LIVE){
     me=(await sb.auth.getSession()).data.session?.user??null;
-    const [m,r,th]=await Promise.all([sb.from("members").select(),sb.from("reviews").select().order("id"),sb.from("themes").select()]);
+    const [m,r,th,st]=await Promise.all([sb.from("members").select(),sb.from("reviews").select().order("id"),sb.from("themes").select(),sb.from("settings").select()]);
+    const s0=!st.error&&st.data?.[0];club={admin:s0?.admin||null,hide:!!s0?.hide_until_rated};
     if(m.error||r.error){note=t("loadErr")+(m.error||r.error).message;render();return}
     members=m.data;reviews=r.data.map(norm);themes=Object.fromEntries((th.data||[]).map(x=>[x.week,x.theme]));note="";
     if(!members.some(x=>x.user_id===viewing)) viewing=isMember()?me.id:members[0]?.user_id;
