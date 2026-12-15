@@ -342,7 +342,7 @@ async def test_mode(b, name, width):
     await pg.click("#save"); await pg.wait_for_timeout(300)
     await ow(pg, "2027-04-05")      # the viewer is shown to non-editors only; here the editor: close, check tile cover
     await pg.click("#dlg .xclose")
-    await pg.click("#planMore"); await pg.click("#planMore")      # Plan further twice: weeks 2-21 listed, so 2027-04-05 (week 18) has a tile
+    await pg.locator(".utile[data-w='2027-04-05']").first.scroll_into_view_if_needed()   # week 18, further along the Up next row
     await pg.wait_for_timeout(300)
     assert await pg.evaluate("[...document.querySelectorAll('.utile[data-w=\"2027-04-05\"] img')].every(i=>i.complete&&i.naturalWidth>0)"), "placeholder tile"
 
@@ -1424,10 +1424,12 @@ async def weeks_home(b, name, width):
         return pg, errs
     # 1. Today is in week 1: Up next = weeks 2-5, two tiles for the two-album week, empty tiles for the rest
     pg, errs = await start()
-    await expect(pg.locator(".ugrid .ut")).to_have_count(5)
+    await expect(pg.locator(".ugrid .ut")).to_have_count(52 + 1)                        # weeks 2-53 in one row; week 2 has two albums
     await expect(pg.locator(".utile[data-w='2026-12-14']")).to_have_count(2)
-    await expect(pg.locator(".utile.empty")).to_have_count(2)
-    labels = await pg.locator(".ugrid .uwk").all_inner_texts(); assert labels == ["Wk 2", "Wk 2", "Wk 3", "Wk 4", "Wk 5"], labels
+    labels = (await pg.locator(".ugrid .uwk").all_inner_texts())[:5]; assert labels == ["Wk 2", "Wk 2", "Wk 3", "Wk 4", "Wk 5"], labels
+    assert await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "page scrolls sideways"
+    g = await pg.evaluate("(()=>{const u=document.querySelector('#weeks .ugrid');return[u.scrollWidth>u.clientWidth,getComputedStyle(u).overflowX,u.getBoundingClientRect().height]})()")
+    assert g[0] and g[1] == "auto" and g[2] < 220, g                                  # one sideways row, not a tall grid
     await expect(pg.locator(".utile[data-w='2026-12-14'] .pill.pl")).to_have_count(2)
     await expect(pg.locator("#erH")).to_have_count(0)                                    # nothing earlier yet
     await pg.screenshot(path=f"{OUT}/{name}-weeks-upnext.png", full_page=True)
@@ -1435,10 +1437,12 @@ async def weeks_home(b, name, width):
     await expect(pg.locator("dialog[open] [name=thoughts], dialog[open] #card, dialog[open] #fetch").first).to_be_attached()
     await pg.keyboard.press("Escape")
     await pg.click(".utile.empty[data-w='2026-12-21']"); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.keyboard.press("Escape")
-    await pg.click("#planMore"); await expect(pg.locator(".ugrid .ut")).to_have_count(13)   # weeks 2-13
-    await pg.click("#planMore"); await pg.click("#planMore"); await pg.click("#planMore"); await pg.click("#planMore"); await pg.click("#planMore")
-    await expect(pg.locator("#planMore")).to_have_count(0)                              # capped at this week + 52
-    await expect(pg.locator(".ugrid .ut")).to_have_count(52 + 1)                        # 52 weeks, week 2 has two albums
+    await expect(pg.locator("#planMore")).to_have_count(0)
+    if width > 600:                                                                     # PC: arrows page the row
+        await expect(pg.locator("#weeks .uprev")).to_be_disabled()
+        await pg.click("#weeks .unext"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate("document.querySelector('#weeks .ugrid').scrollLeft") > 100
+        await expect(pg.locator("#weeks .uprev")).to_be_enabled()
     assert not errs, errs; await pg.close()
     # 2. Three weeks later (week 9, Wed 3 Feb 2027): Earlier lists weeks 8..1 newest first under month headings
     pg, errs = await start("2027-02-03T12:00:00")

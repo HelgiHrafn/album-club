@@ -193,9 +193,8 @@ function renderHome(){
 
   homeWeeks(w);
 }
-let horizon=4; // weeks shown under "Up next"; "Plan further" adds 8, never past this week + 52
 function homeWeeks(w){
-  const n0=w.n,max=52,hz=Math.min(horizon,max),mo=k=>MONF[lang][k.m]+" "+k.y;
+  const n0=w.n,hz=52,mo=k=>MONF[lang][k.m]+" "+k.y;
   const wkl=n=>t("wkShort",n);
   const tile=(k,r)=>{
     if(!r){const th=theme(k);return`<div class="ut"><button type="button" class="utile empty" data-w="${k.date}" aria-label="${esc(wkl(k.n)+(th?" · "+th:""))}"><span class="cov ph">${k.n}</span></button><div class="uwk">${wkl(k.n)}</div>${th?`<div class="uth">${esc(th)}</div>`:""}</div>`}
@@ -213,13 +212,14 @@ function homeWeeks(w){
       <span class="pt"><span class="pn">${esc(r.album.name)}</span><span class="pa">${esc(r.album.artist)}</span></span>
       <span class="pr"><span class="uwk">${wkl(k.n)}</span>${veil(r)?lockTag(r,1):!pl&&r.score?starsHTML(r.score,"sm"):""}</span></button>`};
   const cy=new Date(todayUTC()).getUTCFullYear();
-  $("#weeks").innerHTML=`<section class="wsec" aria-labelledby="upH"><h2 class="kick wl" id="upH">${t("upNext")}</h2>
-    <div class="ugrid">${up}</div>
-    ${hz<max?`<div class="more-row"><button type="button" id="planMore">${t("planFurther")} ›</button></div>`:""}</section>`+
+  $("#weeks").innerHTML=`<section class="wsec" aria-labelledby="upH"><div class="uhead"><h2 class="kick wl" id="upH">${t("upNext")}</h2><span class="uarr"><button type="button" class="uprev" aria-label="${t("earlierWeeks")}">‹</button><button type="button" class="unext" aria-label="${t("laterWeeks")}">›</button></span></div>
+    <div class="ugrid" tabindex="0" aria-labelledby="upH">${up}</div></section>`+
   (groups.length?`<section class="wsec" aria-labelledby="erH"><h2 class="kick wl" id="erH">${t("earlier")}</h2>
     <div class="mchips" role="group" aria-label="${t("earlier")}">${groups.map(g=>`<button type="button" class="chip mchip" data-mo="mo-${g.key}">${MON[lang][g.m]}${g.y!==cy?" ’"+String(g.y).slice(2):""}</button>`).join("")}</div>
     ${groups.map(g=>`<h3 class="mh" id="mo-${g.key}">${MONF[lang][g.m]} ${g.y}</h3><div class="plist2">${g.items.map(p=>p.rs.length?p.rs.map(r=>row(p.k,r)).join(""):row(p.k)).join("")}</div>`).join("")}</section>`:"");
-  const pm=$("#planMore");if(pm) pm.onclick=()=>{horizon=Math.min(horizon+8,max);homeWeeks(w);const nb=$("#planMore");if(nb) nb.focus()};
+  const ug=$("#weeks .ugrid"),pv=$("#weeks .uprev"),nx=$("#weeks .unext"),arr=()=>{pv.disabled=ug.scrollLeft<4;nx.disabled=ug.scrollLeft+ug.clientWidth>=ug.scrollWidth-4};
+  const page=d=>ug.scrollBy({left:d*ug.clientWidth*.9,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+  pv.onclick=()=>page(-1);nx.onclick=()=>page(1);ug.onscroll=arr;arr();
   document.querySelectorAll("#weeks [data-w]").forEach(b=>b.onclick=()=>{const k=wk(b.dataset.w);b.dataset.id?openReview(k,+b.dataset.id):openWeek(k)});
   document.querySelectorAll("#weeks [data-mo]").forEach(b=>b.onclick=()=>{const h=document.getElementById(b.dataset.mo);if(h) h.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
 }
