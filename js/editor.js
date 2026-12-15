@@ -30,10 +30,10 @@ function weekView(w){
   d.querySelector("#another")?.addEventListener("click",()=>editor(w));
 }
 
-const stageHTML=(a,d=stageDir())=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}"><div class="hands">
+const stageHTML=(a,d=stageDir(),g=gloved())=>`<div class="stage-w" aria-hidden="true"><div class="stage${a?"":" blank"}${g?"":" bare"}"><div class="hands">
   <div class="rec"><img class="lay" src="${d}record.webp" alt="">${a?`<img class="label" src="${esc(coverSrc(a))}" alt=""><span class="hole"></span>`:""}</div>
-  <img class="lay" src="${d}back.webp" alt="">${a?`<img class="cover" src="${esc(coverSrc(a))}" alt=""><img class="lay shade" src="${d}shade.webp" alt="">`:""}
-  <img class="lay" src="${d}thumbs.webp" alt=""></div></div></div>`;
+  ${g?`<img class="lay" src="${d}back.webp" alt="">`:`<span class="cover sleeve"></span>`}${a?`<img class="cover" src="${esc(coverSrc(a))}" alt="">${g?`<img class="lay shade" src="${d}shade.webp" alt="">`:""}`:""}
+  ${g?`<img class="lay" src="${d}thumbs.webp" alt="">`:""}</div></div></div>`; // without gloves (everyone but the admin and those they pick): just the sleeve and record
 const albumCard=(a,pl)=>latex()?`<div class="acard d${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ai2"><h3><span class="c">${esc(a.name)}</span></h3>
   <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div>`:""}</div>`
   :a?`<div class="acard${pl?" planned":""}"><div class="cov"><img src="${esc(coverSrc(a))}" alt=""></div><div><h3><span class="c">${esc(a.name)}</span></h3>
