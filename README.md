@@ -54,6 +54,9 @@ Run `migrations/007-now-playing.sql` (new projects get it through `schema.sql`).
 - **Share** (in an album you saved) makes a square picture of it with your stars and a line from your thoughts, in your look: the share sheet on phones, a download on PC.
 - EN / IS in the header switches language. On phones the header shows a menu button (three lines) that opens Home, Stats, Members, the look, language, dark mode and sign in; Escape, tapping outside or choosing a page closes it.
 
+## Desktop app
+A Windows app that opens this site in its own window, with Spotify login in your browser and a save dialog for share pictures. See `desktop/README.md`; add `http://127.0.0.1:43117/spotify` as a redirect URI in the Spotify app first.
+
 ## Notes
 - Without config the page runs in test mode and saves to this browser only.
 - Smoke test: `python tests/smoke.py` (needs `pip install playwright` and `playwright install chromium`).

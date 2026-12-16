@@ -8,3 +8,4 @@ Weekly album listening challenge as a static web app. Read HANDOVER.md before ma
 - Escape anything from Spotify or the database with `esc()` before putting it in `innerHTML`.
 - Smoke test: `python tests/smoke.py` (needs `playwright` and Chromium). Runs in test mode with a fake Spotify.
 - Database changes go in `migrations/` and `schema.sql` together; push page changes only after the migration has run.
+- The desktop app (`desktop/`, Tauri) loads this same site. Desktop-only code goes in `js/desktop.js` or behind `DESKTOP`; the website must work unchanged without it. Run `--only=desktop` in the smoke test after touching `spotifyLogin`, `spResume`, `shareBlob`/`shareCard` or the editor footer.

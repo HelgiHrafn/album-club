@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Album Club</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#101010);--ink:light-dark(#000,#f2f2f2);--dim:light-dark(#5e6266,#a3a6aa)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;text-align:center}
+h1{font:400 44px/1 Georgia,serif;margin:0 0 14px}
+p{margin:0;color:var(--dim)}
+.rec{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;background:radial-gradient(circle,#000 0 6%,#e00f1e 6.5% 30%,#111 31%,#000 70%);animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.rec{animation:none}}
+button{margin-top:20px;font:600 15px system-ui,sans-serif;color:#fff;background:#000;border:0;padding:12px 22px;min-height:44px;cursor:pointer}
+@media (prefers-color-scheme:dark){button{background:#f2f2f2;color:#000}}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+ <div class="rec" aria-hidden="true"></div>
+ <h1>Album Club</h1>
+ <p id="say" role="status"></p>
+ <button type="button" id="retry" hidden></button>
+</main>
+<script>
+// Start page of the desktop app: check the site answers, then open it. Offline: say so and retry.
+const SITE=window.__ALBUM_CLUB_SITE__||"https://helgihrafn.github.io/album-club/";
+const is=(localStorage.getItem("lang")||navigator.language||"").toLowerCase().startsWith("is");
+const T=is?{open:"Opnar…",off:"Næ ekki sambandi við Album Club. Athugaðu nettenginguna.",retry:"Reyna aftur"}
+          :{open:"Opening…",off:"Can't reach Album Club. Check your internet connection.",retry:"Try again"};
+const say=document.getElementById("say"),retry=document.getElementById("retry");retry.textContent=T.retry;
+let timer;
+async function go(){
+  clearTimeout(timer);retry.hidden=true;say.textContent=T.open;
+  try{
+    await fetch(SITE,{mode:"no-cors",cache:"no-store",signal:AbortSignal.timeout(10000)});
+    location.replace(SITE);
+  }catch{
+    say.textContent=T.off;retry.hidden=false;timer=setTimeout(go,15000);
+  }
+}
+retry.onclick=go;addEventListener("online",go);go();
+</script>
+</body>
+</html>

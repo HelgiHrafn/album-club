@@ -128,7 +128,7 @@ function editor(w,r,prefill,draft){
   <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label>
   <div class="msg" role="status"></div>
   ${r.id&&w?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
-  <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button><button type="button" id="share" title="${t("shareHint")}">${t("shareCard")}</button>`:""}
+  <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button><button type="button" id="share" title="${t("shareHint")}">${t("shareCard")}</button>${DESKTOP?`<button type="button" id="copypic">${t("copyPic")}</button>`:""}`:""}
   <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></form>`);
   const q=s=>d.querySelector(s),msg=m=>q(".msg:not(#smsg)").textContent=m,smsg=m=>q("#smsg").textContent=m;
   // once an album is chosen the source picker folds away behind a "change album" button
@@ -245,7 +245,9 @@ function editor(w,r,prefill,draft){
   d.querySelectorAll("#fq .arow").forEach(b=>b.onclick=async()=>{const e=await setWeek(+b.dataset.id,w.date);if(e) return msg(e);d.close();load()});
   q("#another")?.addEventListener("click",()=>editor(w));
   q("#share")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;
-    try{const how=await shareCard(w,{...r,status});if(how==="downloaded") msg(t("cardSaved"))}catch{msg(t("cardErr"))}finally{b.disabled=false}});
+    try{const how=await shareCard(w,{...r,status});if(how==="downloaded") msg(t("cardSaved"));if(how==="saved") msg(t("picSaved"))}catch{msg(t("cardErr"))}finally{b.disabled=false}});
+  q("#copypic")?.addEventListener("click",async()=>{ // the blob is a promise so the copy keeps the click's user activation
+    try{await navigator.clipboard.write([new ClipboardItem({"image/png":shareBlob(w,{...r,status}).then(x=>x.blob)})]);msg(t("picCopied"))}catch{msg(t("cardErr"))}});
   q("#del")?.addEventListener("click",async()=>{
     if(!confirm(t("confirmDel"))) return;
     if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
