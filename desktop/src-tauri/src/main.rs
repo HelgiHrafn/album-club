@@ -219,8 +219,8 @@ fn caption(window: &WebviewWindow, r: u8, g: u8, b: u8, dark: bool) {
 }
 
 // ---- Now-playing overlay: a transparent, click-through window over the game, toggled with Ctrl+Shift+A ----
-const OVERLAY_W: f64 = 420.0;
-const OVERLAY_H: f64 = 150.0;
+const OVERLAY_W: f64 = 440.0;
+const OVERLAY_H: f64 = 160.0;
 const OVERLAY_MARGIN: f64 = 24.0;
 
 /// What is playing. n and total are 0 when the source doesn't say (Spotify usually doesn't).
