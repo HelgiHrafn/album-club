@@ -14,7 +14,7 @@ folder need a new installer.
 - New-tab links and any page outside the site open in the system browser.
 
 ## Now-playing overlay (step 2)
-- **Ctrl+Shift+A** shows or hides a small read-only window in the top-right corner of the main monitor: album cover on the left,
+- **Ctrl+Shift+A** shows or hides a small read-only window in the top-left corner of the main monitor: album cover on the left,
   track, artist and album with "4 / 11" on the right. White boxes in a light look, black in a dark one, in the site's language.
   It is click-through and never takes focus, so it works over borderless or windowed games. Exclusive fullscreen games draw
   over it; switch the game to borderless. If another app already holds the hotkey, the app starts without it.

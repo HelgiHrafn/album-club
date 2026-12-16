@@ -320,13 +320,13 @@ fn overlay_lang(app: AppHandle, state: State<Overlay>, lang: String) {
     let _ = app.emit_to("overlay", "overlay-lang", json!({ "lang": lang }));
 }
 
-/// Top-right corner of the primary monitor.
+/// Top-left corner of the primary monitor.
 fn place_overlay(w: &WebviewWindow) {
     let Ok(Some(m)) = w.primary_monitor() else { return };
     let sf = m.scale_factor();
-    let (p, size) = (m.position(), m.size());
+    let p = m.position();
     let _ = w.set_size(LogicalSize::new(OVERLAY_W, OVERLAY_H));
-    let x = p.x + size.width as i32 - ((OVERLAY_W + OVERLAY_MARGIN) * sf).round() as i32;
+    let x = p.x + (OVERLAY_MARGIN * sf).round() as i32;
     let y = p.y + (OVERLAY_MARGIN * sf).round() as i32;
     let _ = w.set_position(PhysicalPosition::new(x, y));
 }
