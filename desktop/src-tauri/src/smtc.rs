@@ -32,7 +32,7 @@ fn run(app: AppHandle) {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
     let mgr = loop {
-        match Manager::RequestAsync().and_then(|o| o.get()) {
+        match Manager::RequestAsync().and_then(|o| o.join()) {
             Ok(m) => break m,
             Err(_) => std::thread::sleep(Duration::from_secs(5)),
         }
@@ -46,7 +46,7 @@ fn run(app: AppHandle) {
 
 fn read(mgr: &Manager, cache: &mut Cache) -> Option<Np> {
     let ses = mgr.GetCurrentSession().ok()?;
-    let props = ses.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
+    let props = ses.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
     let track = props.Title().ok()?.to_string();
     if track.is_empty() {
         return None;
@@ -79,13 +79,13 @@ fn read(mgr: &Manager, cache: &mut Cache) -> Option<Np> {
 
 /// The thumbnail as a data: URL, or None.
 fn cover(props: &Props) -> Option<String> {
-    let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.get().ok()?;
+    let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
     let size = stream.Size().ok()?;
     if size == 0 || size > COVER_MAX {
         return None;
     }
     let reader = DataReader::CreateDataReader(&stream).ok()?;
-    reader.LoadAsync(size as u32).ok()?.get().ok()?;
+    reader.LoadAsync(size as u32).ok()?.join().ok()?;
     let mut buf = vec![0u8; size as usize];
     reader.ReadBytes(&mut buf).ok()?;
     let mime = if buf.starts_with(b"\x89PNG") {
