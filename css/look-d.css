@@ -108,10 +108,10 @@ a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--fo
   #menu .seg.looks button,#menu .seg .tmode{flex:1;width:auto;min-height:44px}
   #menu .seg.lang button{flex:1;min-height:44px}
   #menu .seg.auth button{flex:1;min-height:44px}
-  #menu .seg.dk{display:flex}
+  #menu .seg.dk,#menu .seg.st{display:flex}
 }
 @media (prefers-reduced-motion:reduce){header.menu-open #menu{animation:none}}
 @media (max-width:560px){.np{max-width:100%}.chart{gap:3px}.hrow{grid-template-columns:minmax(0,36%) 1fr 1.6em}}
 /* dark-mode toggle: a plain icon button (no pressed fill), and on PC left of the looks so showing it in look D moves nothing else */
-.seg.dk .tmode.tmode{background:none;box-shadow:none;color:var(--ink);padding:0}.seg.dk .tmode.tmode:hover{filter:brightness(1.2)}
-@media (min-width:721px){#mset .mdk,#mset .seg.dk{order:-1}}
+.seg.dk .tmode.tmode,.seg.st .tmode.tmode{background:none;box-shadow:none;color:var(--ink);padding:0}.seg.dk .tmode.tmode:hover,.seg.st .tmode.tmode:hover{filter:brightness(1.2)}.seg.st .tmode[aria-pressed=true]{background:var(--metal);color:var(--metal-ink)}
+@media (min-width:721px){#mset .mdk,#mset .seg.dk,#mset .mst,#mset .seg.st{order:-1}}

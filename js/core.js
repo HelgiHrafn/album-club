@@ -67,6 +67,7 @@ const DOWN=ico('<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9
 const PEN=ico('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>');
 const LOCK=ico('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
 const CHECK=ico('<polyline points="20 6 9 17 4 12"/>');
+const GEAR=ico('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const STAR4='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.8 8.4 15.6 11.2 22.5 12C15.6 12.8 12.8 15.6 12 22.5C11.2 15.6 8.4 12.8 1.5 12C8.4 11.2 11.2 8.4 12 1.5Z"/></svg>';
 const starsHTML=(s,cls="")=>{const S=latex()?STAR4:STAR;return`<span class="stars ${cls}" style="--v:${(s||0)*10}%"><span class="s-bg">${S.repeat(5)}</span><span class="s-fg">${S.repeat(5)}</span></span>`};
@@ -128,7 +129,7 @@ async function load(){
 }
 /* ---------- routes: #/ (home), #/members, #/u/<handle> ---------- */
 const route=()=>{const [a,b]=location.hash.replace(/^#\/?/,"").split("/");
-  return a==="members"?{p:"members"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
+  return a==="members"?{p:"members"}:a==="settings"?{p:"settings"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
 addEventListener("hashchange",()=>{$("#dlg").close();menuOpen=false;render();scrollTo(0,0)});
 const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
 const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
@@ -161,7 +162,8 @@ function render(){
   <div class="msec"><div class="mlab">${t("navSec")}</div><nav class="seg nav hc" aria-label="${t("navSec")}">${pg(rt.p==="home","homeBtn","#/",t("home"))}${pg(rt.p==="stats","statsBtn","#/stats",t("stats"))}${pg(rt.p==="members"||rt.p==="user"&&!(mine&&rt.h===mine.handle),"membersBtn","#/members",t("members"))}${mine?pg(rt.p==="user"&&rt.h===mine.handle,"myBtn","#/u/"+encodeURIComponent(mine.handle),t("myProfile")):""}</nav></div>
   <div id="mset"><div class="msec"><div class="mlab">${t("look")}</div><div class="seg looks hc" role="group" aria-label="${t("look")}">${Object.entries(LOOKS).map(([k,L])=>`<button type="button" data-look="${k}" aria-pressed="${k===look}" title="${L.name}" aria-label="${L.name}"><i style="background:${L.sw}"></i></button>`).join("")}</div></div>
   <div class="msec"><div class="mlab">${t("lang")}</div><div class="seg lang hc" role="group" aria-label="${t("lang")}">${["en","is"].map(l=>`<button type="button" data-l="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join("")}</div></div>
-  ${look==="D"?`<div class="msec mdk"><div class="mlab">${t("darkMode")}</div><div class="seg dk hc"><button type="button" class="tmode" id="tmode" aria-pressed="${dark()}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${dark()?SUN:MOON}</button></div></div>`:""}</div>
+  ${look==="D"?`<div class="msec mdk"><div class="mlab">${t("darkMode")}</div><div class="seg dk hc"><button type="button" class="tmode" id="tmode" aria-pressed="${dark()}" title="${t("darkMode")}" aria-label="${t("darkMode")}">${dark()?SUN:MOON}</button></div></div>`:""}
+  <div class="msec mst"><div class="mlab">${t("settings")}</div><div class="seg st hc"><button type="button" class="tmode" id="gear" aria-pressed="${rt.p==="settings"}"${rt.p==="settings"?' aria-current="page"':""} data-go="#/settings" title="${t("settings")}" aria-label="${t("settings")}">${GEAR}</button></div></div></div>
   <span class="grow"></span>
   ${LIVE?`<div class="msec"><div class="seg auth hc"><button type="button" id="auth">${me?t("signOut"):t("signIn")}</button></div></div>`:""}</div>`;
   $("header").classList.toggle("menu-open",menuOpen);
@@ -175,6 +177,7 @@ function render(){
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
   $("#npask").hidden=true;updateNP();
   if(rt.p==="stats") return statsPage();
+  if(rt.p==="settings") return settingsPage();
   if(rt.p==="members") return membersPage();
   if(rt.p==="user") return profilePage(members.find(m=>m.handle===rt.h));
   renderHome();
