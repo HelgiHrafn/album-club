@@ -1,11 +1,13 @@
-"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club,progress,weeks]
+"""Smoke test with a fake Spotify. Run: python tests/smoke.py [screenshot-dir] [--only test,signed,join,spotify,playlists,header,club,progress,weeks,desktop]
 1. Test mode (no Supabase) at PC and phone sizes: editing, stars, tracks, planned, several albums, themes, Icelandic, looks.
 2. Signed-in path against a fake Supabase client: in-page sign-in, add, save, member pages, profile edit, invites, queue.
 3. Joining with an invite link.
 4. Spotify now playing, sharing with the club, members' now playing and the stats page (fake Spotify, fake Supabase).
 5. Spotify playlists (Listened and Favourites) against an in-memory fake of the playlist, album and search endpoints.
 6. Club ratings (--only=club): with the admin setting on, others' scores stay hidden until you rate the album (off: open; only the admin sees the switch); club average; agreement on the stats page.
-7. Listening progress (--only=progress): recent plays counted against planned albums (fake recently-played with the `after` cursor), the progress line, Mark as listened, per-browser storage."""
+7. Listening progress (--only=progress): recent plays counted against planned albums (fake recently-played with the `after` cursor), the progress line, Mark as listened, per-browser storage.
+8. Desktop app (--only=desktop): the site inside the Tauri shell with a fake window.__TAURI__: title bar colour, Spotify login through the
+   system browser and the loopback redirect, share card save dialog and Copy picture."""
 import time, re, base64, asyncio, pathlib, tempfile, json, sys, http.server, threading, functools
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
@@ -1503,6 +1505,62 @@ async def weeks_home(b, name, width):
     assert not errs, errs; await pg.close()
     print(name, "weeks ok")
 
+# Desktop app (desktop/, Tauri): records each invoke; spotify_login answers like the loopback redirect would
+FAKE_TAURI = """window.__inv=[];window.__TAURI__={core:{invoke(cmd,args,opts){
+ window.__inv.push([cmd,args instanceof Uint8Array?{png:args[0]===0x89&&args[1]===0x50&&args[2]===0x4e,size:args.length,name:opts&&opts.headers&&opts.headers['x-name']}:args]);
+ if(cmd==='spotify_login') return new Promise(ok=>setTimeout(()=>ok('code=c1&state='+new URL(args.url).searchParams.get('state')),300));
+ if(cmd==='save_image') return Promise.resolve(true);
+ return Promise.resolve(null)}}};"""
+INV = "c => window.__inv.filter(x => x[0] === c).map(x => x[1])"
+
+async def desktop(b, name, width):
+    # 1. Test mode: desktop flag, title bar follows the look, share card goes to the save dialog, Copy picture
+    pg, errs = await page(b, width, "window.CONFIG={SUPABASE_URL:'',SUPABASE_KEY:'',SPOTIFY_CLIENT_ID:'test'}")
+    await pg.context.grant_permissions(["clipboard-read", "clipboard-write"], origin="http://127.0.0.1:8765")
+    await pg.add_init_script(FAKE_TAURI + "if(!localStorage.getItem('demo')){localStorage.setItem('demo',%s);localStorage.setItem('lang','en');localStorage.setItem('look','D')}" % json.dumps(json.dumps(OLD)))
+    await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(1200)
+    assert await pg.evaluate("DESKTOP && document.documentElement.classList.contains('desktop')")
+    cols = await pg.evaluate(INV, "set_title_color"); meta = await pg.evaluate("document.querySelector('meta[name=theme-color]').content")
+    assert cols and cols[-1] == {"color": meta}, (cols, meta)
+    await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(300)
+    assert (await pg.evaluate(INV, "set_title_color"))[-1] == {"color": "#0d0d0d"}
+    await pg.click(".looks [data-look=D]")
+    await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1200)
+    await pg.click("#dlg #share"); await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture saved.")
+    sv = await pg.evaluate(INV, "save_image")
+    assert len(sv) == 1 and sv[0]["png"] and sv[0]["size"] > 1000 and sv[0]["name"].startswith("album-club-") and sv[0]["name"].endswith(".png"), sv
+    await pg.click("#dlg #copypic"); await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture copied. Paste it anywhere.")
+    typ = await pg.evaluate("navigator.clipboard.read().then(i=>i[0].types)")
+    assert "image/png" in typ, typ
+    # new-tab links go to the system browser
+    await pg.evaluate("""() => { const a = document.createElement('a'); a.href = 'https://open.spotify.com/album/x'; a.target = '_blank'; a.id = 'xl'; a.textContent = 'x'; document.querySelector('#dlg').append(a) }""")
+    await pg.click("#xl"); assert await pg.evaluate(INV, "open_external") == [{"url": "https://open.spotify.com/album/x"}]
+    assert len(pg.context.pages) == 1
+    await pg.screenshot(path=f"{OUT}/{name}-desktop-album.png")
+    assert not errs, errs; await pg.close()
+
+    # 2. Signed in: Connect Spotify runs in the system browser; the page stays, swaps the code at the loopback address, then shows stats
+    pg, errs = await page(b, width, SBCFG, seeded(MORE, NP_ROWS))
+    posted = []
+    async def tok(r):
+        if r.request.method == "OPTIONS": return await r.fulfill(status=204, headers=CORS, body="")
+        posted.append(r.request.post_data or "")
+        await r.fulfill(json={"access_token": "new", "refresh_token": "r2", "expires_in": 3600, "scope": "user-read-currently-playing user-read-recently-played user-top-read"}, headers=CORS)
+    await pg.route("https://accounts.spotify.com/api/token", tok)
+    await pg.add_init_script(FAKE_TAURI + TOKEN + "localStorage.setItem('lang','en')")
+    await pg.goto("http://127.0.0.1:8765/#/stats"); await pg.wait_for_timeout(1200)
+    await pg.click("#spc")
+    await expect(pg.locator("#note")).to_have_text("Finish connecting Spotify in your browser, then come back here.")
+    await expect(pg.locator("#spc")).to_have_count(0, timeout=5000)
+    login = await pg.evaluate(INV, "spotify_login")
+    assert len(login) == 1 and "redirect_uri=http%3A%2F%2F127.0.0.1%3A43117%2Fspotify" in login[0]["url"], login
+    assert posted and "code=c1" in posted[0] and "redirect_uri=http%3A%2F%2F127.0.0.1%3A43117%2Fspotify" in posted[0], posted
+    assert pg.url.startswith("http://127.0.0.1:8765/") and await pg.evaluate("JSON.parse(localStorage.getItem('sp_tok')).access") == "new"
+    assert await pg.evaluate("localStorage.getItem('sp_pkce')") is None
+    await expect(pg.locator("#note")).to_have_text("")
+    assert not errs, errs; await pg.close()
+    print(name, "desktop ok")
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -1516,6 +1574,7 @@ async def main():
             if run("club"): await club_ratings(b, name, w)
             if run("progress"): await progress(b, name, w)
             if run("weeks"): await weeks_home(b, name, w)
+            if run("desktop"): await desktop(b, name, w)
         if run("header"): await header_tests(b)
         await b.close()
     srv.shutdown()

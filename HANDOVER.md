@@ -36,6 +36,7 @@ the link can read. A friend or two may get their own logins later.
 - Least favourite tracks show as a dislike (thumbs-down, dimmed name) in every look, not struck through.
 - Header: on PC every control is 40px tall (`--hh`) in a two-row grid that keeps controls fixed when the language changes: row 1 is the title with the right-anchored looks, language, dark toggle (`#mset`); row 2 is Home/Stats/Members(/My profile) as one `.seg.nav` with `aria-current` (fixed-width buttons), then the now playing chip and sign in/out (fixed width); at 720px and below the same controls sit in a menu panel opened by `#menuBtn` (`menuOpen`/`setMenu()`), tests open it via a click wrapper in `page()`.
 - Listening progress (branch `feature/listening-progress`, no database change): while the page is open and visible, `lpPoll()` (js/progress.js) reads `/me/player/recently-played` for the member's own planned albums that have a week, once after load and then at most every 3 minutes (sooner only when the planned set changes). Album id: Spotify rows use `album.id`, others the playlists resolver `plAlbumId` (`sp_alb` cache); tracks via `plTracks`. A play counts when its `track.album.id` equals the album id or its track id is among the album's track ids; distinct track ids only. Stored per browser in localStorage `lp` = `{v:1,after,albums:{<spotifyAlbumId>:[trackIds]},tot:{<albumId>:trackCount}}`, so progress accumulates beyond the 50-play window (nothing in the database, other browsers start from zero). Albums no longer planned are dropped on the next poll; a newly planned album triggers one full 50-play fetch. At 80% or more the card shows "Mark as listened?", which opens the editor with Listened selected (not saved). Own rows only, shown on the home hero, week list, profile lists and the editor (the editor also offers "Connect Spotify" when the scope is missing); 401/403 stop the polling for the page, 429 waits via `spUntil`. The currently playing track is not counted.
+- Desktop app (branch `feature/desktop-shell`, no database change; see `desktop/README.md`): a Tauri 2 shell in `desktop/` that opens the live site in its own window. The site detects it by `window.__TAURI__` (`DESKTOP` in i18n.js; `html.desktop` class); desktop-only code is in `js/desktop.js`. Step 1: title bar follows the look (observes `meta[name=theme-color]`), Spotify PKCE login in the system browser with the loopback redirect `SP_LOOP` = `http://127.0.0.1:43117/spotify` (must be added as a redirect URI in the Spotify app; `spotifyLogin()` calls `desktopSpotify()` instead of navigating, then `spResume()` reopens the interrupted editor, the same function main.js uses after the web redirect), share card through a save dialog (`shareBlob()` makes the PNG, `shareCard()` saves or shares it) and a Copy picture button, new-tab links open in the system browser. The site may only call the four commands listed in `desktop/src-tauri/capabilities/site.json`. Windows installer from `.github/workflows/desktop.yml` (Run workflow, or a `desktop-v*` tag for a draft Release). Later steps: drag/paste album links, tray, background tracking.
 - Look mockups: Documents\Album Club\looks\ (looks.html, look-D.html, stage.html; outside the repo).
 - Local copy: Documents\Album Club\album-club. Commits use the GitHub no-reply email.
 - `.mcp.json` (git-ignored) points at Supabase's MCP server for this project. It loads in a new
@@ -57,19 +58,22 @@ the link can read. A friend or two may get their own logins later.
 | `js/stats.js` | Stats page |
 | `js/spotify-auth.js` | Spotify PKCE login, cover/link helpers, MusicBrainz |
 | `js/editor.js` | Dialogs and the album editor |
-| `js/share.js` | Share card: a 1080×1080 PNG of an album in the current look (`shareCard`) |
+| `js/share.js` | Share card: a 1080×1080 PNG of an album in the current look (`shareBlob` makes it, `shareCard` shares, downloads or saves it) |
+| `js/desktop.js` | Desktop app only (`DESKTOP`): title bar colour, Spotify login through the system browser, save dialog, links to the browser |
 | `js/main.js` | Start-up (invite link, PKCE return, `load()`) |
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
 | `favicon.*`, `apple-touch-icon.png`, `icon-*.png` | Tab and home-screen icons (black record, red label, on white), drawn by `tools/make-icons.py` |
 | `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing, 008 club settings |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
-| `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify; `--only=test,signed,join,spotify,header,weeks` runs just those parts |
+| `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify; `--only=test,signed,join,spotify,header,weeks,desktop` runs just those parts (`desktop`: a fake `window.__TAURI__`) |
 | `README.md` | Setup steps |
+| `desktop/` | Desktop app (Tauri shell around the live site); its own README |
+| `.github/workflows/desktop.yml` | Builds the Windows installer |
 
 **Load order.** The js files are plain classic scripts (no modules, `defer` or `async`) that share one global scope, loaded in the order above; the order matters. A function or constant used by a statement that runs at load (not inside a function) must be declared in the same file or an earlier one. Functions used only inside other functions can live anywhere. New code: put it in the file for its section and keep the sections in this order.
 
-**Cache-buster.** Every local css/js link in `index.html` ends in `?v=13` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
+**Cache-buster.** Every local css/js link in `index.html` ends in `?v=19` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
 
 ## Decisions
 - External static hosting: a claude.ai page can't fetch from Spotify.

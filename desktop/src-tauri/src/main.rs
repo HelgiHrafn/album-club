@@ -1,0 +1,243 @@
+// Album Club desktop: one window on the live Album Club site, plus the few things a browser tab can't do.
+// The site detects the app by window.__TAURI__ (js/i18n.js DESKTOP) and calls the commands below from js/desktop.js.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::io::{ErrorKind, Read, Write};
+use std::net::TcpListener;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use tauri::ipc::{InvokeBody, Request};
+use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+const SITE: &str = "https://helgihrafn.github.io/album-club/";
+/// Spotify sends the login back to http://127.0.0.1:43117/spotify (SP_LOOP in js/spotify-auth.js).
+const SPOTIFY_PORT: u16 = 43117;
+const SPOTIFY_WAIT: Duration = Duration::from_secs(300);
+/// Each login gets a number; an older one still waiting gives up when a newer one starts.
+static LOGIN: AtomicU64 = AtomicU64::new(0);
+
+/// The site the window opens. Debug builds can point at a local copy: ALBUM_CLUB_URL=http://127.0.0.1:8000/
+fn site() -> Url {
+    #[cfg(debug_assertions)]
+    if let Some(u) = std::env::var("ALBUM_CLUB_URL").ok().and_then(|u| Url::parse(&u).ok()) {
+        return u;
+    }
+    Url::parse(SITE).unwrap()
+}
+
+/// Pages the window itself may show: the app's start page and the site. Anything else opens in the browser.
+fn allowed(u: &Url, site: &Url) -> bool {
+    u.scheme() == "tauri"
+        || u.host_str() == Some("tauri.localhost")
+        || u.as_str() == "about:blank"
+        || (u.origin() == site.origin() && u.path().starts_with(site.path()))
+}
+
+fn focus(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Opens Spotify's login in the system browser and waits for its redirect to the loopback address.
+/// Returns the redirect's query string (code and state, or error); the page checks state and exchanges the code.
+#[tauri::command]
+async fn spotify_login(app: AppHandle, url: String) -> Result<String, String> {
+    let u = Url::parse(&url).map_err(|e| e.to_string())?;
+    if u.scheme() != "https" || u.host_str() != Some("accounts.spotify.com") || u.path() != "/authorize" {
+        return Err("not a Spotify login".into());
+    }
+    let me = LOGIN.fetch_add(1, Ordering::SeqCst) + 1;
+    // An older login may still hold the port: it notices `me` within 200 ms and lets go.
+    let mut listener = None;
+    for _ in 0..10 {
+        match TcpListener::bind(("127.0.0.1", SPOTIFY_PORT)) {
+            Ok(l) => {
+                listener = Some(l);
+                break;
+            }
+            Err(_) => tokio_sleep(Duration::from_millis(150)).await,
+        }
+    }
+    let listener = listener.ok_or_else(|| format!("port {SPOTIFY_PORT} is busy"))?;
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())?;
+    let res = tauri::async_runtime::spawn_blocking(move || wait_for_redirect(listener, me))
+        .await
+        .map_err(|e| e.to_string())?;
+    if res.is_ok() {
+        focus(&app);
+    }
+    res
+}
+
+async fn tokio_sleep(d: Duration) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d)).await;
+}
+
+const DONE_PAGE: &str = "<!DOCTYPE html><html lang=en><meta charset=utf-8><title>Album Club</title>\
+<body style=\"font:18px/1.5 system-ui,sans-serif;background:#f3f2ef;color:#000;display:grid;place-items:center;height:90vh;margin:0;text-align:center\">\
+<div><p style=\"font-size:28px;margin:0 0 8px\">Album Club</p><p>Spotify is connected. You can close this tab and go back to the app.</p>\
+<p style=\"color:#5e6266\">Spotify er tengt. Þú getur lokað þessum flipa og farið aftur í forritið.</p></div></body></html>";
+
+fn wait_for_redirect(listener: TcpListener, me: u64) -> Result<String, String> {
+    listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+    let deadline = Instant::now() + SPOTIFY_WAIT;
+    loop {
+        if LOGIN.load(Ordering::SeqCst) != me {
+            return Err("replaced".into());
+        }
+        match listener.accept() {
+            Ok((mut s, _)) => {
+                let _ = s.set_nonblocking(false);
+                let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
+                let mut buf = [0u8; 8192];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                // "GET /spotify?code=…&state=… HTTP/1.1"
+                let target = req.lines().next().and_then(|l| l.split_whitespace().nth(1)).unwrap_or("");
+                let query = match target.strip_prefix("/spotify") {
+                    Some(q) if q.is_empty() || q.starts_with('?') => Some(q.trim_start_matches('?').to_string()),
+                    _ => None,
+                };
+                match query {
+                    Some(q) => {
+                        let _ = write!(
+                            s,
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                            DONE_PAGE.len(),
+                            DONE_PAGE
+                        );
+                        return Ok(q);
+                    }
+                    // the browser also asks for /favicon.ico and the like
+                    None => {
+                        let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    }
+                }
+            }
+            Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                if Instant::now() > deadline {
+                    return Err("timeout".into());
+                }
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+/// Share card: the PNG comes as the raw request body, its file name in the x-name header.
+/// Shows a save dialog in Downloads; false if the person cancels.
+#[tauri::command]
+async fn save_image(app: AppHandle, request: Request<'_>) -> Result<bool, String> {
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err("expected the picture's bytes".into());
+    };
+    if !data.starts_with(b"\x89PNG") {
+        return Err("not a PNG".into());
+    }
+    let name: String = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("album-club.png")
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '.')
+        .take(80)
+        .collect();
+    let name = if name.ends_with(".png") { name } else { "album-club.png".to_string() };
+    let mut dialog = app.dialog().file().set_file_name(&name).add_filter("PNG", &["png"]);
+    if let Ok(dir) = app.path().download_dir() {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(path) = dialog.blocking_save_file() else {
+        return Ok(false);
+    };
+    let path = path.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(path, data).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+fn hex(c: &str) -> Option<(u8, u8, u8)> {
+    let c = c.trim().strip_prefix('#')?;
+    if c.len() != 6 {
+        return None;
+    }
+    let p = |i: usize| u8::from_str_radix(&c[i..i + 2], 16).ok();
+    Some((p(0)?, p(2)?, p(4)?))
+}
+
+/// The title bar takes the look's page colour (the site's theme-color): light or dark everywhere,
+/// and the exact colour on Windows 11.
+#[tauri::command]
+fn set_title_color(window: WebviewWindow, color: String) -> Result<(), String> {
+    let (r, g, b) = hex(&color).ok_or("not a #rrggbb colour")?;
+    let dark = 0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32 <= 128.0;
+    let _ = window.set_theme(Some(if dark { Theme::Dark } else { Theme::Light }));
+    let _ = window.set_background_color(Some(tauri::window::Color(r, g, b, 255)));
+    #[cfg(windows)]
+    caption(&window, r, g, b, dark);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn caption(window: &WebviewWindow, r: u8, g: u8, b: u8, dark: bool) {
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR};
+    let Ok(hwnd) = window.hwnd() else { return };
+    let bg: u32 = r as u32 | (g as u32) << 8 | (b as u32) << 16; // COLORREF is 0x00BBGGRR
+    let fg: u32 = if dark { 0x00F2F2F2 } else { 0x00000000 };
+    // Windows 10 ignores these two attributes; set_theme above still gives it a light or dark bar.
+    unsafe {
+        DwmSetWindowAttribute(hwnd.0 as _, DWMWA_CAPTION_COLOR as _, &bg as *const u32 as _, 4);
+        DwmSetWindowAttribute(hwnd.0 as _, DWMWA_TEXT_COLOR as _, &fg as *const u32 as _, 4);
+    }
+}
+
+/// New-tab links from the site open in the system browser.
+#[tauri::command]
+fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    let u = Url::parse(&url).map_err(|e| e.to_string())?;
+    if u.scheme() != "https" && u.scheme() != "http" {
+        return Err("only web links".into());
+    }
+    app.opener().open_url(u.as_str(), None::<&str>).map_err(|e| e.to_string())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| focus(app)))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![spotify_login, save_image, set_title_color, open_external])
+        .setup(|app| {
+            let site = site();
+            let nav_site = site.clone();
+            let handle = app.handle().clone();
+            // dist/index.html checks the site is reachable, then goes there (or offers Retry)
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .title("Album Club")
+                .inner_size(1200.0, 820.0)
+                .min_inner_size(380.0, 520.0)
+                .background_color(tauri::window::Color(0xf3, 0xf2, 0xef, 255))
+                .initialization_script(&format!("window.__ALBUM_CLUB_SITE__={};", serde_json::to_string(site.as_str())?))
+                .on_navigation(move |u| {
+                    if allowed(u, &nav_site) {
+                        return true;
+                    }
+                    if u.scheme() == "https" || u.scheme() == "http" {
+                        let _ = handle.opener().open_url(u.as_str(), None::<&str>);
+                    }
+                    false
+                })
+                .build()?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Album Club");
+}

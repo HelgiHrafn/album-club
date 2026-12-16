@@ -1,13 +1,18 @@
 /* ---------- Spotify: authorization code with PKCE, no secret ---------- */
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,"");
+const SP_LOOP="http://127.0.0.1:43117/spotify"; // desktop app: Spotify returns here, to a one-off listener in desktop/src-tauri (add it as a redirect URI in the Spotify app)
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 async function spotifyLogin(pending){
   const v=b64(crypto.getRandomValues(new Uint8Array(64))),state=b64(crypto.getRandomValues(new Uint8Array(16)));
   const ch=b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+  const url="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,response_type:"code",
+    redirect_uri:DESKTOP?SP_LOOP:REDIRECT,code_challenge_method:"S256",code_challenge:ch,state,scope:SCOPE});
+  if(DESKTOP){desktopSpotify(url,{v,state,pending});return} // the app logs in through the system browser (js/desktop.js), the page stays
   localStorage.setItem("sp_pkce",JSON.stringify({v,state,pending}));
-  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,response_type:"code",
-    redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:ch,state,scope:SCOPE});
+  location.href=url;
 }
+function spResume(p){ // after a Spotify login: reopen the album editor the login interrupted, with its draft
+  if(!p||!mine()) return;const w=p.week?wk(p.week):null;if(w||p.week===null) editor(w,reviews.find(x=>x.id===p.id)||null,p.link,p.draft)}
 async function token(params){
   const res=await fetch("https://accounts.spotify.com/api/token",{method:"POST",body:new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,...params})});
   if(!res.ok) return null;

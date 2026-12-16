@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "site",
+  "description": "The Album Club site (live, or a local server on port 8000 in development) may call the app's own commands and nothing else.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://helgihrafn.github.io/album-club/*", "http://127.0.0.1:8000/*"]
+  },
+  "permissions": ["allow-spotify-login", "allow-save-image", "allow-set-title-color", "allow-open-external"]
+}

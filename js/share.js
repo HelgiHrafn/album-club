@@ -1,4 +1,4 @@
-/* ---------- share card: a 1080×1080 PNG of an album in the current look (phone: share sheet; PC: download) ---------- */
+/* ---------- share card: a 1080×1080 PNG of an album in the current look (phone: share sheet; PC: download; desktop app: save dialog, or Copy picture) ---------- */
 const SHARE_BG={A:["#3a2f5c","#120d1d"],B:["#f4f7ff","#c9d6f2"],C:["#2b2b30","#050506"],D:["#f3f0e8","#e2ddd0"],Ddark:["#1c1c1f","#0b0b0c"],E:["#1d0d10","#0b0b0c"]};
 function shareImg(src){return new Promise(ok=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);
   i.onerror=()=>{if(src===PH) return ok(null);const p=new Image();p.onload=()=>ok(p);p.onerror=()=>ok(null);p.src=PH};i.src=src})}
@@ -9,7 +9,7 @@ function shareLines(x,s,max,n){ // word-wrap s into at most n lines that fit max
   const cut=out.join(" ").length<String(s).trim().length;
   if(cut&&out.length){let l=out[out.length-1];while(l&&x.measureText(l+"…").width>max) l=l.slice(0,-1);out[out.length-1]=l.trimEnd()+"…"}
   return out}
-async function shareCard(w,r){
+async function shareBlob(w,r){
   const cs=getComputedStyle(document.body),v=k=>cs.getPropertyValue(k).trim();
   const key=look==="D"&&dark()?"Ddark":look,[b1,b2]=SHARE_BG[key]||SHARE_BG.A,ink=v("--ink")||"#fff",dim=v("--dim")||"#bbb";
   const hf=(v("--h")||"900 26px 'Playfair Display',serif").replace(/\/[\d.]+/,"").replace(/\d+px/,"PX"),bf=cs.fontFamily;
@@ -35,6 +35,11 @@ async function shareCard(w,r){
   x.font=`600 24px ${bf}`;x.fillStyle=dim;x.fillText(t("club")+(w?` · ${t("week")} ${w.n}`:""),S/2,S-44);
   const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));if(!blob) throw new Error("canvas");
   const name=("album-club-"+(a.name||"album")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/-+$/,"").slice(0,60)+".png";
+  return{blob,name};
+}
+async function shareCard(w,r){
+  const {blob,name}=await shareBlob(w,r);
+  if(DESKTOP) return await desktopSave(blob,name)?"saved":"cancelled";
   const file=new File([blob],name,{type:"image/png"});
   if(navigator.canShare?.({files:[file]})&&matchMedia("(pointer:coarse)").matches){
     try{await navigator.share({files:[file],title:a.name})}catch(e){if(e.name!=="AbortError") throw e}return "shared"}
