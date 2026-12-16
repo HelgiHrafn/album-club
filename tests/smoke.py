@@ -186,7 +186,7 @@ async def page(b, width, config, sb_js=""):
     await pg.route("https://coverartarchive.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png") if "aaaaaaaa" in r.request.url else r.fulfill(status=404, body=""))
     pg.mb_calls = calls
     # phones: header controls live in the menu panel, so open it for them and close it before touching the page
-    _click = pg.click; HDR = (".looks", ".lang", "#tmode", "#homeBtn", "#statsBtn", "#membersBtn", "#myBtn", "#auth")
+    _click = pg.click; HDR = (".looks", ".lang", "#tmode", "#gear", "#homeBtn", "#statsBtn", "#membersBtn", "#myBtn", "#auth")
     async def click(sel, *a, **k):
         if sel != "#menuBtn" and await pg.locator("#menuBtn").is_visible():
             op = await pg.locator("#menuBtn").get_attribute("aria-expanded") == "true"
@@ -355,6 +355,13 @@ async def test_mode(b, name, width):
     await pg.click(".mem")
     await expect(pg.locator(".phead h2")).to_have_text("You")
     await expect(pg.locator("#pinv")).to_have_count(0)                       # invites need a Supabase project
+    await expect(pg.locator("#shsw, #hidesw, #glsw, .irow")).to_have_count(0)  # moved to the settings page
+    await pg.click("#pset"); await expect(pg.locator("#hero h2")).to_have_text("Settings"); await expect(pg.locator("#hero .sub")).to_have_text("Nothing to set here yet.")
+    await expect(pg.locator("#gear")).to_have_attribute("aria-pressed", "true"); await pg.screenshot(path=f"{OUT}/{name}-settings-test.png")
+    await pg.evaluate("location.hash='#/'"); await expect(pg.locator("#gear")).to_have_attribute("aria-pressed", "false")
+    await pg.click("#gear"); await expect(pg.locator("#gear")).to_have_attribute("aria-pressed", "true")
+    await expect(pg.locator("#hero h2")).to_have_text("Settings")   # the header gear navigates there
+    await pg.evaluate("location.hash='#/u/you'"); await expect(pg.locator(".phead h2")).to_have_text("You")
     await pg.click("#addq")
     await expect(pg.locator("#dlg .kick")).to_have_text("Queue")
     await expect(pg.locator("#dlg #wk")).to_have_value(""); await expect(pg.locator("#dlg #dth")).to_have_count(0)
@@ -575,7 +582,10 @@ async def signed_in(b, name, width):
     await expect(pg.locator(".bio")).to_have_text("Listens to one album a week.")
     await expect(pg.locator("#pform")).to_have_count(1); await expect(pg.locator("#pform")).to_be_hidden()
 
-    # Invite: creates a link, revoke removes it
+    # Invite (now on the settings page): creates a link, revoke removes it
+    await expect(pg.locator("#pinv, .irow")).to_have_count(0)
+    await pg.click("#pset"); await expect(pg.locator("#hero h2")).to_have_text("Settings"); await expect(pg.locator("#gear")).to_have_attribute("aria-pressed", "true")
+    await pg.screenshot(path=f"{OUT}/{name}-settings-live.png")
     await pg.click("#pinv")
     await expect(pg.locator(".irow input")).to_have_count(1)
     link = await pg.locator(".irow input").input_value()
@@ -583,6 +593,7 @@ async def signed_in(b, name, width):
     await pg.click("[data-copy]"); await expect(pg.locator("[data-copy]")).to_have_text("Copied")
     await pg.click("#pinv"); await expect(pg.locator(".irow")).to_have_count(2)
     await pg.click("[data-revoke] >> nth=0"); await expect(pg.locator(".irow")).to_have_count(1)
+    await pg.evaluate("history.back()"); await expect(pg.locator(".phead h2")).to_be_visible()
 
     # Queue: add, schedule, and pull one into a week from the week editor
     await pg.click("#addq")
@@ -756,7 +767,8 @@ async def spotify_feature(b, name, width):
     await visible(pg)                                                       # paused track (item present, is_playing false): chip stays, dimmed
     await expect(pg.locator("#np.off")).to_have_count(1); await expect(pg.locator("#np .eq.on")).to_have_count(0)
     assert await pg.evaluate("window.__npw") == 3
-    await pg.evaluate("location.hash='#/u/helgi'")
+    await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#shsw, #spconn")).to_have_count(0)   # not on the profile any more
+    await pg.evaluate("location.hash='#/settings'")
     await expect(pg.locator("#shsw")).to_have_attribute("aria-checked", "true")
     await pg.screenshot(path=f"{OUT}/{name}-profile-share.png")
     await pg.click("#shsw")
@@ -785,7 +797,7 @@ async def spotify_feature(b, name, width):
     await pg.goto("http://127.0.0.1:8765/#/stats"); await pg.wait_for_timeout(1200)
     await expect(pg.locator("#spc")).to_be_visible(); assert pg.cp_calls == 0 and not any("/me/top" in u for u in pg.sp_urls)
     await expect(pg.locator("#np, #npask:visible")).to_have_count(0)
-    await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#spconn")).to_be_visible(); await expect(pg.locator("#shsw")).to_have_count(0)
+    await pg.evaluate("location.hash='#/settings'"); await expect(pg.locator("#spconn")).to_be_visible(); await expect(pg.locator("#shsw")).to_have_count(0)
     await pg.evaluate("location.hash='#/stats'")
     await pg.screenshot(path=f"{OUT}/{name}-stats-connect.png", full_page=True)
     asked = []
@@ -1227,7 +1239,7 @@ async def club_ratings(b, name, width):
     await expect(pg.locator("#club")).to_contain_text("Anna on Beta"); await expect(pg.locator("#club .lockline")).to_have_count(0)
     await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/anna'")
     await expect(pg.locator("[data-sec=secReviews] .pi", has_text="Beta")).to_contain_text("Anna on Beta"); await expect(pg.locator("#hidesw")).to_have_count(0)
-    await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#hidesw")).to_have_attribute("aria-checked", "false")
+    await pg.evaluate("location.hash='#/settings'"); await expect(pg.locator("#hidesw")).to_have_attribute("aria-checked", "false")
     await pg.click("#hidesw"); await expect(pg.locator("#hidesw")).to_have_attribute("aria-checked", "true")
     assert await pg.evaluate("window.__db.settings[0].hide_until_rated") is True
     await pg.evaluate("location.hash='#/'"); await tile(pg, "2026-12-14")
@@ -1235,22 +1247,23 @@ async def club_ratings(b, name, width):
     assert not errs, errs; await pg.close()
     pg, errs = await start(club_world(session="{user:{id:'u2',email:'a@example.com'}}", hide=False), hash_="#/u/anna")
     await expect(pg.locator("#pedit")).to_be_visible(); await expect(pg.locator("#hidesw")).to_have_count(0)   # not the admin: no switch
+    await pg.evaluate("location.hash='#/settings'"); await expect(pg.locator("#hidesw, #glsw")).to_have_count(0); await expect(pg.locator("[data-sec=clubSec]")).to_have_count(0)
     assert not errs, errs; await pg.close()
     # 9b. Gloves are a secret mode: the admin sees the hands and can turn them on per member; others see only sleeve and record
     pg, errs = await start(club_world(hide=False), look="D")
     await tile(pg, "2026-12-14")
     await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(1); await expect(pg.locator("dialog .stage.bare")).to_have_count(0)
-    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#pedit")).to_be_visible()
-    await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")   # my own switch: on by default for the admin
+    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#pedit")).to_be_visible(); await expect(pg.locator("#glsw")).to_have_count(0)   # own switch is on the settings page
+    await pg.evaluate("location.hash='#/settings'"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")   # my own switch: on by default for the admin
     await pg.evaluate("location.hash='#/u/anna'"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
     await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")
     assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2"]
     # switching my own off: listed (the admin is the other way round), and my stage goes bare; back on removes me again
-    await pg.evaluate("location.hash='#/u/helgi'"); await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
+    await pg.evaluate("location.hash='#/settings'"); await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
     assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2", "u1"]
     await pg.evaluate("location.hash='#/'"); await tile(pg, "2026-12-14")
     await expect(pg.locator("dialog .stage.bare")).to_have_count(1); await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(0)
-    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await pg.click("#glsw")
+    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/settings'"); await pg.click("#glsw")
     await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true"); assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2"]
     assert not errs, errs; await pg.close()
     for gl, want in (("[]", 0), ("['u2']", 1)):
@@ -1545,6 +1558,26 @@ async def desktop(b, name, width):
     await pg.keyboard.press("Escape"); await expect(pg.locator("#dlg")).not_to_be_visible()  # the modal dialog makes the pop-up inert; it times out on its own
     await pg.click("#dnote"); await expect(pg.locator("#dnote")).to_be_hidden()
     await pg.screenshot(path=f"{OUT}/{name}-desktop-album.png")
+    # overlay options on the settings page: args sent to the shell, Show/Hide buttons, remembered per device
+    assert (await pg.evaluate(INV, "overlay_settings"))[-1] == {"auto": 0, "hotkey": True}   # sent at start
+    await pg.evaluate("location.hash='#/settings'"); await expect(pg.locator("#ovc")).to_be_visible(); await expect(pg.locator("#ovold")).to_be_hidden()
+    await expect(pg.locator("#ovsec")).to_be_disabled()
+    await pg.click("#ovauto"); await expect(pg.locator("#ovsec")).to_be_enabled()
+    assert (await pg.evaluate(INV, "overlay_settings"))[-1] == {"auto": 10, "hotkey": True}
+    await pg.select_option("#ovsec", "30"); assert (await pg.evaluate(INV, "overlay_settings"))[-1] == {"auto": 30, "hotkey": True}
+    await pg.click("#ovkey"); assert (await pg.evaluate(INV, "overlay_settings"))[-1] == {"auto": 30, "hotkey": False}
+    assert json.loads(await pg.evaluate("localStorage.getItem('ovSet')")) == {"auto": 30, "hotkey": False}
+    await pg.click("#ovshow"); assert (await pg.evaluate(INV, "overlay_show"))[-1] == {"show": True}
+    await pg.click("#ovhide"); assert (await pg.evaluate(INV, "overlay_show"))[-1] == {"show": False}
+    await pg.screenshot(path=f"{OUT}/{name}-settings-desktop.png")
+    if width < 721:
+        await pg.evaluate("setMenu(true)"); await pg.screenshot(path=f"{OUT}/{name}-settings-menu.png"); await pg.evaluate("setMenu(false)")
+    await pg.reload(); await pg.wait_for_timeout(800); await expect(pg.locator("#ovauto")).to_have_attribute("aria-checked", "true"); await expect(pg.locator("#ovkey")).to_have_attribute("aria-checked", "false")
+    assert (await pg.evaluate(INV, "overlay_settings"))[-1] == {"auto": 30, "hotkey": False}   # resent after a restart
+    # an older app without the commands: only the update note
+    await pg.evaluate("window.__TAURI__.core.invoke = c => /^overlay_(settings|show)$/.test(c) ? Promise.reject('not allowed') : Promise.resolve(null)")
+    await pg.evaluate("render()"); await expect(pg.locator("#ovold")).to_be_visible(); await expect(pg.locator("#ovc")).to_be_hidden()
+    await expect(pg.locator("#ovold")).to_have_text("Update the desktop app to use the overlay.")
     assert not errs, errs; await pg.close()
 
     # 2. Signed in: Connect Spotify runs in the system browser; the page stays, swaps the code at the loopback address, then shows stats
