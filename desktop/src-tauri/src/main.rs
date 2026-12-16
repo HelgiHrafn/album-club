@@ -4,7 +4,7 @@
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::TcpListener;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -235,7 +235,18 @@ struct Np {
     playing: bool,
 }
 
+/// Who brought the overlay up: nobody (hidden), a new track (it hides itself again), or the person (stays until hidden).
+#[derive(Clone, Copy, PartialEq)]
+enum Who {
+    None,
+    Auto,
+    Manual,
+}
+
 struct Shared {
+    auto: u64,   // seconds to show it when a new track starts; 0 = off
+    hotkey: bool, // Ctrl+Shift+A is registered
+    by: Who,
     raw: Option<Np>,                    // as the media session reports it
     extra: Option<(String, u32, u32)>,  // track number from Spotify's API (track, n, total)
     dark: bool,
@@ -245,8 +256,10 @@ struct Shared {
 
 struct Overlay {
     s: Mutex<Shared>,
-    shown: AtomicBool,
 }
+
+/// Every show or hide bumps this; a timer that finds it changed (a newer track, or the person) does nothing.
+static OV_GEN: AtomicU64 = AtomicU64::new(0);
 
 /// The raw reading plus the Spotify track number, if it is for the same track.
 fn view(s: &Shared) -> Option<Np> {
@@ -260,11 +273,17 @@ fn view(s: &Shared) -> Option<Np> {
     Some(np)
 }
 
+/// Titles from the media session and Spotify's API can differ a little: same ignoring case, or one starts with the other.
+fn same_title(a: &str, b: &str) -> bool {
+    let (a, b) = (a.trim().to_lowercase(), b.trim().to_lowercase());
+    !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+}
+
 /// Called with each reading of the media session; does something only when it changed.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn publish(app: &AppHandle, cur: Option<Np>) {
     let st = app.state::<Overlay>();
-    let (shown, new_track) = {
+    let (shown, new_track, auto) = {
         let mut s = st.s.lock().unwrap_or_else(|e| e.into_inner());
         if s.raw == cur {
             return;
@@ -278,9 +297,26 @@ fn publish(app: &AppHandle, cur: Option<Np>) {
             s.extra = None;
         }
         s.raw = cur.clone();
-        (view(&s), new_track)
+        let auto = if new_track && cur.as_ref().is_some_and(|c| c.playing) && s.auto > 0 && s.by != Who::Manual { Some(s.auto) } else { None };
+        (view(&s), new_track, auto)
     };
     let _ = app.emit_to("overlay", "np", &shown);
+    if let Some(secs) = auto {
+        set_overlay(app, Who::Auto);
+        let g = OV_GEN.load(Ordering::SeqCst);
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(secs));
+            if OV_GEN.load(Ordering::SeqCst) != g {
+                return;
+            }
+            let st = app.state::<Overlay>();
+            let by = st.s.lock().unwrap_or_else(|e| e.into_inner()).by;
+            if by == Who::Auto {
+                set_overlay(&app, Who::None);
+            }
+        });
+    }
     // no track number from the source: the site may fill it in from Spotify's API (overlay_track_no)
     if let Some(c) = cur {
         if new_track && (c.n == 0 || c.total == 0) {
@@ -301,10 +337,10 @@ fn overlay_state(state: State<Overlay>) -> serde_json::Value {
 fn overlay_track_no(app: AppHandle, state: State<Overlay>, track: String, n: u32, total: u32) {
     let shown = {
         let mut s = state.s.lock().unwrap_or_else(|e| e.into_inner());
-        if s.raw.as_ref().map(|r| r.track.as_str()) != Some(track.as_str()) {
+        let Some(raw) = s.raw.as_ref().map(|r| r.track.clone()).filter(|r| same_title(r, &track)) else {
             return;
-        }
-        s.extra = Some((track, n, total));
+        };
+        s.extra = Some((raw, n, total));
         view(&s)
     };
     let _ = app.emit_to("overlay", "np", &shown);
@@ -318,6 +354,27 @@ fn overlay_lang(app: AppHandle, state: State<Overlay>, lang: String) {
     }
     state.s.lock().unwrap_or_else(|e| e.into_inner()).lang = lang.clone();
     let _ = app.emit_to("overlay", "overlay-lang", json!({ "lang": lang }));
+}
+
+/// The overlay options from the site: seconds to show it when a new track starts (0 = off, at most 60) and whether Ctrl+Shift+A works.
+#[tauri::command]
+fn overlay_settings(app: AppHandle, state: State<Overlay>, auto: i64, hotkey: bool) {
+    let was = {
+        let mut s = state.s.lock().unwrap_or_else(|e| e.into_inner());
+        let was = s.hotkey;
+        s.auto = auto.clamp(0, 60) as u64;
+        s.hotkey = hotkey;
+        was
+    };
+    if was != hotkey {
+        set_hotkey(&app, hotkey);
+    }
+}
+
+/// The site's Show / Hide overlay buttons: shown this way it stays until hidden.
+#[tauri::command]
+fn overlay_show(app: AppHandle, show: bool) {
+    set_overlay(&app, if show { Who::Manual } else { Who::None });
 }
 
 /// Top-left corner of the primary monitor.
@@ -364,13 +421,65 @@ fn show_overlay(w: &WebviewWindow) {
     let _ = w.show();
 }
 
-fn toggle_overlay(app: &AppHandle) {
+/// show_overlay uses ShowWindow directly, so tao doesn't know the window is visible and its own hide() would do nothing.
+fn hide_overlay(w: &WebviewWindow) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+        if let Ok(hwnd) = w.hwnd() {
+            unsafe {
+                ShowWindow(hwnd.0 as _, SW_HIDE);
+            }
+            return;
+        }
+    }
+    let _ = w.hide();
+}
+
+/// Shows (Auto or Manual) or hides (None) the overlay and cancels any running auto-hide timer.
+fn set_overlay(app: &AppHandle, who: Who) {
+    {
+        let st = app.state::<Overlay>();
+        st.s.lock().unwrap_or_else(|e| e.into_inner()).by = who;
+    }
+    OV_GEN.fetch_add(1, Ordering::SeqCst);
     let Some(w) = app.get_webview_window("overlay") else { return };
-    // fetch_xor gives the old value: it was hidden, so now show
-    if !app.state::<Overlay>().shown.fetch_xor(true, Ordering::SeqCst) {
-        show_overlay(&w);
+    if who == Who::None {
+        hide_overlay(&w);
     } else {
-        let _ = w.hide();
+        show_overlay(&w);
+        // no track number yet (the site may have missed the change): ask it to look the track up in Spotify
+        let missing = {
+            let st = app.state::<Overlay>();
+            let s = st.s.lock().unwrap_or_else(|e| e.into_inner());
+            view(&s).filter(|n| n.n == 0 || n.total == 0)
+        };
+        if let Some(n) = missing {
+            let _ = app.emit_to("main", "np-track", json!({ "track": n.track, "artist": n.artist }));
+        }
+    }
+}
+
+/// The hotkey: shown (either way) -> hide; hidden -> show until the hotkey or Hide.
+fn toggle_overlay(app: &AppHandle) {
+    let by = {
+        let st = app.state::<Overlay>();
+        let by = st.s.lock().unwrap_or_else(|e| e.into_inner()).by;
+        by
+    };
+    set_overlay(app, if by == Who::None { Who::Manual } else { Who::None });
+}
+
+fn hotkey() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyA)
+}
+
+/// Off gives Ctrl+Shift+A back to other apps.
+fn set_hotkey(app: &AppHandle, on: bool) {
+    let g = app.global_shortcut();
+    let r = if on { g.register(hotkey()) } else { g.unregister(hotkey()) };
+    if let Err(e) = r {
+        eprintln!("overlay hotkey Ctrl+Shift+A: {e}");
     }
 }
 
@@ -399,10 +508,9 @@ fn main() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![spotify_login, save_image, set_title_color, open_external, overlay_state, overlay_track_no, overlay_lang])
+        .invoke_handler(tauri::generate_handler![spotify_login, save_image, set_title_color, open_external, overlay_state, overlay_track_no, overlay_lang, overlay_settings, overlay_show])
         .manage(Overlay {
-            s: Mutex::new(Shared { raw: None, extra: None, dark: false, red: false, lang: "en".into() }),
-            shown: AtomicBool::new(false),
+            s: Mutex::new(Shared { auto: 0, hotkey: true, by: Who::None, raw: None, extra: None, dark: false, red: false, lang: "en".into() }),
         })
         .on_window_event(|w, ev| {
             // the hidden overlay must not keep the app alive
@@ -449,7 +557,7 @@ fn main() {
             #[cfg(windows)]
             overlay_styles(&ov);
             // if another app already holds the hotkey, carry on without it
-            if let Err(e) = app.global_shortcut().register(Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyA)) {
+            if let Err(e) = app.global_shortcut().register(hotkey()) {
                 eprintln!("overlay hotkey Ctrl+Shift+A not available: {e}");
             }
             #[cfg(windows)]

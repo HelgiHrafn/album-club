@@ -22,6 +22,15 @@ async function desktopSpotify(url,{v,state,pending}){ // PKCE in the system brow
   if(!await token({grant_type:"authorization_code",code:q.get("code"),redirect_uri:SP_LOOP,code_verifier:v})){dnote(t("spToken"));return}
   await load();spResume(pending);
 }
+// overlay options, per device: auto = seconds to show it when a new track starts (0 = off), hotkey = Ctrl+Shift+A works
+const ovGet=()=>{const s=store.get("ovSet",{});return{auto:[5,10,15,30].includes(+s.auto)?+s.auto:0,hotkey:s.hotkey!==false}};
+const ovPush=()=>tauri("overlay_settings",ovGet()); // rejects in an older app that lacks the command
+// the media session has no track number: take it from Spotify when the same track is playing (tr = the title the shell saw; none = trust Spotify's)
+async function ovTrackNo(tr){
+  if(!hasScope("user-read-currently-playing")||Date.now()<spUntil) return;
+  const i=(await spGet("/me/player/currently-playing")).json?.item;if(!i||!(i.track_number>0&&i.album?.total_tracks>0)) return;
+  if(tr){const a=String(i.name).trim().toLowerCase(),b=String(tr).trim().toLowerCase();if(!a||!b||!(a.startsWith(b)||b.startsWith(a))) return}
+  tauri("overlay_track_no",{track:tr||i.name,n:i.track_number,total:i.album.total_tracks}).catch(()=>{})}
 if(DESKTOP){
   document.documentElement.classList.add("desktop");
   // title bar follows the look: applyLook() sets theme-color to the page colour
@@ -31,11 +40,9 @@ if(DESKTOP){
   // An older app has neither the command nor the event API; both are optional.
   const ovLang=()=>tauri("overlay_lang",{lang}).catch(()=>{});
   new MutationObserver(ovLang).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});ovLang();
-  try{window.__TAURI__.event?.listen("np-track",async e=>{
-    const tr=e.payload?.track;if(!tr||!hasScope("user-read-currently-playing")||Date.now()<spUntil) return;
-    const i=(await spGet("/me/player/currently-playing")).json?.item;
-    if(i&&i.name===tr&&i.track_number>0&&i.album?.total_tracks>0) tauri("overlay_track_no",{track:tr,n:i.track_number,total:i.album.total_tracks}).catch(()=>{})
-  })?.catch?.(()=>{})}catch{}
+  ovPush().catch(()=>{});
+  try{window.__TAURI__.event?.listen("np-track",e=>{if(e.payload?.track) ovTrackNo(e.payload.track).catch(()=>{})})?.catch?.(()=>{})}catch{}
+  setTimeout(()=>ovTrackNo().catch(()=>{}),3000) // the track already playing when the app starts
   // new-tab links (Spotify, MusicBrainz, profiles' links) open in the system browser, not in a new app window
   document.addEventListener("click",e=>{const a=e.target.closest?.("a[target=_blank]");if(!a||!/^https?:/.test(a.href)) return;
     e.preventDefault();tauri("open_external",{url:a.href}).catch(()=>{})},true);

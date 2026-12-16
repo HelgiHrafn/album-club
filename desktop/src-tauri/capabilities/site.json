@@ -6,5 +6,5 @@
   "remote": {
     "urls": ["https://helgihrafn.github.io/*", "http://127.0.0.1:8000/*"]
   },
-  "permissions": ["allow-spotify-login", "allow-save-image", "allow-set-title-color", "allow-open-external", "allow-overlay-track-no", "allow-overlay-lang", "core:event:allow-listen", "core:event:allow-unlisten"]
+  "permissions": ["allow-spotify-login", "allow-save-image", "allow-set-title-color", "allow-open-external", "allow-overlay-track-no", "allow-overlay-lang", "allow-overlay-settings", "allow-overlay-show", "core:event:allow-listen", "core:event:allow-unlisten"]
 }
