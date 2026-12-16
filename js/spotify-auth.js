@@ -15,7 +15,7 @@ function spResume(p){ // after a Spotify login: reopen the album editor the logi
   if(!p||!mine()) return;const w=p.week?wk(p.week):null;if(w||p.week===null) editor(w,reviews.find(x=>x.id===p.id)||null,p.link,p.draft)}
 async function token(params){
   const res=await fetch("https://accounts.spotify.com/api/token",{method:"POST",body:new URLSearchParams({client_id:C.SPOTIFY_CLIENT_ID,...params})});
-  if(!res.ok) return null;
+  if(!res.ok){console.warn("Spotify token:",res.status,await res.text().catch(()=>""));return null}
   const j=await res.json(),old=store.get("sp_tok",{});
   const tk={access:j.access_token,refresh:j.refresh_token||old.refresh,scope:j.scope||old.scope||"",exp:Date.now()+(j.expires_in-60)*1000};
   store.set("sp_tok",tk);return tk;

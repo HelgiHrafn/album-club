@@ -2,13 +2,24 @@
 const tauri=(cmd,args,opts)=>window.__TAURI__.core.invoke(cmd,args,opts);
 async function desktopSave(blob,name){ // share card: a save dialog in Downloads; false if cancelled
   return tauri("save_image",new Uint8Array(await blob.arrayBuffer()),{headers:{"x-name":name}})}
+let dnTimer=0;
+function dnote(msg,stay){ // desktop: a small pop-up at the bottom of the window, above any open dialog (top layer); "" hides it
+  let n=$("#dnote");
+  if(!n){n=document.createElement("div");n.id="dnote";n.className="msg";n.setAttribute("popover","manual");n.setAttribute("role","status");
+    n.onclick=()=>dnote("");document.body.append(n)}
+  clearTimeout(dnTimer);n.textContent=msg;
+  if(!msg){if(n.matches(":popover-open")) n.hidePopover();return}
+  if(!n.matches(":popover-open")) n.showPopover();
+  if(!stay) dnTimer=setTimeout(()=>dnote(""),10000);
+}
 async function desktopSpotify(url,{v,state,pending}){ // PKCE in the system browser; the shell waits for Spotify's redirect to SP_LOOP
-  const note=$("#note");note.textContent=t("spBrowser");
+  dnote(t("spBrowser"),true);
   let q;try{q=new URLSearchParams(await tauri("spotify_login",{url}))}
-  catch(e){if(String(e)!=="replaced") note.textContent=t("spFailed");return} // "replaced": a newer login took over
-  if(note.textContent===t("spBrowser")) note.textContent="";
-  if(q.get("state")!==state||!q.get("code")) return; // cancelled on Spotify's page, or not our login
-  if(!await token({grant_type:"authorization_code",code:q.get("code"),redirect_uri:SP_LOOP,code_verifier:v})){note.textContent=t("spFailed");return}
+  catch(e){e=String(e);console.warn("spotify_login:",e);if(e==="replaced") return; // a newer login took over
+    dnote(t(e==="timeout"?"spTimeout":/busy/.test(e)?"spBusy":"spFailed"));return}
+  dnote("");
+  if(q.get("state")!==state||!q.get("code")){if(q.get("error")) console.warn("Spotify:",q.get("error"));return} // cancelled on Spotify's page, or not our login
+  if(!await token({grant_type:"authorization_code",code:q.get("code"),redirect_uri:SP_LOOP,code_verifier:v})){dnote(t("spToken"));return}
   await load();spResume(pending);
 }
 if(DESKTOP){
