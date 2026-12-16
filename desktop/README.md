@@ -32,9 +32,11 @@ SmartScreen warning the first time (More info, then Run anyway).
 ## How the site and the shell talk
 - The site detects the app by `window.__TAURI__` (`DESKTOP` in `js/i18n.js`); everything desktop-only is in
   `js/desktop.js` or behind `DESKTOP`.
-- The site may call four commands, and only from `https://helgihrafn.github.io/album-club/*` (or `http://127.0.0.1:8000/*`
+- The site may call four commands, and only from `https://helgihrafn.github.io/*` (or `http://127.0.0.1:8000/*`
   for local testing): `spotify_login`, `save_image`, `set_title_color`, `open_external` (`src-tauri/capabilities/site.json`,
-  `src-tauri/build.rs`). Adding a command means adding it in all three places and in `src-tauri/src/main.rs`.
+  `src-tauri/build.rs`). Capability URLs are origins on purpose: on Windows Tauri checks the
+  request's Origin header, which has no path, so `.../album-club/*` matched nothing and every command was refused
+  ("not allowed by ACL"). The window still shows only the site (`allowed()` in `main.rs`). Adding a command means adding it in all three places and in `src-tauri/src/main.rs`.
 - An older installed app may meet a newer site: when a later step adds a command, the site should check for it
   and leave the feature out if it is missing.
 - Icons are made from `../icon-512.png` with `npm run icons` (then delete the `android`, `ios`, `Square*` and `StoreLogo` files).

@@ -1,10 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "site",
-  "description": "The Album Club site (live, or a local server on port 8000 in development) may call the app's own commands and nothing else.",
+  "description": "The Album Club site (live, or a local server on port 8000 in development) may call the app's own commands and nothing else. Origins only: on Windows Tauri matches the IPC request's Origin header, which has no path, so a pattern with /album-club/ never matches. The window itself only shows the site (allowed() in main.rs).",
   "windows": ["main"],
   "remote": {
-    "urls": ["https://helgihrafn.github.io/album-club/*", "http://127.0.0.1:8000/*"]
+    "urls": ["https://helgihrafn.github.io/*", "http://127.0.0.1:8000/*"]
   },
   "permissions": ["allow-spotify-login", "allow-save-image", "allow-set-title-color", "allow-open-external"]
 }
