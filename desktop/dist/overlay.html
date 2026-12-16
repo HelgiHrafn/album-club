@@ -3,35 +3,57 @@
 <head>
 <meta charset="utf-8">
 <title>Album Club overlay</title>
-<!-- Now-playing overlay: read only, shown over games with Ctrl+Shift+A. Bundled with the app, loads nothing from the web. -->
+<!-- Now-playing overlay: read only, shown over games with Ctrl+Shift+A. Bundled with the app.
+     Styled like look D (Latex lace): paper boxes, hairlines, square corners, Pirata One, the four-point sparkle and a glossy latex tag;
+     dark follows D's dark mode, red is look E. The fonts come from Google Fonts like the site's; offline it falls back to Georgia and system-ui. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;cursor:default}
-body{font:14px/1.3 system-ui,sans-serif;--bg:#fff;--fg:#000;--line:#000}
-body.dark{--bg:#000;--fg:#fff;--line:#fff}
-#o{display:flex;gap:6px;height:150px;box-sizing:border-box}
-.box{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:3px;box-sizing:border-box}
-#cov{flex:0 0 150px;height:150px;padding:4px;display:flex}
-#cov img{width:100%;height:100%;object-fit:cover;display:block}
+body{font:14px/1.3 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  --paper:#fbfaf7;--ink:#111;--dim:#5d5a55;--line:#111;--spark:#111;
+  --latex:linear-gradient(180deg,#3d3d44 0%,#121215 34%,#000 58%,#1b1b20 100%);--latex-ink:#fff;--latex-fx:inset 0 1px 0 #ffffff40;--sheen:#fffc}
+body.dark{--paper:#121212;--ink:#f2efe8;--dim:#b9b3a9;--line:#77736c;--spark:#f2efe8;
+  --latex:linear-gradient(180deg,#fff 0%,#ecebe8 45%,#d6d4cf 58%,#f4f3f0 100%);--latex-ink:#111;--latex-fx:inset 0 1px 0 #fff;--sheen:#fff}
+body.dark.red{--line:#6b2a2f;--spark:#ff6b74;
+  --latex:linear-gradient(180deg,#ff4d5a 0%,#c1121f 45%,#8a0a14 58%,#d01a28 100%);--latex-ink:#fff;--latex-fx:inset 0 1px 0 #ffffff66;--sheen:#ffd5d8}
+#o{display:flex;gap:6px;height:150px;padding:7px 7px 0;box-sizing:border-box} /* room for the corner sparkles */
+.box{position:relative;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-sizing:border-box}
+/* the sparkle from the site's ornaments, pinned on a corner */
+.box.sp::before{content:"";position:absolute;width:13px;height:13px;top:-7px;right:-7px;background:var(--spark);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z'/%3E%3C/svg%3E") center/contain no-repeat}
+#cov{flex:0 0 143px;height:143px;padding:6px;display:flex}
+#cov img{width:100%;height:100%;object-fit:cover;display:block;outline:1px solid var(--line);outline-offset:-1px}
 #cov img[hidden]{display:none}
+#cov.sp::before{top:-7px;left:-7px;right:auto}
 #txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-#txt .box{flex:1;min-height:0;display:flex;align-items:center;padding:0 10px}
+#txt .box{flex:1;min-height:0;display:flex;align-items:center;gap:8px;padding:0 10px}
 #txt .box span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tr span{font-size:19px;font-weight:700}
-#ar span{font-size:15px}
-#al span{font-size:13px}
+#tr{flex:1.25!important}
+#tr span{font:400 25px/1.15 'Pirata One',Georgia,serif;letter-spacing:.01em}
+#ar span{font-size:14px;font-weight:500}
+#al span{font-size:13px;color:var(--dim);flex:1}
+/* track number on a strip of latex, with the site's highlight */
+#no{flex:none;position:relative;overflow:hidden;padding:2px 9px 3px;font:600 12px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  background:var(--latex);color:var(--latex-ink);box-shadow:var(--latex-fx)}
+#no::after{content:"";position:absolute;left:12%;right:30%;top:2px;height:3px;border-radius:9px;background:linear-gradient(90deg,transparent,var(--sheen) 40%,transparent);opacity:.55}
+#no:empty{display:none}
 #o.off #cov,#o.off #ar,#o.off #al{display:none}
-#o.off{height:auto}
-#o.off #txt .box{flex:none;height:36px}
-#o.pause #txt{opacity:.7}
+#o.off{height:auto;justify-content:flex-end}
+#o.off #txt{flex:none}
+#o.off #txt .box{flex:none;height:40px;padding-right:18px}
+#o.off #tr span{font-size:21px}
+#o.pause #txt{opacity:.72}
 </style>
 </head>
 <body>
 <div id="o" class="off">
-  <div id="cov" class="box"><img id="img" alt="" hidden></div>
+  <div id="cov" class="box sp"><img id="img" alt="" hidden></div>
   <div id="txt">
-    <div class="box" id="tr"><span id="tt"></span></div>
+    <div class="box sp" id="tr"><span id="tt"></span></div>
     <div class="box" id="ar"><span id="at"></span></div>
-    <div class="box" id="al"><span id="lt"></span></div>
+    <div class="box" id="al"><span id="lt"></span><b id="no"></b></div>
   </div>
 </div>
 <script>
@@ -41,20 +63,21 @@ function paint(){
   $("o").className=np?(np.playing?"":"pause"):"off";
   if(!np){$("tt").textContent=T[lang];return}
   $("tt").textContent=np.track||"";$("at").textContent=np.artist||"";
-  $("lt").textContent=(np.album||"")+(np.n>0&&np.total>0?(np.album?"  ·  ":"")+np.n+" / "+np.total:"");
+  $("lt").textContent=np.album||"";
+  $("no").textContent=np.n>0&&np.total>0?np.n+" / "+np.total:"";
   const img=$("img"),c=typeof np.cover==="string"&&np.cover.startsWith("data:image/")?np.cover:"";
   if(c){if(img.src!==c) img.src=c;img.hidden=false}else{img.removeAttribute("src");img.hidden=true}
 }
 function setNp(v){np=v&&v.track?v:null;paint()}
-function setTheme(d){document.body.classList.toggle("dark",!!d)}
+function setTheme(p){p=p||{};document.body.classList.toggle("dark",!!p.dark);document.body.classList.toggle("red",!!(p.dark&&p.red))}
 function setLang(l){lang=l==="is"?"is":"en";document.documentElement.lang=lang;paint()}
 const tauri=window.__TAURI__;
 if(tauri){
   const ev=tauri.event;
   ev.listen("np",e=>setNp(e.payload));
-  ev.listen("overlay-theme",e=>setTheme(e.payload&&e.payload.dark));
+  ev.listen("overlay-theme",e=>setTheme(e.payload));
   ev.listen("overlay-lang",e=>setLang(e.payload&&e.payload.lang));
-  tauri.core.invoke("overlay_state").then(s=>{if(!s) return;setTheme(s.dark);setLang(s.lang);setNp(s.np)}).catch(()=>{});
+  tauri.core.invoke("overlay_state").then(s=>{if(!s) return;setTheme(s);setLang(s.lang);setNp(s.np)}).catch(()=>{});
 }
 paint();
 </script>

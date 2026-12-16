@@ -191,8 +191,14 @@ fn set_title_color(window: WebviewWindow, color: String) -> Result<(), String> {
     let _ = window.set_theme(Some(if dark { Theme::Dark } else { Theme::Light }));
     let _ = window.set_background_color(Some(tauri::window::Color(r, g, b, 255)));
     let app = window.app_handle();
-    app.state::<Overlay>().s.lock().unwrap_or_else(|e| e.into_inner()).dark = dark;
-    let _ = app.emit_to("overlay", "overlay-theme", json!({ "dark": dark }));
+    // look E (Red latex) is the only look with this page colour: the overlay takes its red accents
+    let red = color.trim().eq_ignore_ascii_case("#0d0d0d");
+    {
+        let mut s = app.state::<Overlay>().s.lock().unwrap_or_else(|e| e.into_inner());
+        s.dark = dark;
+        s.red = red;
+    }
+    let _ = app.emit_to("overlay", "overlay-theme", json!({ "dark": dark, "red": red }));
     #[cfg(windows)]
     caption(&window, r, g, b, dark);
     Ok(())
@@ -232,6 +238,7 @@ struct Shared {
     raw: Option<Np>,                    // as the media session reports it
     extra: Option<(String, u32, u32)>,  // track number from Spotify's API (track, n, total)
     dark: bool,
+    red: bool,
     lang: String,
 }
 
@@ -285,7 +292,7 @@ fn publish(app: &AppHandle, cur: Option<Np>) {
 #[tauri::command]
 fn overlay_state(state: State<Overlay>) -> serde_json::Value {
     let s = state.s.lock().unwrap_or_else(|e| e.into_inner());
-    json!({ "np": view(&s), "dark": s.dark, "lang": s.lang })
+    json!({ "np": view(&s), "dark": s.dark, "red": s.red, "lang": s.lang })
 }
 
 /// The site found the track number through Spotify; used only if the same track is still playing.
@@ -393,7 +400,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![spotify_login, save_image, set_title_color, open_external, overlay_state, overlay_track_no, overlay_lang])
         .manage(Overlay {
-            s: Mutex::new(Shared { raw: None, extra: None, dark: false, lang: "en".into() }),
+            s: Mutex::new(Shared { raw: None, extra: None, dark: false, red: false, lang: "en".into() }),
             shown: AtomicBool::new(false),
         })
         .on_window_event(|w, ev| {
