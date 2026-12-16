@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Album Club overlay</title>
+<!-- Now-playing overlay: read only, shown over games with Ctrl+Shift+A. Bundled with the app.
+     Styled like look D (Latex lace): one paper card with a double hairline frame, the cover beside the text, Pirata One,
+     two corner sparkles and the track number on a glossy latex tag. Dark follows D's dark mode, red is look E (Red latex).
+     The fonts come from Google Fonts like the site's; offline it falls back to Georgia and system-ui. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;cursor:default}
+body{font:14px/1.3 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  --paper:#fbfaf7;--ink:#111;--dim:#5d5a55;--line:#111;--spark:#111;
+  --latex:linear-gradient(180deg,#3d3d44 0%,#121215 34%,#000 58%,#1b1b20 100%);--latex-ink:#fff;--latex-fx:inset 0 1px 0 #ffffff40;--sheen:#fffc}
+body.dark{--paper:#121212;--ink:#f2efe8;--dim:#b9b3a9;--line:#77736c;--spark:#f2efe8;
+  --latex:linear-gradient(180deg,#fff 0%,#ecebe8 45%,#d6d4cf 58%,#f4f3f0 100%);--latex-ink:#111;--latex-fx:inset 0 1px 0 #fff;--sheen:#fff}
+body.dark.red{--line:#6b2a2f;--spark:#ff6b74;
+  --latex:linear-gradient(180deg,#ff4d5a 0%,#c1121f 45%,#8a0a14 58%,#d01a28 100%);--latex-ink:#fff;--latex-fx:inset 0 1px 0 #ffffff66;--sheen:#ffd5d8}
+/* the window is 440×160; the margin leaves room for the outer frame and the sparkles */
+#w{display:flex;justify-content:flex-end;padding:12px}
+#card{position:relative;display:flex;width:416px;height:136px;box-sizing:border-box;background:var(--paper);color:var(--ink);
+  border:1px solid var(--line);outline:1px solid var(--line);outline-offset:3px}
+/* the sparkle from the site's ornaments, on two opposite corners of the outer frame */
+.sp{position:absolute;width:14px;height:14px;background:var(--spark);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.sp.tl{left:-12px;top:-12px}.sp.br{right:-12px;bottom:-12px}
+#img{width:134px;height:134px;flex:none;object-fit:cover;display:block;border-right:1px solid var(--line)}
+#img[hidden]{display:none}
+#t{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px 14px 10px}
+.ell{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tt{font:400 25px/1.15 'Pirata One',Georgia,serif;letter-spacing:.01em}
+#at{font-weight:500;margin-top:3px}
+#bot{margin-top:auto;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+#lt{flex:1;font-size:13px;color:var(--dim)}
+/* track number on a strip of latex, with the site's highlight */
+#no{flex:none;position:relative;overflow:hidden;padding:2px 9px 3px;font:600 12px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  background:var(--latex);color:var(--latex-ink);box-shadow:var(--latex-fx)}
+#no::after{content:"";position:absolute;left:12%;right:30%;top:2px;height:3px;border-radius:9px;background:linear-gradient(90deg,transparent,var(--sheen) 40%,transparent);opacity:.55}
+#no:empty{display:none}
+/* nothing playing: a small card with one line */
+.off #card{width:auto;height:auto}
+.off #img,.off #at,.off #bot{display:none}
+.off #t{padding:8px 18px 9px}
+.off #tt{font-size:21px}
+.pause #t{opacity:.72}
+</style>
+</head>
+<body>
+<div id="w" class="off">
+  <div id="card">
+    <img id="img" alt="" hidden>
+    <div id="t">
+      <span id="tt" class="ell"></span>
+      <span id="at" class="ell"></span>
+      <div id="bot"><span id="lt" class="ell"></span><b id="no"></b></div>
+    </div>
+    <i class="sp tl"></i><i class="sp br"></i>
+  </div>
+</div>
+<script>
+const T={en:"Nothing playing",is:"Ekkert í spilun"},$=id=>document.getElementById(id);
+let np=null,lang="en";
+function paint(){
+  $("w").className=np?(np.playing?"":"pause"):"off";
+  if(!np){$("tt").textContent=T[lang];return}
+  $("tt").textContent=np.track||"";$("at").textContent=np.artist||"";
+  $("lt").textContent=np.album||"";
+  $("no").textContent=np.n>0&&np.total>0?np.n+" / "+np.total:"";
+  const img=$("img"),c=typeof np.cover==="string"&&np.cover.startsWith("data:image/")?np.cover:"";
+  if(c){if(img.src!==c) img.src=c;img.hidden=false}else{img.removeAttribute("src");img.hidden=true}
+}
+function setNp(v){np=v&&v.track?v:null;paint()}
+function setTheme(p){p=p||{};document.body.classList.toggle("dark",!!p.dark);document.body.classList.toggle("red",!!(p.dark&&p.red))}
+function setLang(l){lang=l==="is"?"is":"en";document.documentElement.lang=lang;paint()}
+const tauri=window.__TAURI__;
+if(tauri){
+  const ev=tauri.event;
+  ev.listen("np",e=>setNp(e.payload));
+  ev.listen("overlay-theme",e=>setTheme(e.payload));
+  ev.listen("overlay-lang",e=>setLang(e.payload&&e.payload.lang));
+  tauri.core.invoke("overlay_state").then(s=>{if(!s) return;setTheme(s);setLang(s.lang);setNp(s.np)}).catch(()=>{});
+}
+paint();
+</script>
+</body>
+</html>

@@ -1508,9 +1508,10 @@ async def weeks_home(b, name, width):
 # Desktop app (desktop/, Tauri): records each invoke; spotify_login answers like the loopback redirect would
 FAKE_TAURI = """window.__inv=[];window.__TAURI__={core:{invoke(cmd,args,opts){
  window.__inv.push([cmd,args instanceof Uint8Array?{png:args[0]===0x89&&args[1]===0x50&&args[2]===0x4e,size:args.length,name:opts&&opts.headers&&opts.headers['x-name']}:args]);
+ if(cmd==='spotify_login'&&window.__spErr) return Promise.reject(window.__spErr);
  if(cmd==='spotify_login') return new Promise(ok=>setTimeout(()=>ok('code=c1&state='+new URL(args.url).searchParams.get('state')),300));
  if(cmd==='save_image') return Promise.resolve(true);
- return Promise.resolve(null)}}};"""
+ return Promise.resolve(null)}},event:{listen(){return Promise.resolve(()=>{})}}};"""
 INV = "c => window.__inv.filter(x => x[0] === c).map(x => x[1])"
 
 async def desktop(b, name, width):
@@ -1525,6 +1526,7 @@ async def desktop(b, name, width):
     await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(300)
     assert (await pg.evaluate(INV, "set_title_color"))[-1] == {"color": "#0d0d0d"}
     await pg.click(".looks [data-look=D]")
+    assert (await pg.evaluate(INV, "overlay_lang"))[-1] == {"lang": "en"}  # the overlay follows the site's language
     await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1200)
     await pg.click("#dlg #share"); await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture saved.")
     sv = await pg.evaluate(INV, "save_image")
@@ -1536,6 +1538,12 @@ async def desktop(b, name, width):
     await pg.evaluate("""() => { const a = document.createElement('a'); a.href = 'https://open.spotify.com/album/x'; a.target = '_blank'; a.id = 'xl'; a.textContent = 'x'; document.querySelector('#dlg').append(a) }""")
     await pg.click("#xl"); assert await pg.evaluate(INV, "open_external") == [{"url": "https://open.spotify.com/album/x"}]
     assert len(pg.context.pages) == 1
+    # a failed login says why, in the pop-up above the open album dialog; a click hides it
+    await pg.evaluate("window.__spErr='timeout'; spotifyLogin(null)")
+    await expect(pg.locator("#dnote")).to_have_text("Spotify didn't send the login back to the app. Try again, and finish it in the browser tab that opens.")
+    assert await pg.evaluate("document.querySelector('#dnote').matches(':popover-open') && document.querySelector('#dlg').open")
+    await pg.keyboard.press("Escape"); await expect(pg.locator("#dlg")).not_to_be_visible()  # the modal dialog makes the pop-up inert; it times out on its own
+    await pg.click("#dnote"); await expect(pg.locator("#dnote")).to_be_hidden()
     await pg.screenshot(path=f"{OUT}/{name}-desktop-album.png")
     assert not errs, errs; await pg.close()
 
@@ -1550,14 +1558,14 @@ async def desktop(b, name, width):
     await pg.add_init_script(FAKE_TAURI + TOKEN + "localStorage.setItem('lang','en')")
     await pg.goto("http://127.0.0.1:8765/#/stats"); await pg.wait_for_timeout(1200)
     await pg.click("#spc")
-    await expect(pg.locator("#note")).to_have_text("Finish connecting Spotify in your browser, then come back here.")
+    await expect(pg.locator("#dnote")).to_have_text("Finish connecting Spotify in your browser, then come back here.")
     await expect(pg.locator("#spc")).to_have_count(0, timeout=5000)
     login = await pg.evaluate(INV, "spotify_login")
     assert len(login) == 1 and "redirect_uri=http%3A%2F%2F127.0.0.1%3A43117%2Fspotify" in login[0]["url"], login
     assert posted and "code=c1" in posted[0] and "redirect_uri=http%3A%2F%2F127.0.0.1%3A43117%2Fspotify" in posted[0], posted
     assert pg.url.startswith("http://127.0.0.1:8765/") and await pg.evaluate("JSON.parse(localStorage.getItem('sp_tok')).access") == "new"
     assert await pg.evaluate("localStorage.getItem('sp_pkce')") is None
-    await expect(pg.locator("#note")).to_have_text("")
+    await expect(pg.locator("#dnote")).to_be_hidden()
     assert not errs, errs; await pg.close()
     print(name, "desktop ok")
 

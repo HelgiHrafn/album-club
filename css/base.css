@@ -82,6 +82,7 @@ header{--hh:40px}
 .msg{color:var(--msg);min-height:1.4em;margin-top:10px;font-size:14px}
 #note{min-height:0;margin:0 0 12px}#note:empty{display:none}
 #note:not(:empty){display:inline-block;padding:5px 14px;border-radius:8px;background:var(--glass);color:var(--ink);backdrop-filter:blur(10px)}
+#dnote{inset:auto 0 20px;margin:0 auto;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border:1px solid var(--dim);border-radius:8px;background:var(--glass);color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer}/* desktop app: Spotify login messages (js/desktop.js) */
 .sp{position:absolute;pointer-events:none;width:var(--s);height:var(--s);fill:var(--spark);filter:drop-shadow(0 0 6px #fff8);animation:tw 3.4s ease-in-out infinite;animation-delay:var(--d,0s);z-index:1}
 @keyframes tw{0%,100%{transform:scale(.7) rotate(0);opacity:.65}50%{transform:scale(1.1) rotate(25deg);opacity:1}}
 @media (prefers-reduced-motion:reduce){.liquid,.sp{animation:none!important}}

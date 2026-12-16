@@ -13,6 +13,19 @@ folder need a new installer.
 - Share card: a save dialog (Downloads) instead of a download, and a **Copy picture** button.
 - New-tab links and any page outside the site open in the system browser.
 
+## Now-playing overlay (step 2)
+- **Ctrl+Shift+A** shows or hides a small read-only window in the top-right corner of the main monitor: album cover on the left,
+  track, artist and album with "4 / 11" on the right. White boxes in a light look, black in a dark one, in the site's language.
+  It is click-through and never takes focus, so it works over borderless or windowed games. Exclusive fullscreen games draw
+  over it; switch the game to borderless. If another app already holds the hotkey, the app starts without it.
+- It reads the Windows media session (`src-tauri/src/smtc.rs`): Spotify, browsers and most players report there.
+  Spotify leaves the track number empty, so when the site is open and Spotify is connected, `js/desktop.js` looks it up in the
+  Spotify API (`overlay_track_no`) when the track changes.
+- The overlay page is `dist/overlay.html` (bundled, loads nothing from the web). The window is created hidden at start and is
+  left out of the saved window state. Closing the main window quits the app.
+- Needs a new installer. The site works with the older one: it calls `overlay_lang` and listens for `np-track` only if they exist.
+- Not tested at runtime in development (no Rust locally); check on Windows that the game keeps focus when the overlay appears.
+
 ## One-time setup
 In the Spotify developer dashboard, open the Album Club app, then Settings, Redirect URIs, and add
 `http://127.0.0.1:43117/spotify` next to the Pages address. Same client ID; the 5-user limit is unchanged.
@@ -32,9 +45,12 @@ SmartScreen warning the first time (More info, then Run anyway).
 ## How the site and the shell talk
 - The site detects the app by `window.__TAURI__` (`DESKTOP` in `js/i18n.js`); everything desktop-only is in
   `js/desktop.js` or behind `DESKTOP`.
-- The site may call four commands, and only from `https://helgihrafn.github.io/album-club/*` (or `http://127.0.0.1:8000/*`
-  for local testing): `spotify_login`, `save_image`, `set_title_color`, `open_external` (`src-tauri/capabilities/site.json`,
-  `src-tauri/build.rs`). Adding a command means adding it in all three places and in `src-tauri/src/main.rs`.
+- The site may call these commands, and only from `https://helgihrafn.github.io/*` (or `http://127.0.0.1:8000/*`
+  for local testing): `spotify_login`, `save_image`, `set_title_color`, `open_external`, `overlay_track_no`, `overlay_lang`,
+  and listen to events (`src-tauri/capabilities/site.json`, `src-tauri/build.rs`). Capability URLs are origins on purpose: on Windows Tauri checks the
+  request's Origin header, which has no path, so `.../album-club/*` matched nothing and every command was refused
+  ("not allowed by ACL"). The window still shows only the site (`allowed()` in `main.rs`). The overlay window has its own capability
+  (`capabilities/overlay.json`): the command `overlay_state` and event listening, nothing remote. Adding a command means adding it in all three places and in `src-tauri/src/main.rs`.
 - An older installed app may meet a newer site: when a later step adds a command, the site should check for it
   and leave the feature out if it is missing.
 - Icons are made from `../icon-512.png` with `npm run icons` (then delete the `android`, `ios`, `Square*` and `StoreLogo` files).
