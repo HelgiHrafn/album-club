@@ -302,7 +302,7 @@ fn overlay_track_no(app: AppHandle, state: State<Overlay>, track: String, n: u32
     let _ = app.emit_to("overlay", "np", &shown);
 }
 
-/// The site's language, so the overlay says "Ekkert í spilun" or "Nothing playing".
+/// The site's language, so the overlay says "Ekkert Ã­ spilun" or "Nothing playing".
 #[tauri::command]
 fn overlay_lang(app: AppHandle, state: State<Overlay>, lang: String) {
     if lang != "is" && lang != "en" {
