@@ -194,7 +194,8 @@ fn set_title_color(window: WebviewWindow, color: String) -> Result<(), String> {
     // look E (Red latex) is the only look with this page colour: the overlay takes its red accents
     let red = color.trim().eq_ignore_ascii_case("#0d0d0d");
     {
-        let mut s = app.state::<Overlay>().s.lock().unwrap_or_else(|e| e.into_inner());
+        let st = app.state::<Overlay>(); // kept in a variable: the lock borrows from it
+        let mut s = st.s.lock().unwrap_or_else(|e| e.into_inner());
         s.dark = dark;
         s.red = red;
     }
