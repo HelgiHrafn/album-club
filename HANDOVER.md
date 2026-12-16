@@ -73,7 +73,7 @@ the link can read. A friend or two may get their own logins later.
 
 **Load order.** The js files are plain classic scripts (no modules, `defer` or `async`) that share one global scope, loaded in the order above; the order matters. A function or constant used by a statement that runs at load (not inside a function) must be declared in the same file or an earlier one. Functions used only inside other functions can live anywhere. New code: put it in the file for its section and keep the sections in this order.
 
-**Cache-buster.** Every local css/js link in `index.html` ends in `?v=20` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
+**Cache-buster.** Every local css/js link in `index.html` ends in `?v=21` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
 
 ## Decisions
 - External static hosting: a claude.ai page can't fetch from Spotify.
