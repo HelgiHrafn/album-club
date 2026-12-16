@@ -27,6 +27,15 @@ if(DESKTOP){
   // title bar follows the look: applyLook() sets theme-color to the page colour
   const tc=document.querySelector("meta[name=theme-color]"),sync=()=>tauri("set_title_color",{color:tc.content}).catch(()=>{});
   new MutationObserver(sync).observe(tc,{attributes:true,attributeFilter:["content"]});sync();
+  // gaming overlay (Ctrl+Shift+A): it follows the site's language, and Spotify supplies the track number the media session lacks.
+  // An older app has neither the command nor the event API; both are optional.
+  const ovLang=()=>tauri("overlay_lang",{lang}).catch(()=>{});
+  new MutationObserver(ovLang).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});ovLang();
+  try{window.__TAURI__.event?.listen("np-track",async e=>{
+    const tr=e.payload?.track;if(!tr||!hasScope("user-read-currently-playing")||Date.now()<spUntil) return;
+    const i=(await spGet("/me/player/currently-playing")).json?.item;
+    if(i&&i.name===tr&&i.track_number>0&&i.album?.total_tracks>0) tauri("overlay_track_no",{track:tr,n:i.track_number,total:i.album.total_tracks}).catch(()=>{})
+  })?.catch?.(()=>{})}catch{}
   // new-tab links (Spotify, MusicBrainz, profiles' links) open in the system browser, not in a new app window
   document.addEventListener("click",e=>{const a=e.target.closest?.("a[target=_blank]");if(!a||!/^https?:/.test(a.href)) return;
     e.preventDefault();tauri("open_external",{url:a.href}).catch(()=>{})},true);

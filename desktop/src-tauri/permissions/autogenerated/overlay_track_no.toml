@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-overlay-track-no"
+description = "Enables the overlay_track_no command without any pre-configured scope."
+commands.allow = ["overlay_track_no"]
+
+[[permission]]
+identifier = "deny-overlay-track-no"
+description = "Denies the overlay_track_no command without any pre-configured scope."
+commands.deny = ["overlay_track_no"]

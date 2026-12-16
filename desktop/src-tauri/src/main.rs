@@ -4,13 +4,23 @@
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::TcpListener;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use serde::Serialize;
+use serde_json::json;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
+};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
+
+#[cfg(windows)]
+mod smtc;
 
 const SITE: &str = "https://helgihrafn.github.io/album-club/";
 /// Spotify sends the login back to http://127.0.0.1:43117/spotify (SP_LOOP in js/spotify-auth.js).
@@ -180,6 +190,9 @@ fn set_title_color(window: WebviewWindow, color: String) -> Result<(), String> {
     let dark = 0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32 <= 128.0;
     let _ = window.set_theme(Some(if dark { Theme::Dark } else { Theme::Light }));
     let _ = window.set_background_color(Some(tauri::window::Color(r, g, b, 255)));
+    let app = window.app_handle();
+    app.state::<Overlay>().s.lock().unwrap_or_else(|e| e.into_inner()).dark = dark;
+    let _ = app.emit_to("overlay", "overlay-theme", json!({ "dark": dark }));
     #[cfg(windows)]
     caption(&window, r, g, b, dark);
     Ok(())
@@ -198,6 +211,161 @@ fn caption(window: &WebviewWindow, r: u8, g: u8, b: u8, dark: bool) {
     }
 }
 
+// ---- Now-playing overlay: a transparent, click-through window over the game, toggled with Ctrl+Shift+A ----
+const OVERLAY_W: f64 = 420.0;
+const OVERLAY_H: f64 = 150.0;
+const OVERLAY_MARGIN: f64 = 24.0;
+
+/// What is playing. n and total are 0 when the source doesn't say (Spotify usually doesn't).
+#[derive(Clone, PartialEq, Serialize)]
+struct Np {
+    track: String,
+    artist: String,
+    album: String,
+    n: u32,
+    total: u32,
+    cover: Option<String>,
+    playing: bool,
+}
+
+struct Shared {
+    raw: Option<Np>,                    // as the media session reports it
+    extra: Option<(String, u32, u32)>,  // track number from Spotify's API (track, n, total)
+    dark: bool,
+    lang: String,
+}
+
+struct Overlay {
+    s: Mutex<Shared>,
+    shown: AtomicBool,
+}
+
+/// The raw reading plus the Spotify track number, if it is for the same track.
+fn view(s: &Shared) -> Option<Np> {
+    let mut np = s.raw.clone()?;
+    if let Some((t, n, total)) = &s.extra {
+        if *t == np.track && (np.n == 0 || np.total == 0) {
+            np.n = *n;
+            np.total = *total;
+        }
+    }
+    Some(np)
+}
+
+/// Called with each reading of the media session; does something only when it changed.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn publish(app: &AppHandle, cur: Option<Np>) {
+    let st = app.state::<Overlay>();
+    let (shown, new_track) = {
+        let mut s = st.s.lock().unwrap_or_else(|e| e.into_inner());
+        if s.raw == cur {
+            return;
+        }
+        let new_track = match (&s.raw, &cur) {
+            (Some(a), Some(b)) => a.track != b.track || a.artist != b.artist || a.album != b.album,
+            (_, Some(_)) => true,
+            _ => false,
+        };
+        if new_track {
+            s.extra = None;
+        }
+        s.raw = cur.clone();
+        (view(&s), new_track)
+    };
+    let _ = app.emit_to("overlay", "np", &shown);
+    // no track number from the source: the site may fill it in from Spotify's API (overlay_track_no)
+    if let Some(c) = cur {
+        if new_track && (c.n == 0 || c.total == 0) {
+            let _ = app.emit_to("main", "np-track", json!({ "track": c.track, "artist": c.artist }));
+        }
+    }
+}
+
+/// Everything the overlay page needs when it loads.
+#[tauri::command]
+fn overlay_state(state: State<Overlay>) -> serde_json::Value {
+    let s = state.s.lock().unwrap_or_else(|e| e.into_inner());
+    json!({ "np": view(&s), "dark": s.dark, "lang": s.lang })
+}
+
+/// The site found the track number through Spotify; used only if the same track is still playing.
+#[tauri::command]
+fn overlay_track_no(app: AppHandle, state: State<Overlay>, track: String, n: u32, total: u32) {
+    let shown = {
+        let mut s = state.s.lock().unwrap_or_else(|e| e.into_inner());
+        if s.raw.as_ref().map(|r| r.track.as_str()) != Some(track.as_str()) {
+            return;
+        }
+        s.extra = Some((track, n, total));
+        view(&s)
+    };
+    let _ = app.emit_to("overlay", "np", &shown);
+}
+
+/// The site's language, so the overlay says "Ekkert í spilun" or "Nothing playing".
+#[tauri::command]
+fn overlay_lang(app: AppHandle, state: State<Overlay>, lang: String) {
+    if lang != "is" && lang != "en" {
+        return;
+    }
+    state.s.lock().unwrap_or_else(|e| e.into_inner()).lang = lang.clone();
+    let _ = app.emit_to("overlay", "overlay-lang", json!({ "lang": lang }));
+}
+
+/// Top-right corner of the primary monitor.
+fn place_overlay(w: &WebviewWindow) {
+    let Ok(Some(m)) = w.primary_monitor() else { return };
+    let sf = m.scale_factor();
+    let (p, size) = (m.position(), m.size());
+    let _ = w.set_size(LogicalSize::new(OVERLAY_W, OVERLAY_H));
+    let x = p.x + size.width as i32 - ((OVERLAY_W + OVERLAY_MARGIN) * sf).round() as i32;
+    let y = p.y + (OVERLAY_MARGIN * sf).round() as i32;
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+}
+
+/// Never takes focus from the game; clicks go through to it.
+#[cfg(windows)]
+fn overlay_styles(w: &WebviewWindow) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    };
+    let Ok(hwnd) = w.hwnd() else { return };
+    unsafe {
+        let h = hwnd.0 as _;
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+        SetWindowLongPtrW(h, GWL_EXSTYLE, ex | (WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_LAYERED) as isize);
+    }
+}
+
+fn show_overlay(w: &WebviewWindow) {
+    place_overlay(w);
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_SHOWNOACTIVATE,
+        };
+        if let Ok(hwnd) = w.hwnd() {
+            unsafe {
+                let h = hwnd.0 as _;
+                ShowWindow(h, SW_SHOWNOACTIVATE);
+                SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+            return;
+        }
+    }
+    let _ = w.show();
+}
+
+fn toggle_overlay(app: &AppHandle) {
+    let Some(w) = app.get_webview_window("overlay") else { return };
+    // fetch_xor gives the old value: it was hidden, so now show
+    if !app.state::<Overlay>().shown.fetch_xor(true, Ordering::SeqCst) {
+        show_overlay(&w);
+    } else {
+        let _ = w.hide();
+    }
+}
+
 /// New-tab links from the site open in the system browser.
 #[tauri::command]
 fn open_external(app: AppHandle, url: String) -> Result<(), String> {
@@ -211,10 +379,29 @@ fn open_external(app: AppHandle, url: String) -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| focus(app)))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_window_state::Builder::default().with_denylist(&["overlay"]).build())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _, ev| {
+                    if ev.state() == ShortcutState::Pressed {
+                        toggle_overlay(app);
+                    }
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![spotify_login, save_image, set_title_color, open_external])
+        .invoke_handler(tauri::generate_handler![spotify_login, save_image, set_title_color, open_external, overlay_state, overlay_track_no, overlay_lang])
+        .manage(Overlay {
+            s: Mutex::new(Shared { raw: None, extra: None, dark: false, lang: "en".into() }),
+            shown: AtomicBool::new(false),
+        })
+        .on_window_event(|w, ev| {
+            // the hidden overlay must not keep the app alive
+            if w.label() == "main" && matches!(ev, WindowEvent::Destroyed) {
+                w.app_handle().exit(0);
+            }
+        })
         .setup(|app| {
             let site = site();
             let nav_site = site.clone();
@@ -236,6 +423,29 @@ fn main() {
                     false
                 })
                 .build()?;
+
+            // the overlay: a bundled page, hidden until Ctrl+Shift+A
+            let ov = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::App("overlay.html".into()))
+                .title("Album Club overlay")
+                .inner_size(OVERLAY_W, OVERLAY_H)
+                .transparent(true)
+                .decorations(false)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .resizable(false)
+                .shadow(false)
+                .focused(false)
+                .visible(false)
+                .build()?;
+            let _ = ov.set_ignore_cursor_events(true);
+            #[cfg(windows)]
+            overlay_styles(&ov);
+            // if another app already holds the hotkey, carry on without it
+            if let Err(e) = app.global_shortcut().register(Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyA)) {
+                eprintln!("overlay hotkey Ctrl+Shift+A not available: {e}");
+            }
+            #[cfg(windows)]
+            smtc::start(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

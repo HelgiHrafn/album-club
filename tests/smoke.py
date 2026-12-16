@@ -1511,7 +1511,7 @@ FAKE_TAURI = """window.__inv=[];window.__TAURI__={core:{invoke(cmd,args,opts){
  if(cmd==='spotify_login'&&window.__spErr) return Promise.reject(window.__spErr);
  if(cmd==='spotify_login') return new Promise(ok=>setTimeout(()=>ok('code=c1&state='+new URL(args.url).searchParams.get('state')),300));
  if(cmd==='save_image') return Promise.resolve(true);
- return Promise.resolve(null)}}};"""
+ return Promise.resolve(null)}},event:{listen(){return Promise.resolve(()=>{})}}};"""
 INV = "c => window.__inv.filter(x => x[0] === c).map(x => x[1])"
 
 async def desktop(b, name, width):
@@ -1526,6 +1526,7 @@ async def desktop(b, name, width):
     await pg.click(".looks [data-look=E]"); await pg.wait_for_timeout(300)
     assert (await pg.evaluate(INV, "set_title_color"))[-1] == {"color": "#0d0d0d"}
     await pg.click(".looks [data-look=D]")
+    assert (await pg.evaluate(INV, "overlay_lang"))[-1] == {"lang": "en"}  # the overlay follows the site's language
     await pg.click("#hero .cov >> nth=0"); await pg.wait_for_timeout(1200)
     await pg.click("#dlg #share"); await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture saved.")
     sv = await pg.evaluate(INV, "save_image")
