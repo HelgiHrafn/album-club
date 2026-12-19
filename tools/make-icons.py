@@ -1,5 +1,6 @@
 """Draws the app icons: a black record with a red label on white.
-Run from the repo root: python tools/make-icons.py  (needs Pillow). Writes icon-*.png, apple-touch-icon.png, favicon.ico, favicon.svg (the tab icons have no background)."""
+Run from the repo root: python tools/make-icons.py  (needs Pillow). Writes icon-*.png, apple-touch-icon.png, favicon.ico, favicon.svg, desktop/app-icon.png (the tab and desktop icons have no background;
+then run `npm run icons` in desktop/ to rebuild the Tauri icons)."""
 from PIL import Image, ImageDraw
 
 BG, VINYL, GROOVE, SHINE, LABEL, HOLE = "#ffffff", "#111111", "#2a2a2a", "#3a3a3a", "#d7263d", "#ffffff"
@@ -23,6 +24,7 @@ def draw(size, pad, bg=BG):
 draw(512, 0.06).convert("RGB").save("icon-512.png")
 draw(192, 0.06).convert("RGB").save("icon-192.png")
 draw(180, 0.06).convert("RGB").save("apple-touch-icon.png")      # iOS rounds the corners itself; no transparency
+draw(1024, 0.02, (0, 0, 0, 0)).save("desktop/app-icon.png")   # desktop app: no white square behind the record on Windows/macOS
 draw(48, 0.02, (0, 0, 0, 0)).save("favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
 open("favicon.svg", "w").write(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
 <circle cx="16" cy="16" r="15.5" fill="{VINYL}"/><circle cx="16" cy="16" r="5.9" fill="{LABEL}"/><circle cx="16" cy="16" r="1.5" fill="{HOLE}"/></svg>
