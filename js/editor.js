@@ -11,6 +11,19 @@ function shell(w,body){
   if(!d.open) d.showModal();
   arm(d);d.scrollTop=0;return d;
 }
+// the editor is a page too: #/a/<id>/edit for an album, #/new/<week date> or #/new/q for a new one. Returns an element standing in for the old dialog (.close() leaves the page)
+function edShell(w,r,body){
+  const key=r.id?`a/${r.id}/edit`:`new/${w?w.date:"q"}`,out=r.id?"#/a/"+r.id:w?"#/":"#/u/"+encodeURIComponent(members.find(m=>me&&m.user_id===me.id)?.handle||"you");
+  if(location.hash!=="#/"+key) history.pushState(null,"","#/"+key);
+  $("#dlg").close();setMenu(false);
+  page(t(r.id?"editReview":"addAlbum"),`<a class="back" href="${out}">‹ ${t(r.id?"backAlbum":"close")}</a>
+   <div id="ed" data-key="${key}" data-lang="${lang}"><div class="dh"><div class="kick">${w?`${t("week")} ${w.n} · ${esc(range(w))}`:t("queue")}</div>${w?`<div class="theme-line" id="dth"></div>`:""}</div>${body}</div>`);
+  const d=$("#ed");d.close=()=>{location.hash=out};
+  if(w) themeLine(d.querySelector("#dth"),w);
+  d.querySelectorAll(".x").forEach(b=>b.onclick=()=>d.close());
+  arm(d);scrollTo(0,0);return d;
+}
+const edCard=(a,pl)=>`<div class="ecard${pl?" planned":""}">${stageHTML(a)}${a?`<div class="ameta"><h3 class="atitle"><span class="c">${esc(a.name)}</span></h3><div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${linkLine(a)}</div>`:""}</div>`;
 function openWeek(w){
   const rows=weekRows(w);
   if(!rows.length) return mine()?editor(w):undefined;
@@ -107,7 +120,7 @@ function editor(w,r,prefill,draft){
   const stored=store.get("albumSource",null),osrc=r.album?.source;
   let pane=osrc==="musicbrainz"?"search":osrc==="manual"?"manual":r.album||prefill||draft?"spotify":!C.SPOTIFY_CLIENT_ID?"search":["spotify","search","manual"].includes(stored)?stored:"spotify";
   const showBack=w&&(r.id?rows.length>1:rows.length>0);
-  const d=shell(w,`<form novalidate>
+  const d=edShell(w,r,`<form novalidate class="epage"><div class="aright"><section class="abox glass esrc">
   ${queue.length?`<div id="fq"><div class="lab">${t("fromQueue")}</div><div class="alist">${queue.map(x=>`<button type="button" class="arow" data-id="${x.id}"><img src="${esc(coverSrc(x.album))}" alt=""><span><b>${esc(x.album.name)}</b><br><span class="sub">${esc(x.album.artist)}</span></span></button>`).join("")}</div></div>`:""}
   <button type="button" class="ghost" id="srctog" aria-expanded="false" hidden>${t("changeAlbum")}</button>
   <div id="srcbox">
@@ -123,8 +136,10 @@ function editor(w,r,prefill,draft){
    <label>${t("mTracks")}<textarea id="m-tracks" rows="5">${esc((man.tracks||[]).join("\n"))}</textarea></label>
    <button type="button" id="m-use">${t("mUse")}</button></div>
   <div class="msg" id="smsg" role="status"></div>
-  </div>
-  <div id="card"></div>
+  </div></section>
+  <section class="abox glass"><label class="lthoughts">${t("thoughts")}<textarea name="thoughts" rows="9" placeholder="${t("thoughtsPh")}">${esc(src.thoughts)}</textarea></label></section>
+  <section class="abox glass etrk"><div id="trk"></div></section></div>
+  <section class="aleft glass eleft"><div id="card"></div><div class="epad">
   <label>${t("week")}<select id="wk" class="sel"><option value="">${t("queue")}</option>${weeksList(w?.date||(typeof draft?.week==="string"?draft.week:"")).map(k=>`<option value="${k.date}">${t("week")} ${k.n} · ${esc(range(k,false))}</option>`).join("")}</select></label><div class="sub sm" id="whint" aria-live="polite"></div>
   <span class="lp lped" data-lp="${r.id||0}" data-ed="1"></span>
   <div class="seg" id="status" style="margin-top:16px">${["listened","planned"].map(s=>`<button type="button" data-s="${s}" aria-pressed="${status===s}">${t(s)}</button>`).join("")}</div>
@@ -134,26 +149,24 @@ function editor(w,r,prefill,draft){
    <div id="club"></div>
   </div>
   <div class="sub sm" id="phint" style="margin-top:10px">${t("plannedHint")}</div>
-  <label>${t("thoughts")}<textarea name="thoughts" rows="7" placeholder="${t("thoughtsPh")}">${esc(src.thoughts)}</textarea></label>
-  <div id="trk"></div>
   <div><div class="lab">${t("firstListen")}?</div><div class="seg" id="first">
   ${[[true,"firstListen"],[false,"heardBefore"]].map(([v,k])=>`<button type="button" data-v="${v}" aria-pressed="${first===v}">${t(k)}</button>`).join("")}
   </div></div>
-  <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label>
-  <div class="msg" role="status"></div>
+  <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label></div></section>
+  <div class="efoot"><div class="msg" role="status"></div>
   ${r.id&&w?`<button type="button" class="ghost" id="another">＋ ${t("addAnother")}</button>`:""}
   <div class="foot">${showBack?`<button type="button" id="back">‹ ${t("back")}</button>`:""}${r.id?`<button type="button" id="del">${t("del")}</button><button type="button" id="share" title="${t("shareHint")}">${t("shareCard")}</button>${DESKTOP?`<button type="button" id="copypic">${t("copyPic")}</button>`:""}`:""}
-  <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></form>`);
+  <span class="sp2"></span><button type="button" class="x">${t("close")}</button><button class="primary" id="save">${t("save")}</button></div></div></form>`);
   const q=s=>d.querySelector(s),msg=m=>q(".msg:not(#smsg)").textContent=m,smsg=m=>q("#smsg").textContent=m;
   // once an album is chosen the source picker folds away behind a "change album" button
   const fold=c=>{q("#srcbox").hidden=c;q("#srctog").hidden=!album;q("#srctog").setAttribute("aria-expanded",!c)};
   q("#srctog").onclick=()=>fold(!q("#srcbox").hidden);
 
-  const card=()=>q("#card").innerHTML=albumCard(album,status==="planned");
+  const card=()=>q("#card").innerHTML=edCard(album,status==="planned");
   const club=()=>{const c=q("#club");c.innerHTML=clubHTML(album);arm(c)};
   const showSel=()=>{const o=q("#wk");o.value=sel;q("#whint").textContent=sel===home?"":sel?t("moveWeek").replace("{n}",wk(sel).n):t("moveQueue");q("#phint").hidden=status!=="planned"||!sel};
   const setStatus=s=>{status=s;q("#lsec").hidden=s==="planned";q("#wk").options[0].disabled=s==="listened";if(s==="listened"&&!sel) sel=back0;showSel();club();
-    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .acard")?.classList.toggle("planned",s==="planned");lpPaint()};
+    q("#status").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));q("#card .ecard")?.classList.toggle("planned",s==="planned");lpPaint()};
   q("#status").querySelectorAll("button").forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   q("#wk").onchange=e=>{sel=e.target.value;msg("");showSel()};
   function tracks(focus){
@@ -266,8 +279,8 @@ function editor(w,r,prefill,draft){
     if(!confirm(t("confirmDel"))) return;
     if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
     else store.set("demo",demoRows().filter(x=>x.id!==r.id));
-    if(route().p==="album") history.replaceState(null,"","#/"); // its page is gone: back home
-    d.close();load().then(plAuto)});
+    location.hash="#/"; // its page is gone: back home
+    load().then(plAuto)});
   q("form").onsubmit=async e=>{e.preventDefault();
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
