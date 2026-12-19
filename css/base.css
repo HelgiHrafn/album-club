@@ -160,6 +160,17 @@ select.who,select.sel{width:auto;font:inherit;color:var(--ink);background:var(--
 .hero .foot{margin-top:20px}
 
 
+/* album editor page (#/a/<id>/edit, #/new/...): the album page's layout with the form in it */
+#ed .dh{padding:0;margin-bottom:14px}
+.epage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.epage .eleft{grid-column:1;grid-row:1}.epage .aright{grid-column:2;grid-row:1}
+.epage .eleft .stage-w.stage-w{margin:0;border-block:0;border-bottom:1px solid var(--stage-line);height:420px}
+.ecard .ameta{padding:18px 24px 0}.epad{padding:2px 24px 24px}
+.epage .abox>label:first-child,.epage .abox>#fq:first-child>.lab,.etrk .lab:first-child{margin-top:0}
+.esrc:not(:has(#srcbox:not([hidden]))):not(:has(#fq)){padding:12px 20px}
+.lthoughts textarea{margin-top:6px}
+.efoot{grid-column:1/-1;grid-row:2}.efoot .foot{margin-top:6px}
+@media (max-width:760px){.epage{grid-template-columns:1fr}.epage .eleft,.epage .aright{grid-column:1;grid-row:auto}.epage .eleft{order:-1}.efoot{grid-row:auto}.epage .eleft .stage-w.stage-w{height:300px}}
 /* album page (#/a/<id>): stage and album details left, review and tracks right, the member's other albums underneath */
 .apage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
 .aleft{padding:0;overflow:hidden}

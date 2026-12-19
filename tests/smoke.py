@@ -219,7 +219,7 @@ async def test_mode(b, name, width):
     await pg.click(".tg.fav[data-i='1']"); await pg.click(".tg.least[data-i='2']"); await pg.click("#replay [data-v=Yes]")
     await pg.screenshot(path=f"{OUT}/{name}-2-editor.png")
     await pg.fill("[name=thoughts]", "\n".join(f"line {i}" for i in range(30)))  # long review folds
-    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero .stars")).to_have_attribute("style", "--v:70%")
     await expect(pg.locator("#hero .alb .quote, #hero .alb .fold")).to_have_count(0)   # compact card: no thoughts on the home page
     await pg.evaluate("location.hash='#/u/you'"); await expect(pg.locator("#hero .fold.long").first).to_be_visible()   # long review folds on the profile
@@ -227,8 +227,8 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#hero .fold.open .more")).to_have_text("Show less")
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click("#hero .cov"); await expect(pg.locator("#hero .apage")).to_be_visible(); await pg.click("#aedit")   # the cover opens the album page; its owner edits from there
-    await expect(pg.locator("#dlg #first [aria-pressed=true]")).to_have_attribute("data-v", "true")
-    await pg.click("#dlg .xclose"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await expect(pg.locator("#ed #first [aria-pressed=true]")).to_have_attribute("data-v", "true")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
 
     # Second album in the same week, marked planned
     await pg.click("#open"); await pg.click("#another")
@@ -236,7 +236,7 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")  # new albums start planned
     await expect(pg.locator("#lsec")).to_be_hidden()
-    await expect(pg.locator("#dlg [name=thoughts]")).to_be_visible(); await expect(pg.locator(".tg.fav")).not_to_have_count(0)  # notes and tracks while listening
+    await expect(pg.locator("#ed [name=thoughts]")).to_be_visible(); await expect(pg.locator(".tg.fav")).not_to_have_count(0)  # notes and tracks while listening
     await expect(pg.locator("#phint")).to_contain_text("write notes and mark tracks")
     await pg.click("#status [data-s=listened]")
     await pg.click("#first [data-v=false]")
@@ -246,23 +246,18 @@ async def test_mode(b, name, width):
     await expect(pg.locator(".tg.fav.on")).to_have_count(4)   # no limit on picks
     await pg.click("#status [data-s=planned]")
     await expect(pg.locator("#lsec")).to_be_hidden()
-    await pg.fill("[name=picked_by]", "Anna"); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.fill("[name=picked_by]", "Anna"); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero .alb")).to_have_count(2)
     await expect(pg.locator("#hero .alb.planned .pill")).to_have_text("Planned")
     await pg.screenshot(path=f"{OUT}/{name}-3-two.png")
 
-    # Dialogs close with the corner X and by clicking outside
+    # The editor is a page, not a dialog: Close leaves it, and so does the browser's Back
     await ow(pg, "2027-03-15")
-    await expect(pg.locator("dialog[open]")).to_have_count(1)
-    await pg.click("#dlg .xclose")
-    await expect(pg.locator("dialog[open]")).to_have_count(0)
-    await ow(pg, "2027-03-15")
-    await pg.mouse.click(4, 400)
-    await expect(pg.locator("dialog[open]")).to_have_count(0)
-    await ow(pg, "2027-03-15")
-    await pg.click("#dlg [name=picked_by]")   # a click inside must not close it
-    await expect(pg.locator("dialog[open]")).to_have_count(1)
-    await pg.click("#dlg .xclose")
+    await expect(pg.locator("#ed")).to_have_count(1); await expect(pg.locator("dialog[open]")).to_have_count(0)
+    assert "/edit" in pg.url or "#/new/" in pg.url, pg.url
+    await pg.click("#ed .x"); await expect(pg.locator("#ed")).to_have_count(0)
+    await ow(pg, "2027-03-15"); await expect(pg.locator("#ed")).to_have_count(1)
+    await pg.go_back(); await expect(pg.locator("#ed")).to_have_count(0)
 
     # Week view, theme edit from the dialog header
     await ow(pg, "2026-12-07")
@@ -300,51 +295,51 @@ async def test_mode(b, name, width):
     await pg.click("#untrim"); await expect(pg.locator("ol.tracks li .tn")).to_have_count(3)
     await pg.click("[data-disc='2']"); await pg.click("#trim")
     await pg.click("#status [data-s=listened]"); await pg.click(".tg.fav[data-i='1']")
-    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     assert await pg.evaluate("JSON.parse(localStorage.demo).find(r=>r.week==='2027-03-22').album.trimmed"), "trimmed saved"
     await ow(pg, "2027-03-22")
     await expect(pg.locator("ol.tracks li .tn")).to_have_text(["Disc1 A", "Disc1 B"])
-    await expect(pg.locator("#dlg .acard a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
-    await pg.click("#dlg .xclose")
+    await expect(pg.locator("#ed .ecard a")).to_have_attribute("href", "https://musicbrainz.org/release-group/aaaaaaaa-0000-0000-0000-000000000001")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     # second pick has no cover art: stored cover is empty, placeholder shown
     await ow(pg, "2027-03-29")
     await pg.click("#srcseg [data-p=search]"); await pg.fill("#sq", "Covers"); await pg.click("#sgo")
     await expect(pg.locator("#sres .arow")).to_have_count(2, timeout=15000)
     await pg.locator("#sres .arow").nth(1).click()
     await expect(pg.locator("#card h3")).to_have_text("Covers Missing", timeout=15000)
-    assert await pg.evaluate("document.querySelector('#card .cov img').src.startsWith('data:image/svg')")
-    await pg.click("#dlg .xclose")
+    assert await pg.evaluate("document.querySelector('#card .stage img.cover').src.startsWith('data:image/svg')")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     # manual
     await ow(pg, "2027-04-05")
     assert await pg.evaluate("localStorage.getItem('albumSource')") == '"search"'   # last used pane is remembered
     await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "search")
     await pg.click("#srcseg [data-p=manual]")
-    await pg.click("#m-use"); await expect(pg.locator("#dlg #smsg")).to_have_text("Title and artist are required.")
+    await pg.click("#m-use"); await expect(pg.locator("#ed #smsg")).to_have_text("Title and artist are required.")
     await pg.fill("#m-name", "Home Tape"); await pg.fill("#m-artist", "Local Band")
     await pg.fill("#m-url", "javascript:alert(1)"); await pg.click("#m-use")
-    await expect(pg.locator("#dlg #smsg")).to_contain_text("must start with http")
+    await expect(pg.locator("#ed #smsg")).to_contain_text("must start with http")
     await expect(pg.locator("#card h3")).to_have_count(0)
     await pg.fill("#m-url", "https://www.bandcamp.com/localband"); await pg.fill("#m-cover", "data:image/png;base64,AAAA"); await pg.click("#m-use")
-    await expect(pg.locator("#dlg #smsg")).to_contain_text("cover link")
+    await expect(pg.locator("#ed #smsg")).to_contain_text("cover link")
     await pg.fill("#m-cover", ""); await pg.fill("#m-year", "2023"); await pg.fill("#m-tracks", " First \n\n Second\n")
     await pg.click("#m-use")
     await expect(pg.locator("#card h3")).to_have_text("Home Tape")
     await expect(pg.locator("#card a")).to_have_text("Open on bandcamp.com ↗")
     await expect(pg.locator("ol.tracks li .tn")).to_have_text(["First", "Second"])
     await pg.screenshot(path=f"{OUT}/{name}-6-manual.png")
-    await pg.click("#status [data-s=listened]"); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#status [data-s=listened]"); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await ow(pg, "2027-04-05")      # now saved: opens on the manual pane, prefilled
     await expect(pg.locator("#srcseg [aria-pressed=true]")).to_have_attribute("data-p", "manual")
     await expect(pg.locator("#m-name")).to_have_value("Home Tape")
-    await pg.click("#dlg .xclose")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     # manual album without tracks or link
     await ow(pg, "2027-04-12"); await pg.click("#srcseg [data-p=manual]")
     await pg.fill("#m-name", "Bare"); await pg.fill("#m-artist", "Nobody"); await pg.click("#m-use")
     await expect(pg.locator("#card h3")).to_have_text("Bare"); await expect(pg.locator("#card a")).to_have_count(0)
     await expect(pg.locator("ol.tracks")).to_have_count(0)
-    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await ow(pg, "2027-04-05")      # the viewer is shown to non-editors only; here the editor: close, check tile cover
-    await pg.click("#dlg .xclose")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.locator(".utile[data-w='2027-04-05']").first.scroll_into_view_if_needed()   # week 18, further along the Up next row
     await pg.wait_for_timeout(300)
     assert await pg.evaluate("[...document.querySelectorAll('.utile[data-w=\"2027-04-05\"] img')].every(i=>i.complete&&i.naturalWidth>0)"), "placeholder tile"
@@ -363,8 +358,8 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#hero h2")).to_have_text("Settings")   # the header gear navigates there
     await pg.evaluate("location.hash='#/u/you'"); await expect(pg.locator(".phead h2")).to_have_text("You")
     await pg.click("#addq")
-    await expect(pg.locator("#dlg .kick")).to_have_text("Queue")
-    await expect(pg.locator("#dlg #wk")).to_have_value(""); await expect(pg.locator("#dlg #dth")).to_have_count(0)
+    await expect(pg.locator("#ed .kick")).to_have_text("Queue")
+    await expect(pg.locator("#ed #wk")).to_have_value(""); await expect(pg.locator("#ed #dth")).to_have_count(0)
     await pg.click("#srcseg [data-p=spotify]")
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
@@ -407,13 +402,13 @@ async def test_mode(b, name, width):
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "dark stage images did not load"
     await pg.screenshot(path=f"{OUT}/{name}-look-D-dark-album.png")
     if name == "pc":  # share card: a 1080x1080 PNG download on PC
-        async with pg.expect_download() as dl: await pg.click("#dlg #share")
+        async with pg.expect_download() as dl: await pg.click("#ed #share")
         f = await dl.value; path = f"{OUT}/{name}-share-card-D-dark.png"; await f.save_as(path)
         assert f.suggested_filename.startswith("album-club-") and f.suggested_filename.endswith(".png"), f.suggested_filename
         size = await pg.evaluate("p=>new Promise(ok=>{const i=new Image();i.onload=()=>ok([i.naturalWidth,i.naturalHeight]);i.src=p})", "data:image/png;base64," + base64.b64encode(open(path, "rb").read()).decode())
         assert size == [1080, 1080], size
-        await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture saved to your downloads.")
-    await pg.click("#dlg .xclose")
+        await expect(pg.locator("#ed .msg:not(#smsg)")).to_have_text("Picture saved to your downloads.")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click("#tmode"); await expect(tog).to_have_attribute("aria-pressed", "false")
     await expect(pg.locator("body")).to_have_class("t-D")
     assert await pg.evaluate(key) == "light"
@@ -437,13 +432,13 @@ async def test_mode(b, name, width):
     assert srcs and all(x.startswith("stage/red/") for x in srcs), srcs
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "red stage images did not load"
     await pg.screenshot(path=f"{OUT}/{name}-look-E-album.png")
-    await pg.click("#dlg .xclose")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click(".looks [data-look=D]"); await expect(pg.locator("body")).to_have_class("t-D"); await expect(pg.locator("#tmode")).to_have_count(1)
     await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(300)
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(200); await pg.click("#hero .cov >> nth=0"); await pg.click("#aedit"); await pg.wait_for_timeout(1500)
     srcs = await pg.evaluate("[...document.querySelectorAll('#card .stage img.lay')].map(i=>i.getAttribute('src'))")
     assert srcs and all(x.startswith("stage/dark/") for x in srcs), srcs   # D dark still has the white gloves
-    await pg.click("#dlg .xclose"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(300)
+    await pg.click("#ed .x"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(300)
     await pg.click(".looks [data-look=C]")
     await expect(pg.locator("body")).to_have_class("t-C"); await expect(pg.locator("#tmode")).to_have_count(0)
     await pg.click(".looks [data-look=D]"); await expect(pg.locator("body")).to_have_class("t-D")
@@ -455,18 +450,18 @@ async def test_mode(b, name, width):
     deco = await pg.evaluate("getComputedStyle(document.querySelector('ol.tracks li.l .tn')).textDecorationLine")
     assert "line-through" not in deco, deco   # a least favourite is a dislike, not a deletion
     await pg.screenshot(path=f"{OUT}/{name}-look-D-album.png")
-    await pg.click("#dlg .xclose")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await ow(pg, "2027-03-15")
     await expect(pg.locator("#card .stage.blank")).to_have_count(1)
     await pg.click("#srcseg [data-p=spotify]")
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card .stage:not(.blank) .cover")).to_have_count(1)
-    await pg.click("#dlg .xclose")
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await ow(pg, "2027-04-05"); await pg.wait_for_timeout(1200)   # manual album, placeholder cover in the stage
     await expect(pg.locator("#card .stage:not(.blank)")).to_have_count(1)
     assert await pg.evaluate("[...document.querySelectorAll('#card .stage img')].every(i=>i.complete&&i.naturalWidth>0)"), "stage placeholder"
     await pg.screenshot(path=f"{OUT}/{name}-look-D-manual.png")
-    await pg.click("#dlg .xclose"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click(".looks [data-look=C]")
     await pg.click(".lang [data-l=is]")
     await expect(pg.locator("header h1")).to_have_text("Plötuklúbburinn")
@@ -490,7 +485,7 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#whint")).to_have_text("Moves to Week 3 when you save")
     await pg.screenshot(path=f"{OUT}/{name}-8-move.png")
     await pg.select_option("#wk", "2026-12-07"); await expect(pg.locator("#whint")).to_have_text("")
-    await pg.select_option("#wk", "2026-12-21"); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.select_option("#wk", "2026-12-21"); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator(".utile[data-w='2026-12-21'][aria-label*='Sample Album']")).to_have_count(1)
     await expect(pg.locator("#hero .alb", has_text="Sample Album")).to_have_count(0)
     await ow(pg, "2026-12-21")
@@ -502,20 +497,20 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#whint")).to_have_text("Moves to your queue when you save")
     await pg.click("#status [data-s=listened]")                           # Queue is not allowed while listened: back to the week it was opened in
     await expect(pg.locator("#wk")).to_have_value("2026-12-21"); await expect(pg.locator("#whint")).to_have_text("")
-    await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator(".utile[data-w='2026-12-21'][aria-label*='Sample Album']")).to_have_count(0)
     await pg.evaluate("location.hash='#/u/you'")
     await expect(pg.locator("[data-sec=secQueue] .pi", has_text="Sample Album")).to_have_count(1)
     await pg.click("[data-sec=secQueue] [data-act=edit]")                 # queued album: choose a week, it is scheduled there
     await expect(pg.locator("#wk")).to_have_value("")
     await pg.select_option("#wk", "2027-01-04"); await expect(pg.locator("#whint")).to_have_text("Moves to Week 5 when you save")
-    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("[data-sec=secQueue] .pi", has_text="Sample Album")).to_have_count(0)
     await pg.click("#homeBtn")
     await expect(pg.locator(".utile[data-w='2027-01-04'][aria-label*='Sample Album']")).to_have_count(1)
     await ow(pg, "2027-01-04"); await pg.click("#status [data-s=listened]")          # put it back for the later checks
-    await pg.select_option("#wk", "2026-12-07"); await pg.click("#save"); await pg.wait_for_timeout(300)
-    await ow(pg, "2026-12-07"); await pg.click("#dlg .xclose")
+    await pg.select_option("#wk", "2026-12-07"); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await ow(pg, "2026-12-07"); await pg.click("#ed .x")
     await pg.click(".looks [data-look=C]")
 
     # Profile pages in Look D, light and dark
@@ -553,12 +548,12 @@ async def signed_in(b, name, width):
     await expect(pg.locator("#auth")).to_have_text("Sign out")
     await pg.click("#open"); await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
-    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero h2")).to_have_text("Fake Second Album")
     # mark it listened with a rating, so the profile has stats
     await pg.click("#open"); await pg.click("#status [data-s=listened]"); await pg.click("#first [data-v=true]")
     await pg.locator("#rater .stars").focus(); await pg.keyboard.press("End"); await pg.keyboard.press("ArrowLeft"); await pg.keyboard.press("ArrowLeft")
-    await pg.fill("[name=thoughts]", "Better than expected."); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.fill("[name=thoughts]", "Better than expected."); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
 
     # Members and profile pages
     await pg.click("#membersBtn")
@@ -597,8 +592,8 @@ async def signed_in(b, name, width):
 
     # Queue: add, schedule, and pull one into a week from the week editor
     await pg.click("#addq")
-    await expect(pg.locator("#dlg .kick")).to_have_text("Queue")
-    await expect(pg.locator("#dlg #wk")).to_have_value(""); await expect(pg.locator("#dlg #dth")).to_have_count(0)
+    await expect(pg.locator("#ed .kick")).to_have_text("Queue")
+    await expect(pg.locator("#ed #wk")).to_have_value(""); await expect(pg.locator("#ed #dth")).to_have_count(0)
     await pg.fill("#link", LINK); await pg.click("#fetch")
     await expect(pg.locator("#card h3")).to_have_text("Fake Second Album")
     await pg.click("#save"); await pg.wait_for_timeout(300)
@@ -615,16 +610,16 @@ async def signed_in(b, name, width):
     await pg.screenshot(path=f"{OUT}/{name}-queue-pick.png")
     await pg.click("#fq .arow")
     await expect(pg.locator(".utile[data-w='2026-12-28']")).to_have_count(1)
-    await ow(pg, "2026-12-28"); await expect(pg.locator("#fq")).to_have_count(0); await pg.click("#dlg .xclose")
+    await ow(pg, "2026-12-28"); await expect(pg.locator("#fq")).to_have_count(0); await pg.click("#ed .x")
     await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(0)
     # Move the week-1 album to week 5: the row's week changes
     await pg.evaluate("location.hash='#/'"); await ow(pg, "2026-12-07")
     await pg.select_option("#wk", "2027-01-04"); await expect(pg.locator("#whint")).to_have_text("Moves to Week 5 when you save")
-    await pg.click("#save"); await pg.wait_for_timeout(300)
+    await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     weeks = await pg.evaluate("window.__db.reviews.map(r=>r.week)")
     assert "2027-01-04" in weeks and "2026-12-07" not in weeks, weeks
     await expect(pg.locator(".utile[data-w='2027-01-04']")).to_have_count(1)
-    await ow(pg, "2027-01-04"); await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300)
+    await ow(pg, "2027-01-04"); await pg.click("#status [data-s=planned]"); await pg.select_option("#wk", ""); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     assert None in await pg.evaluate("window.__db.reviews.map(r=>r.week)")
     await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("[data-sec=secQueue] .pi")).to_have_count(1)
     await pg.click(".looks [data-look=D]"); await pg.emulate_media(color_scheme="light"); await pg.wait_for_timeout(600)
@@ -1139,12 +1134,12 @@ async def club_ratings(b, name, width):
         await pg.goto("http://127.0.0.1:8765/" + hash_); await pg.wait_for_timeout(1000)
         return pg, errs
     async def tile(pg, wk):
-        await ow(pg, wk); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.wait_for_timeout(300)
+        await ow(pg, wk); await expect(pg.locator("#ed")).to_be_visible(); await pg.wait_for_timeout(300)
     # 1. I have not rated Beta: only a count, no scores or text
     pg, errs = await start(club_world())
     await tile(pg, "2026-12-14")
     await expect(pg.locator("#club")).to_contain_text("2 members have rated this. Rate it to see.")
-    club = await pg.locator("#club").inner_text(); dlg = await pg.locator("dialog").inner_text()
+    club = await pg.locator("#club").inner_text(); dlg = await pg.locator("#ed").inner_text()
     assert "Anna on Beta" not in dlg and "Bjorn on Beta" not in dlg and "4.0" not in club and "8" not in club.replace("2 members", ""), dlg
     await expect(pg.locator("#club .stars")).to_have_count(0); await expect(pg.locator("#club .crow")).to_have_count(0)
     await pg.screenshot(path=f"{OUT}/{name}-club-unrated.png")
@@ -1252,7 +1247,7 @@ async def club_ratings(b, name, width):
     # 9b. Gloves are a secret mode: the admin sees the hands and can turn them on per member; others see only sleeve and record
     pg, errs = await start(club_world(hide=False), look="D")
     await tile(pg, "2026-12-14")
-    await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(1); await expect(pg.locator("dialog .stage.bare")).to_have_count(0)
+    await expect(pg.locator("#ed .stage img[src$='thumbs.webp']")).to_have_count(1); await expect(pg.locator("#ed .stage.bare")).to_have_count(0)
     await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/helgi'"); await expect(pg.locator("#pedit")).to_be_visible(); await expect(pg.locator("#glsw")).to_have_count(0)   # own switch is on the settings page
     await pg.evaluate("location.hash='#/settings'"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true")   # my own switch: on by default for the admin
     await pg.evaluate("location.hash='#/u/anna'"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
@@ -1262,7 +1257,7 @@ async def club_ratings(b, name, width):
     await pg.evaluate("location.hash='#/settings'"); await pg.click("#glsw"); await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "false")
     assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2", "u1"]
     await pg.evaluate("location.hash='#/'"); await tile(pg, "2026-12-14")
-    await expect(pg.locator("dialog .stage.bare")).to_have_count(1); await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(0)
+    await expect(pg.locator("#ed .stage.bare")).to_have_count(1); await expect(pg.locator("#ed .stage img[src$='thumbs.webp']")).to_have_count(0)
     await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/settings'"); await pg.click("#glsw")
     await expect(pg.locator("#glsw")).to_have_attribute("aria-checked", "true"); assert await pg.evaluate("window.__db.settings[0].gloves") == ["u2"]
     assert not errs, errs; await pg.close()
@@ -1270,8 +1265,8 @@ async def club_ratings(b, name, width):
         sb = club_world(session="{user:{id:'u2',email:'a@example.com'}}", hide=False).replace("hide_until_rated:false}", f"hide_until_rated:false,gloves:{gl}}}")
         pg, errs = await start(sb, look="D")
         await tile(pg, "2026-12-14")
-        await expect(pg.locator("dialog .stage img[src$='thumbs.webp']")).to_have_count(want); await expect(pg.locator("dialog .stage img[src$='back.webp']")).to_have_count(want)
-        await expect(pg.locator("dialog .stage.bare")).to_have_count(1 - want); await expect(pg.locator("dialog .stage img[src$='record.webp']")).to_have_count(1)
+        await expect(pg.locator("#ed .stage img[src$='thumbs.webp']")).to_have_count(want); await expect(pg.locator("#ed .stage img[src$='back.webp']")).to_have_count(want)
+        await expect(pg.locator("#ed .stage.bare")).to_have_count(1 - want); await expect(pg.locator("#ed .stage img[src$='record.webp']")).to_have_count(1)
         if not want: await pg.screenshot(path=f"{OUT}/{name}-no-gloves.png")
         await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/u/bjorn'"); await expect(pg.locator("#vw")).to_be_visible()
         await expect(pg.locator("#glsw")).to_have_count(0)   # not the admin: no gloves switch
@@ -1280,7 +1275,7 @@ async def club_ratings(b, name, width):
     pg, errs = await page(b, width, "window.CONFIG={}")
     await pg.add_init_script("localStorage.setItem('lang','en')")
     await pg.goto("http://127.0.0.1:8765/"); await pg.wait_for_timeout(600)
-    await pg.click("#open"); await expect(pg.locator("dialog[open]")).to_be_visible()
+    await pg.click("#open"); await expect(pg.locator("#ed")).to_be_visible()
     await expect(pg.locator("#club")).to_have_text(""); await expect(pg.locator("#club .club")).to_have_count(0)
     assert not errs, errs; await pg.close()
     print(name, "club ratings ok")
@@ -1319,9 +1314,9 @@ async def progress(b, name, width):
     await pg.goto(URL); await pg.wait_for_timeout(1200)
     await expect(pg.locator("#hero .alb").first).to_be_visible(); await expect(lps(pg)).to_have_count(0)
     assert not pg.fk.rp_q, "polled without scope"
-    await pg.click("#open"); await expect(pg.locator("#dlg .lpc")).to_have_text("Connect Spotify to track listening")
+    await pg.click("#open"); await expect(pg.locator("#ed .lpc")).to_have_text("Connect Spotify to track listening")
     await pg.screenshot(path=f"{OUT}/{name}-lp-1-noscope.png")
-    await pg.click("#dlg .lpc"); await pg.wait_for_url("**accounts.spotify.com/authorize**")
+    await pg.click("#ed .lpc"); await pg.wait_for_url("**accounts.spotify.com/authorize**")
     assert not errs, errs; await pg.close()
 
     # 2. Scope present: 3 of 12 tracks of Alpha (one twice) and 1 of Beta (found by search, MusicBrainz source)
@@ -1345,10 +1340,10 @@ async def progress(b, name, width):
     await pg.locator("[data-sec=secWeek]").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-3-profile.png")
     # editor: progress above the status switch
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
-    await pg.click("#open"); await expect(pg.locator("#dlg .lped")).to_have_text("Played 3 of 12 tracks")
-    await expect(pg.locator("#dlg .lpm")).to_have_count(0)
-    await pg.locator("#dlg .lped").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-4-editor.png")
-    await pg.keyboard.press("Escape")
+    await pg.click("#open"); await expect(pg.locator("#ed .lped")).to_have_text("Played 3 of 12 tracks")
+    await expect(pg.locator("#ed .lpm")).to_have_count(0)
+    await pg.locator("#ed .lped").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-4-editor.png")
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
 
     # 3. Second poll: only newer plays are asked for (after=), no double counting
     mark = len(fk.rp_q)
@@ -1370,23 +1365,23 @@ async def progress(b, name, width):
     await expect(pg.locator("[data-sec=secWeek] .lpm")).to_have_count(1); await expect(pg.locator("[data-sec=secPlanned] .lpm")).to_have_count(0)
     await pg.locator("[data-sec=secWeek]").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-6-profile-mark.png")
     await pg.click("[data-sec=secWeek] .lpm")
-    await expect(pg.locator("dialog[open] #status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
-    await expect(pg.locator("dialog[open] #card h3")).to_have_text("Alpha")
+    await expect(pg.locator("#ed #status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
+    await expect(pg.locator("#ed #card h3")).to_have_text("Alpha")
     assert json.loads(await pg.evaluate("localStorage.getItem('demo')"))[0]["status"] == "planned", "saved by itself"
-    await pg.keyboard.press("Escape")
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     # in the editor the button only switches the status
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click("#open"); await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "planned")
-    await expect(pg.locator("#dlg .lped .lpm")).to_have_text("Mark as listened?")
-    await pg.locator("#dlg .lped").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-7-editor-mark.png")
-    await pg.click("#dlg .lped .lpm")
-    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened"); await expect(pg.locator("#dlg .lped .lpm")).to_have_count(0)
-    await pg.keyboard.press("Escape")
+    await expect(pg.locator("#ed .lped .lpm")).to_have_text("Mark as listened?")
+    await pg.locator("#ed .lped").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-7-editor-mark.png")
+    await pg.click("#ed .lped .lpm")
+    await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened"); await expect(pg.locator("#ed .lped .lpm")).to_have_count(0)
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     # 5. Icelandic, and the stored progress survives a reload
     await pg.evaluate("localStorage.setItem('lang','is')"); await pg.reload(); await pg.wait_for_timeout(1200)
     await expect(lps(pg)).to_contain_text("Spilað 10 af 12 lögum"); await expect(pg.locator("#hero .lpm")).to_have_text("Merkja sem hlustað?")
-    await pg.click("#open"); await expect(pg.locator("#dlg .lped")).to_contain_text("Spilað 10 af 12 lögum")
-    await pg.screenshot(path=f"{OUT}/{name}-lp-8-is.png"); await pg.keyboard.press("Escape")
+    await pg.click("#open"); await expect(pg.locator("#ed .lped")).to_contain_text("Spilað 10 af 12 lögum")
+    await pg.screenshot(path=f"{OUT}/{name}-lp-8-is.png"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     # 6. Alpha becomes Listened: its progress is dropped on the next poll
     await pg.evaluate("(()=>{const d=JSON.parse(localStorage.demo);d[0].status='listened';localStorage.demo=JSON.stringify(d)})()"); await pg.evaluate("load()")
     await expect(pg.locator("#hero .lp")).to_have_count(0)
@@ -1444,7 +1439,7 @@ async def progress(b, name, width):
         await pg.evaluate("location.hash='#/u/you'"); await pg.wait_for_timeout(500)
         await pg.locator("[data-sec=secWeek]").scroll_into_view_if_needed(); await pg.screenshot(path=f"{OUT}/{name}-lp-look{look}{mode or ''}-profile.png")
         await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
-        await pg.click("#open"); await pg.locator("#dlg .lped").scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
+        await pg.click("#open"); await pg.locator("#ed .lped").scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
         await pg.screenshot(path=f"{OUT}/{name}-lp-look{look}{mode or ''}-editor.png")
         assert await pg.evaluate("document.documentElement.scrollWidth") <= width, f"overflow {look}"
         assert not errs, errs; await pg.close()
@@ -1476,10 +1471,10 @@ async def weeks_home(b, name, width):
     await expect(pg.locator(".utile[data-w='2026-12-14'] .pill.pl")).to_have_count(2)
     await expect(pg.locator("#erH")).to_have_count(0)                                    # nothing earlier yet
     await pg.screenshot(path=f"{OUT}/{name}-weeks-upnext.png", full_page=True)
-    await pg.click(".utile[data-id='3']"); await expect(pg.locator("#hero .apage")).to_be_visible(); await pg.click("#aedit"); await expect(pg.locator("dialog[open]")).to_be_visible()
-    await expect(pg.locator("dialog[open] [name=thoughts], dialog[open] #card, dialog[open] #fetch").first).to_be_attached()
-    await pg.keyboard.press("Escape"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
-    await pg.click(".utile.empty[data-w='2026-12-21']"); await expect(pg.locator("dialog[open]")).to_be_visible(); await pg.keyboard.press("Escape")
+    await pg.click(".utile[data-id='3']"); await expect(pg.locator("#hero .apage")).to_be_visible(); await pg.click("#aedit"); await expect(pg.locator("#ed")).to_be_visible()
+    await expect(pg.locator("#ed [name=thoughts], #ed #card, #ed #fetch").first).to_be_attached()
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await pg.click(".utile.empty[data-w='2026-12-21']"); await expect(pg.locator("#ed")).to_be_visible(); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#planMore")).to_have_count(0)
     if width > 600:                                                                     # PC: arrows page the row
         await expect(pg.locator("#weeks .uprev")).to_be_disabled()
@@ -1505,8 +1500,8 @@ async def weeks_home(b, name, width):
     top = await pg.evaluate("[document.getElementById('mo-2026-12').getBoundingClientRect().top, scrollY, document.documentElement.scrollHeight - innerHeight]")
     assert top[1] > 0 and (top[0] < 40 or top[1] >= top[2] - 2), ("chip did not scroll to the month", top)   # at the top, or the page ends first
     await pg.click(".prow[data-id='1']"); await expect(pg.locator("#hero .apage")).to_be_visible(); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
-    await pg.click(".prow.none[data-w='2026-12-21']"); await expect(pg.locator("dialog[open] #fetch, dialog[open] #link").first).to_be_attached()   # empty past week: editor to add an album
-    await pg.keyboard.press("Escape")
+    await pg.click(".prow.none[data-w='2026-12-21']"); await expect(pg.locator("#ed #fetch, #ed #link").first).to_be_attached()   # empty past week: editor to add an album
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     assert not errs, errs; await pg.close()
     # 3. Weeks go on past 56: a review in week 66 (6 Mar 2028), today in week 67
     pg, errs = await start("2028-03-15T12:00:00", lang="is")
@@ -1541,21 +1536,20 @@ async def desktop(b, name, width):
     await pg.click(".looks [data-look=D]")
     assert (await pg.evaluate(INV, "overlay_lang"))[-1] == {"lang": "en"}  # the overlay follows the site's language
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(200); await pg.click("#hero .cov >> nth=0"); await pg.click("#aedit"); await pg.wait_for_timeout(1200)
-    await pg.click("#dlg #share"); await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture saved.")
+    await pg.click("#ed #share"); await expect(pg.locator("#ed .msg:not(#smsg)")).to_have_text("Picture saved.")
     sv = await pg.evaluate(INV, "save_image")
     assert len(sv) == 1 and sv[0]["png"] and sv[0]["size"] > 1000 and sv[0]["name"].startswith("album-club-") and sv[0]["name"].endswith(".png"), sv
-    await pg.click("#dlg #copypic"); await expect(pg.locator("#dlg .msg:not(#smsg)")).to_have_text("Picture copied. Paste it anywhere.")
+    await pg.click("#ed #copypic"); await expect(pg.locator("#ed .msg:not(#smsg)")).to_have_text("Picture copied. Paste it anywhere.")
     typ = await pg.evaluate("navigator.clipboard.read().then(i=>i[0].types)")
     assert "image/png" in typ, typ
     # new-tab links go to the system browser
-    await pg.evaluate("""() => { const a = document.createElement('a'); a.href = 'https://open.spotify.com/album/x'; a.target = '_blank'; a.id = 'xl'; a.textContent = 'x'; document.querySelector('#dlg').append(a) }""")
+    await pg.evaluate("""() => { const a = document.createElement('a'); a.href = 'https://open.spotify.com/album/x'; a.target = '_blank'; a.id = 'xl'; a.textContent = 'x'; document.querySelector('#ed').append(a) }""")
     await pg.click("#xl"); assert await pg.evaluate(INV, "open_external") == [{"url": "https://open.spotify.com/album/x"}]
     assert len(pg.context.pages) == 1
-    # a failed login says why, in the pop-up above the open album dialog; a click hides it
+    # a failed login says why, in the pop-up at the bottom; a click hides it
     await pg.evaluate("window.__spErr='timeout'; spotifyLogin(null)")
     await expect(pg.locator("#dnote")).to_have_text("Spotify didn't send the login back to the app. Try again, and finish it in the browser tab that opens.")
-    assert await pg.evaluate("document.querySelector('#dnote').matches(':popover-open') && document.querySelector('#dlg').open")
-    await pg.keyboard.press("Escape"); await expect(pg.locator("#dlg")).not_to_be_visible()  # the modal dialog makes the pop-up inert; it times out on its own
+    assert await pg.evaluate("document.querySelector('#dnote').matches(':popover-open')")
     await pg.click("#dnote"); await expect(pg.locator("#dnote")).to_be_hidden()
     await pg.screenshot(path=f"{OUT}/{name}-desktop-album.png")
     # overlay options on the settings page: args sent to the shell, Show/Hide buttons, remembered per device

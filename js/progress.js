@@ -47,7 +47,7 @@ function lpInner(r,ed,sp){ // the progress line of one planned album, "" when th
   if(!r||!planned(r)||!r.week||!lpOwn(r)) return "";
   const aid=lpAid(r.album),total=lp.tot[aid]||r.album.tracks?.length||0,n=Math.min((lp.albums[aid]||[]).length,total);
   if(!aid||!n||(r.album.trimmed&&lp.tk?.[aid]!==r.album.tracks?.length)) return ""; // trimmed since the last poll: wait for the recount
-  const st=ed&&document.querySelector("#dlg")?.querySelector("#status [aria-pressed=true]")?.dataset.s,btn=n/total>=.8&&st!=="listened";
+  const st=ed&&document.querySelector("#ed")?.querySelector("#status [aria-pressed=true]")?.dataset.s,btn=n/total>=.8&&st!=="listened";
   const mk=btn?(sp?`<span role="button" tabindex="0" class="lpm" data-lpmark="${r.id}">${t("lpMark")}</span>`:`<button type="button" class="lpm" data-lpmark="${r.id}">${t("lpMark")}</button>`):"";
   return`<span class="lpb" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}" aria-label="${esc(t("lpOf",n,total))}"><i style="width:${Math.round(100*n/total)}%"></i></span><span class="lpt">${esc(t("lpOf",n,total))}</span>${mk}`;
 }
@@ -59,7 +59,7 @@ document.addEventListener("click",e=>{ // capture phase: the mark button can sit
   if(e.target.closest("[data-lpconn]")){e.preventDefault();e.stopPropagation();spotifyLogin(null);return}
   const b=e.target.closest("[data-lpmark]");if(!b) return;
   e.preventDefault();e.stopPropagation();
-  if(b.closest("[data-ed]")){document.querySelector("#dlg #status [data-s=listened]")?.click();return}
+  if(b.closest("[data-ed]")){document.querySelector("#ed #status [data-s=listened]")?.click();return}
   const r=reviews.find(x=>x.id===+b.dataset.lpmark);if(!r||!r.week) return;
   if(LIVE&&me) viewing=me.id;
   editor(wk(r.week),r,null,{status:"listened"});

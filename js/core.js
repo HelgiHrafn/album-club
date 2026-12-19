@@ -127,9 +127,10 @@ async function load(){
   npTick();lpPoll();
   if(LIVE) await pendingInvite();
 }
-/* ---------- routes: #/ (home), #/a/<id> (album), #/members, #/u/<handle> ---------- */
+/* ---------- routes: #/ (home), #/a/<id> (album), #/a/<id>/edit and #/new/<date|q> (editor), #/members, #/u/<handle> ---------- */
 const route=()=>{const [a,b]=location.hash.replace(/^#\/?/,"").split("/");
-  return a==="a"&&b?{p:"album",id:+b}:a==="members"?{p:"members"}:a==="settings"?{p:"settings"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
+  const c=location.hash.replace(/^#\/?/,"").split("/")[2];
+  return a==="a"&&b?{p:c==="edit"?"edit":"album",id:+b}:a==="new"&&b?{p:"new",d:b}:a==="members"?{p:"members"}:a==="settings"?{p:"settings"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
 addEventListener("hashchange",()=>{$("#dlg").close();menuOpen=false;render();scrollTo(0,0)});
 const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
 const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
@@ -177,6 +178,9 @@ function render(){
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
   $("#npask").hidden=true;updateNP();
   if(rt.p==="album") return albumPage(reviews.find(x=>x.id===rt.id));
+  if(rt.p==="edit"||rt.p==="new"){const e=$("#ed");if(e&&e.dataset.key===location.hash.slice(2)&&e.dataset.lang===lang) return; // an open editor survives a re-render (look switch, reload of data)
+    if(rt.p==="edit"){const r=reviews.find(x=>x.id===rt.id);if(!r||!(!LIVE||isMember()&&me&&r.user_id===me.id)) return albumPage(r);if(LIVE) viewing=me.id;return editor(r.week?wk(r.week):null,r)}
+    if(LIVE&&me&&isMember()) viewing=me.id;if(!mine()) return renderHome();return editor(rt.d==="q"?null:wk(rt.d))}
   if(rt.p==="stats") return statsPage();
   if(rt.p==="settings") return settingsPage();
   if(rt.p==="members") return membersPage();
