@@ -14,10 +14,10 @@ function shell(w,body){
 function openWeek(w){
   const rows=weekRows(w);
   if(!rows.length) return mine()?editor(w):undefined;
-  if(rows.length===1) return mine()?editor(w,rows[0]):viewer(w,rows[0]);
+  if(rows.length===1) return mine()?editor(w,rows[0]):openReview(w,rows[0].id);
   weekView(w);
 }
-function openReview(w,id){const r=weekRows(w).find(x=>x.id===id);if(r) mine()?editor(w,r):viewer(w,r)}
+function openReview(w,id){location.hash="#/a/"+id} // every album opens as a full page (#/a/<id>); its owner edits from there
 function back(w){return weekRows(w).length>1?weekView(w):openWeek(w)}
 
 function weekView(w){
@@ -53,18 +53,32 @@ function trackList(a,fav,least,edit,trim,full){
   :f?`<span class="tg fav on" aria-label="${t("fav")}">${HEART}</span>`:l?`<span class="tg least on" aria-label="${t("least")}">${DOWN}</span>`:""}</li>`}).join("")}</ol>`;
 }
 
-function viewer(w,r){
-  const rows=weekRows(w),pl=planned(r),vl=veil(r);
+/* ---------- album page (#/a/<id>): the stage with the album on the left, review and tracks on the right, the member's other albums underneath ---------- */
+function albumPage(r){
+  if(!r) return page(t("noAlbum"),`<section class="glass page"><h2 class="c">${t("noAlbum")}</h2><p><a href="#/">‹ ${t("goHome")}</a></p></section>`);
+  const a=r.album,pl=planned(r),vl=veil(r),w=r.week?wk(r.week):null,own=!LIVE||(isMember()&&!!me&&r.user_id===me.id);
+  const m=LIVE?members.find(x=>x.user_id===r.user_id):null,hide=pl||vl,fav=hide?[]:r.fav_tracks||[],least=hide?[]:r.least_tracks||[];
   const chips=(k,arr)=>arr?.length?`<div class="lab">${t(k)}</div><div class="chips">${arr.map(n=>`<span class="chip ${k}">${k==="favs"?HEART:DOWN}${esc(n)}</span>`).join("")}</div>`:"";
-  const d=shell(w,`${albumCard(r.album,pl)}
-  <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:vl?lockTag(r):r.score?starsHTML(r.score,"lg"):""}${!pl&&!vl&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}</div>
-  ${r.first_listen===true?`<div class="tag">${t("firstListen")}</div>`:r.first_listen===false?`<div class="tag">${t("heardBefore")}</div>`:""}
-  ${!pl&&!vl&&r.thoughts?fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(14 * 1.6em + 30px)"):""}
-  ${pl||vl?"":chips("favs",r.fav_tracks)+chips("leasts",r.least_tracks)}
-  ${r.picked_by?`<div class="lab">${t("pickedBy")}</div><div>${esc(r.picked_by)}</div>`:""}
-  ${trackList(r.album,pl||vl?[]:r.fav_tracks||[],pl||vl?[]:r.least_tracks||[],false)}
-  <div class="foot">${rows.length>1?`<button type="button" id="back">‹ ${t("back")}</button>`:""}<span class="sp2"></span><button type="button" class="x">${t("close")}</button></div>`);
-  d.querySelector("#back")?.addEventListener("click",()=>weekView(w));
+  const cur=thisWeek().date,others=(LIVE?reviews.filter(x=>x.user_id===r.user_id):reviews).filter(x=>x.id!==r.id&&(own||x.week));
+  const todo=others.filter(x=>planned(x)&&(!x.week||x.week>=cur)).sort((x,y)=>(x.week||"9999").localeCompare(y.week||"9999")||x.id-y.id);
+  const prev=others.filter(x=>x.week&&!planned(x)).sort((x,y)=>y.week.localeCompare(x.week)||y.id-x.id);
+  const tile=x=>{const k=x.week&&wk(x.week),p=planned(x);return`<a class="atile${p?" planned":""}" href="#/a/${x.id}"><span class="cov"><img loading="lazy" src="${esc(coverSrc(x.album))}" alt=""></span>
+    <span class="atn">${esc(x.album.name)}</span><span class="sub sm">${esc(x.album.artist)}</span><span class="uwk">${k?t("wkShort",k.n):t("queue")}</span>${veil(x)?lockTag(x,1):!p&&x.score?starsHTML(x.score,"sm"):""}</a>`};
+  const sec=(k,list)=>list.length?`<section class="wsec asec" data-sec="${k}"><h2 class="kick wl">${t(k)}</h2><div class="agrid2">${list.map(tile).join("")}</div></section>`:"";
+  const review=vl?lockTag(r):!pl&&r.thoughts?fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(12 * 1.6em + 30px)"):`<div class="sub">${t(pl?"notYet":"noThoughts")}</div>`;
+  page(a.name,`<a class="back" href="#/">‹ ${t("home")}</a>
+   <div class="apage">
+    <section class="aleft glass">${stageHTML(a)}
+     <div class="ameta"><div class="kick">${w?`${t("week")} ${w.n} · ${esc(range(w))}`:t("queue")}${m?` · <a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a>`:""}</div>
+      <h2 class="atitle"><span class="c">${esc(a.name)}</span></h2><div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
+      <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:vl?"":r.score?starsHTML(r.score,"lg"):""}${!hide&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}${r.first_listen===true?`<span class="tag">${t("firstListen")}</span>`:r.first_listen===false?`<span class="tag">${t("heardBefore")}</span>`:""}</div>
+      ${lpSlot(r)}${linkLine(a)}${r.picked_by?`<div class="sub sm">${t("pickedBy")}: ${esc(r.picked_by)}</div>`:""}
+      <div class="foot">${own?`<button type="button" class="primary" id="aedit">${t("editReview")}</button>`:""}${w&&!vl?`<button type="button" id="ashare">${t("share")}</button>`:""}</div></div></section>
+    <div class="aright"><section class="abox glass" aria-label="${t("thoughts")}"><div class="lab">${t("thoughts")}</div>${review}${chips("favs",fav)+chips("leasts",least)}</section>
+     <section class="abox glass">${trackList(a,fav,least,false)||`<div class="lab">${t("tracks")}</div><div class="sub">${t("noneYet")}</div>`}</section></div>
+   </div>${sec("toListen",todo)}${sec("prevReviews",prev)}`);
+  $("#aedit")?.addEventListener("click",()=>{if(LIVE) viewing=me.id;editor(w,r)});
+  $("#ashare")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{await shareCard(w,r)}catch{}finally{b.disabled=false}});
 }
 
 function clubHTML(a){ // the club's view of the album I'm editing (hidden until I have rated it, if the admin turned that on)
@@ -252,6 +266,7 @@ function editor(w,r,prefill,draft){
     if(!confirm(t("confirmDel"))) return;
     if(LIVE){const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error) return msg(error.message)}
     else store.set("demo",demoRows().filter(x=>x.id!==r.id));
+    if(route().p==="album") history.replaceState(null,"","#/"); // its page is gone: back home
     d.close();load().then(plAuto)});
   q("form").onsubmit=async e=>{e.preventDefault();
     if(!album) return msg(t("loadFirst"));
