@@ -127,9 +127,9 @@ async function load(){
   npTick();lpPoll();
   if(LIVE) await pendingInvite();
 }
-/* ---------- routes: #/ (home), #/members, #/u/<handle> ---------- */
+/* ---------- routes: #/ (home), #/a/<id> (album), #/members, #/u/<handle> ---------- */
 const route=()=>{const [a,b]=location.hash.replace(/^#\/?/,"").split("/");
-  return a==="members"?{p:"members"}:a==="settings"?{p:"settings"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
+  return a==="a"&&b?{p:"album",id:+b}:a==="members"?{p:"members"}:a==="settings"?{p:"settings"}:a==="stats"?{p:"stats"}:a==="u"&&b?{p:"user",h:decodeURIComponent(b).toLowerCase()}:{p:"home"}};
 addEventListener("hashchange",()=>{$("#dlg").close();menuOpen=false;render();scrollTo(0,0)});
 const HANDLE=/^[a-z0-9_-]{2,24}$/,slug=v=>v.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
 const taken=m=>/members_handle_key|duplicate key|unique/i.test(m||"");
@@ -176,26 +176,38 @@ function render(){
   if(fk){const e=bar.querySelector(fk);if(e) e.focus()}
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
   $("#npask").hidden=true;updateNP();
+  if(rt.p==="album") return albumPage(reviews.find(x=>x.id===rt.id));
   if(rt.p==="stats") return statsPage();
   if(rt.p==="settings") return settingsPage();
   if(rt.p==="members") return membersPage();
   if(rt.p==="user") return profilePage(members.find(m=>m.handle===rt.h));
   renderHome();
 }
+let homeSel=null; // the album picked in this week's card; its record shows on the stage to the right
 function renderHome(){
-  const w=thisWeek(),rows=weekRows(w);
-  const card=r=>{const a=r.album,pl=planned(r);return`<article class="alb${pl?" planned":""}">
-    <button type="button" class="cov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(coverSrc(a))}" alt=""><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></button>
-    <div class="ai"><h2 title="${esc(a.name)}"><span class="c">${esc(a.name)}</span></h2><div class="sub">${esc(a.artist)}</div>
-    ${veil(r)?lockTag(r,1):!pl&&r.score?starsHTML(r.score,"sm"):""}${lpSlot(r)}</div></article>`}; // compact: cover, status, title, artist, stars (thoughts live in the review)
-  $("#hero").innerHTML=`<section class="hero glass">${spark("calc(100% - 46px)","16px",26,.6)}${spark("calc(100% - 78px)","52px",12,1.9)}
+  const w=thisWeek(),rows=weekRows(w),r=rows.find(x=>x.id===homeSel)||rows[0];
+  const a=r?.album,pl=r&&planned(r),vl=r&&veil(r);
+  const open=mine()?(rows.length>1?t("openWeek"):rows.length?t("editReview"):t("addAlbum")):t("view");
+  const pick=rows.length>1?`<div class="hpick" role="group" aria-label="${t("thisWeek")}">${rows.map(x=>`<button type="button" class="hp${planned(x)?" planned":""}" data-sel="${x.id}" aria-pressed="${x===r}" title="${esc(x.album.name+" – "+x.album.artist)}" aria-label="${esc(x.album.name+" – "+x.album.artist)}"><img src="${esc(coverSrc(x.album))}" alt=""></button>`).join("")}</div>`:"";
+  const main=r?`<div class="hsel">
+      <button type="button" class="cov hcov" data-id="${r.id}" aria-label="${esc(a.name)}"><img src="${esc(coverSrc(a))}" alt=""></button>
+      <div class="ai"><div class="lab">${t(pl?"planned":"listened")}</div><h2><span class="c">${esc(a.name)}</span></h2>
+        <div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>${vl?lockTag(r):!pl&&r.score?starsHTML(r.score,"lg"):""}${lpSlot(r)}</div></div>`
+    :`<div class="hsel"><div class="cov hcov ph">?</div><div class="ai"><h2><span class="c">${t("nothing")}</span></h2></div></div>`;
+  const side=r?`<section class="hmeta glass"><div class="hrow2"><div><div class="lab">${t("status")}</div><span class="pill${pl?" pl":""}">${t(pl?"planned":"listened")}</span></div>
+      ${!pl&&!vl&&r.replay?`<div><div class="lab">${t("replay")}</div><span class="tag">${t(r.replay)}</span></div>`:""}</div>
+      ${!pl&&!vl&&r.thoughts?`<div class="lab">${t("thoughts")}</div>${fold(`<div class="thoughts">${esc(r.thoughts)}</div>`,"calc(6 * 1.6em + 22px)")}`:vl?lockTag(r):""}</section>`:"";
+  $("#hero").innerHTML=`<div class="home2"><section class="hero glass">${spark("calc(100% - 46px)","16px",26,.6)}${spark("calc(100% - 78px)","52px",12,1.9)}
     <div class="kick"><span class="orb"></span>${t("thisWeek")} · ${esc(range(w))}</div>
     <div class="theme-line" id="hth"></div>
-    <div class="albums">${rows.length?rows.map(card).join(""):`<article class="alb"><div class="cov ph">?</div><div class="ai"><h2><span class="c">${t("nothing")}</span></h2></div></article>`}</div>
-    <div class="foot"><button class="primary" id="open">${mine()?(rows.length>1?t("openWeek"):rows.length?t("editReview"):t("addAlbum")):t("view")}</button></div></section>`;
+    ${main}${pick}
+    <div class="foot"><button class="primary" id="open">${open}</button>${r&&!vl?`<button type="button" id="hshare">${t("share")}</button>`:""}</div></section>
+    <div class="hside"><section class="hstage glass">${stageHTML(a)}</section>${side}</div></div>`;
   themeLine($("#hth"),w);arm($("#hero"));
   $("#open").hidden=!rows.length&&!mine();$("#open").onclick=()=>openWeek(w);
-  document.querySelectorAll("#hero .cov[data-id]").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
+  document.querySelectorAll("#hero [data-id]").forEach(b=>b.onclick=()=>openReview(w,+b.dataset.id));
+  document.querySelectorAll("#hero [data-sel]").forEach(b=>b.onclick=()=>{homeSel=+b.dataset.sel;renderHome();$(`#hero [data-sel="${homeSel}"]`)?.focus()});
+  $("#hshare")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{await shareCard(w,r)}catch{}finally{b.disabled=false}});
 
   homeWeeks(w);
 }

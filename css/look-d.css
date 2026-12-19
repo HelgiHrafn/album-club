@@ -88,6 +88,7 @@ a.np:hover{filter:brightness(1.15)}a.np:focus-visible{outline:2px solid var(--fo
   .seg.nav button{width:104px;padding:0;text-align:center}
   .seg.auth button{width:84px;padding:0;text-align:center}
   .seg.lang button{width:44px;padding:0;text-align:center}
+  header{padding-bottom:20px;margin-bottom:26px;border-bottom:1px solid var(--well-line)}  /* a rule under the nav row, as in the Chrome core layout */
 }
 @media (max-width:720px){
   #mset{display:contents}
