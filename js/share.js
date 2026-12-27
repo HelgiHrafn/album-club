@@ -1,5 +1,5 @@
 /* ---------- share card: a 1080×1080 PNG of an album in the current look (phone: share sheet; PC: download; desktop app: save dialog, or Copy picture) ---------- */
-const SHARE_BG={A:["#3a2f5c","#120d1d"],B:["#f4f7ff","#c9d6f2"],C:["#2b2b30","#050506"],D:["#f3f0e8","#e2ddd0"],Ddark:["#1c1c1f","#0b0b0c"],E:["#1d0d10","#0b0b0c"]};
+const SHARE_BG={A:["#3a2f5c","#120d1d"],B:["#f4f7ff","#c9d6f2"],C:["#2b2b30","#050506"],D:["#f3f0e8","#e2ddd0"],Ddark:["#1c1c1f","#0b0b0c"],E:["#1d0d10","#0b0b0c"],G:["#eef1f8","#cfd8ea"]};
 function shareImg(src){return new Promise(ok=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);
   i.onerror=()=>{if(src===PH) return ok(null);const p=new Image();p.onload=()=>ok(p);p.onerror=()=>ok(null);p.src=PH};i.src=src})}
 function shareLines(x,s,max,n){ // word-wrap s into at most n lines that fit max px, the last one with an ellipsis if cut

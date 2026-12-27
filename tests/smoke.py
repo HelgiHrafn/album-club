@@ -388,6 +388,17 @@ async def test_mode(b, name, width):
         await pg.click(f".looks [data-look={k}]"); await pg.wait_for_timeout(2500)
         await expect(pg.locator("body")).to_have_class(f"t-{k}")
         await pg.screenshot(path=f"{OUT}/{name}-look-{k}.png")
+    # Look G (Liquid glass): the colour field is the album in view, else a pastel mesh; no dark toggle
+    await pg.click(".looks [data-look=G]"); await expect(pg.locator("body")).to_have_class("t-G"); await expect(pg.locator("#tmode")).to_have_count(0)
+    bg = "document.querySelector('.liquid').style.backgroundImage"
+    await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
+    await pg.evaluate("() => { const r = weekRows(thisWeek())[0] || reviews[0]; r.album.cover = 'https://i.scdn.co/image/big'; render() }")
+    assert "i.scdn.co/image/big" in await pg.evaluate(bg), await pg.evaluate(bg)
+    assert (await pg.evaluate("getComputedStyle(document.querySelector('.hero')).backdropFilter")).startswith("blur")
+    await pg.screenshot(path=f"{OUT}/{name}-look-G.png")
+    await pg.click(".looks [data-look=C]"); assert "i.scdn.co" not in await pg.evaluate(bg)
+    await pg.click(".looks [data-look=G]"); assert "i.scdn.co/image/big" in await pg.evaluate(bg)   # back to G: tinted again
+    await pg.click(".looks [data-look=D]"); await expect(pg.locator("body")).to_have_class("t-D")
     # Look D dark mode: follows the system setting until the toggle overrides it
     tog = pg.locator("#tmode"); key = "localStorage.getItem('lookDMode')"
     await expect(tog).to_have_attribute("aria-pressed", "false")

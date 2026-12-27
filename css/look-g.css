@@ -1,0 +1,105 @@
+/* ---------- look G: Liquid glass ----------
+   Clear, light glass over a colour field. The field is the album you are looking at (this week's on Home, the open album on
+   its page), blurred into colour by glassTint() in core.js; without a cover it is a soft pastel mesh (LOOKS.G.bg).
+   Panels are frosted and nearly clear, lit from the top left (a sheen layer plus a bright top edge), rounded, and buttons
+   are pills. One accent, a system blue, for the primary button, links, focus and switches. Inter only. */
+body.t-G{
+  --ink:#0d0e12;--dim:#474b57;--glass:#ffffff5c;--rim:linear-gradient(150deg,#fffffff2 0%,#ffffff80 22%,#ffffff26 55%,#ffffff4d 80%,#ffffffd9 100%);
+  --tile:#ffffff66;--tile-rim:linear-gradient(150deg,#ffffffe6,#ffffff40 50%,#ffffffb3);
+  --chrome:linear-gradient(180deg,#14161c 0%,#2a2e3a 55%,#0d0e12 100%);--chrome-fx:drop-shadow(0 1px 0 #ffffff99);
+  --logo:800 clamp(40px,6.2vw,60px)/1 Inter,system-ui,sans-serif;--h:700 26px/1.12 Inter,system-ui,sans-serif;--h-sm:700 18px/1.2 Inter,system-ui,sans-serif;
+  --btn:linear-gradient(180deg,#ffffff8c,#ffffff4d);--btn-rim:linear-gradient(170deg,#ffffff,#ffffff59 45%,#ffffffa6);--btn-ink:#0d0e12;
+  --pri:linear-gradient(180deg,#4aa3ff 0%,#0a72ff 52%,#0a62e6 100%);--pri-rim:linear-gradient(180deg,#bfe0ff,#0a5ad6);--pri-ink:#fff;
+  --pri-fx:inset 0 1px 0 #ffffffa6,inset 0 -8px 14px #003a9940,0 10px 24px -6px #0a6cff73;
+  --metal:#fffffff0;--metal-ink:#0d0e12;
+  --well:#ffffff52;--well-line:#ffffff99;--ph:#ffffff2e;--ph-ink:#0d0e1259;--ph-line:#ffffffb3;
+  --spark:#fff;--star:#0d0e12;--star-empty:#0d0e1214;--star-line:#0d0e1240;
+  --msg:#c4002b;--dlg:#f7f9fdb8;--link:#0a5ad6;--focus:#0a6cff;--veil:linear-gradient(170deg,#ffffff4d,#ffffff26 60%,#ffffff40);
+  --on:#0a6cff;--faint:#ffffff33;--shadow:#1a1f3a26;--scrim:#f4f6fbb3;--stage:transparent;--stage-line:#ffffff8c;
+  --lift:0 1px 0 #ffffffcc inset,0 0 0 1px #ffffff1f inset,0 24px 60px -18px #1a1f3a59,0 2px 6px #1a1f3a14;
+}
+/* the colour field: a cover or the mesh, blurred to colour; the veil keeps text readable over dark covers */
+.t-G .liquid{inset:-18%;background-size:cover;background-position:center;filter:blur(64px) saturate(1.45) brightness(1.06);transition:background-image .9s}
+@media (max-width:600px){.t-G .liquid{filter:blur(44px) saturate(1.45) brightness(1.06)}}
+.t-G .sp,.t-G .orb{display:none}
+.t-G h1{letter-spacing:-.055em}
+.t-G .atitle,.t-G .phead h2,.t-G .alb h2,.t-G .mh,.t-G .psec h3{letter-spacing:-.025em}
+.t-G .kick{letter-spacing:.08em}
+
+/* panels: frosted, nearly clear, a sheen from the top left over the tint, a bright top edge */
+.t-G .glass{border-radius:28px;
+  background:radial-gradient(120% 80% at 8% 0%,#ffffff8c 0%,#ffffff1a 38%,#fff0 60%) padding-box,linear-gradient(var(--glass),var(--glass)) padding-box,var(--rim) border-box;
+  backdrop-filter:blur(30px) saturate(1.9);-webkit-backdrop-filter:blur(30px) saturate(1.9);box-shadow:var(--lift)}
+.t-G .hero,.t-G .page{padding:26px}
+.t-G .abox,.t-G .ameta{padding-inline:26px}
+.t-G #note:not(:empty){border-radius:999px;padding:6px 16px;background:#ffffff73;box-shadow:inset 0 1px 0 #fff;backdrop-filter:blur(20px) saturate(1.8)}
+
+/* controls: pills of glass; the selected segment is a white thumb that sits on the track */
+.t-G button:not(.cov,.utile,.prow,.arow,.more){border-radius:999px;box-shadow:inset 0 1px 0 #ffffffd9,0 6px 16px -6px #1a1f3a40;backdrop-filter:blur(14px) saturate(1.7);-webkit-backdrop-filter:blur(14px) saturate(1.7)}
+.t-G button:not(.cov,.utile,.prow,.arow,.more):hover{filter:brightness(1.04) saturate(1.1)}
+.t-G button.primary{box-shadow:var(--pri-fx);text-shadow:0 1px 1px #003a9959}
+.t-G button.ghost{border-radius:18px;border-color:#ffffffb3;backdrop-filter:none}
+.t-G .seg{border-radius:999px;padding:3px;background:#ffffff40;border-color:#ffffffa6;box-shadow:inset 0 1px 2px #1a1f3a14;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8)}
+.t-G .seg button{border-radius:999px;backdrop-filter:none;box-shadow:none;transition:background .2s,box-shadow .2s,color .2s}
+.t-G .seg button[aria-pressed=true]{background:#fffffff2;color:var(--ink);box-shadow:0 1px 0 #fff inset,0 3px 10px #1a1f3a29,0 0 0 .5px #1a1f3a14}
+.t-G .looks button[aria-pressed=true]{background:#fffffff2;box-shadow:0 3px 10px #1a1f3a29}
+.t-G .looks i{box-shadow:inset 0 0 0 1px #ffffffb3,0 1px 3px #1a1f3a33}
+.t-G #menuBtn{border-radius:999px;background:#ffffff59;border-color:#ffffffb3;backdrop-filter:blur(20px)}
+.t-G #np,.t-G #np img{border-radius:999px}
+.t-G input,.t-G textarea,.t-G select.who,.t-G select.sel{border-radius:14px;background:#ffffff80;border-color:#ffffffcc;box-shadow:inset 0 1px 3px #1a1f3a14}
+.t-G .theme-line input{border-radius:999px}
+.t-G input:focus,.t-G textarea:focus{border-color:var(--focus);box-shadow:0 0 0 3px #0a6cff33}
+.t-G .uarr button{width:34px;height:34px}
+.t-G .xclose{border-radius:50%}
+.t-G .tg{border-radius:50%;background:#ffffff59;border-color:#ffffffb3;box-shadow:none}
+.t-G .tg.on{background:#fffffff2;color:var(--ink);box-shadow:0 2px 8px #1a1f3a29}
+.t-G .tg.fav.on{color:#ff2d55}
+.t-G .sw .tr{width:40px;height:22px;border-radius:999px;background:#0d0e121f;border-color:transparent}
+.t-G .sw .tr::after{top:2px;left:2px;width:18px;height:18px;background:#fff;box-shadow:0 2px 5px #1a1f3a40}
+.t-G .sw[aria-checked=true] .tr{background:var(--on)}.t-G .sw[aria-checked=true] .tr::after{left:20px;background:#fff}
+
+/* covers float on the glass: rounded, with a soft shadow and a glint on the edge */
+.t-G .cov{border-radius:14px;box-shadow:0 14px 30px -12px #1a1f3a73,0 0 0 .5px #1a1f3a1f}
+.t-G .cov::after{background:linear-gradient(135deg,#ffffff59 0%,#fff0 30%,#fff0 70%,#ffffff26 100%);box-shadow:inset 0 0 0 1px #ffffff40}
+.t-G .cov.ph{border-radius:14px;box-shadow:none;border-color:#ffffffb3;background:#ffffff26;font-weight:300}
+.t-G .planned .cov{outline:none;opacity:.78}
+.t-G .pill{border-radius:999px;background:#ffffffe6;color:var(--ink);box-shadow:0 2px 8px #1a1f3a33;backdrop-filter:blur(10px);letter-spacing:.06em}
+.t-G .pill.pl{background:#ffffff59;border:1px solid #ffffffcc;color:var(--ink)}
+.t-G .prow{border-radius:18px;backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffffcc,0 8px 20px -12px #1a1f3a40}
+.t-G .prow .pc{border-radius:9px}
+.t-G .prow.none{border-color:#ffffff99;backdrop-filter:none;box-shadow:none}
+.t-G .prow.planned .pc{outline:none}
+.t-G .mchip{border-radius:999px}
+.t-G .utile .cov .pill{border-radius:999px}
+
+/* wells, lists and chips: lighter glass inside the panels */
+.t-G .thoughts,.t-G ol.tracks,.t-G .stat,.t-G .pi{border-radius:18px;background:#ffffff47;border-color:#ffffffa6;box-shadow:inset 0 1px 0 #ffffffb3}
+.t-G ol.tracks li{border-radius:12px}
+.t-G ol.tracks li+li{border-top-color:#0d0e120f}
+.t-G ol.tracks li.f{background:linear-gradient(90deg,#ffffffa6,#ffffff33)}
+.t-G .chip,.t-G .tag,.t-G .lock,.t-G span.lpm{border-radius:999px;background:#ffffff59;border-color:#ffffffbf}
+.t-G .chip.favs svg{fill:#ff2d55}
+.t-G .arow,.t-G .mem{border-radius:20px;backdrop-filter:blur(20px) saturate(1.8)}
+.t-G .arow img{border-radius:10px}
+.t-G .mono{background:linear-gradient(160deg,#ffffff,#e6ebf5);color:var(--ink);box-shadow:inset 0 1px 0 #fff,0 4px 12px #1a1f3a29;font-weight:700}
+.t-G .lpb{border-radius:999px;background:#0d0e1214;border:0}.t-G .lpb i{background:var(--on);border-radius:999px}
+.t-G .lpm{border-radius:999px}
+.t-G .s-fg svg{stroke:none;filter:none}
+
+/* album page and editor: the stage sits in clear glass; a hairline of light under it */
+.t-G .aleft,.t-G .ecard{overflow:hidden}
+.t-G .stage-w{background:none}
+
+/* dialogs: a thicker pane of the same glass */
+.t-G dialog{border-radius:28px;backdrop-filter:blur(40px) saturate(1.9);-webkit-backdrop-filter:blur(40px) saturate(1.9);box-shadow:var(--lift),0 40px 100px -20px #1a1f3a66}
+.t-G dialog::backdrop{background:#eef1f84d;backdrop-filter:blur(6px)}
+
+@media (prefers-reduced-transparency:reduce){
+  body.t-G{--glass:#f4f6fbf2;--tile:#f4f6fbf2;--dlg:#f7f9fdfa;--well:#ffffffd9}
+  .t-G .glass,.t-G .prow,.t-G button:not(.cov,.utile,.prow,.arow,.more),.t-G .seg,.t-G dialog,.t-G .arow,.t-G .mem{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (max-width:600px){
+  .t-G .hero,.t-G .page{padding:18px}
+  .t-G .alb h2{font-size:12.5px;font-weight:650;letter-spacing:-.035em;overflow-wrap:normal;hyphens:auto}
+  .t-G .glass{border-radius:24px}
+}
