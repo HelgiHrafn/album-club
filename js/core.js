@@ -3,7 +3,10 @@ const LOOKS={
   C:{name:"Black chrome",meta:"#020306",sw:"radial-gradient(circle at 35% 30%,#dfe6ff,#4f63ff 35%,#0d1030 70%,#000)",
      stops:["#05060c","#1a2350","#6f86ff","#e9efff","#ffffff","#8f7cff","#1a1430","#05060a","#3b4fb8","#dfe6ff"],o:{seed:2,band:.12,spec:1.1}},
   D:{name:"Latex lace",meta:"#f3f2ef",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,#fbfaf7",paper:true},
-  E:{name:"Red latex",meta:"#0d0d0d",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23fff%22 fill-opacity=%22.92%22 d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,radial-gradient(circle at 35% 28%,#ff8a92,#d01a28 40%,#7a0710 80%,#3a0509)",paper:true}};
+  E:{name:"Red latex",meta:"#0d0d0d",sw:"url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23fff%22 fill-opacity=%22.92%22 d=%22M12 4C12.4 9 15 11.6 20 12C15 12.4 12.4 15 12 20C11.6 15 9 12.4 4 12C9 11.6 11.6 9 12 4Z%22/%3E%3C/svg%3E') center/13px no-repeat,radial-gradient(circle at 35% 28%,#ff8a92,#d01a28 40%,#7a0710 80%,#3a0509)",paper:true},
+  G:{name:"Liquid glass",meta:"#e4e8f1",sw:"radial-gradient(circle at 32% 26%,#fff 0 14%,#ffffff99 22%,#fff0 46%),conic-gradient(from 210deg,#ffb3d9,#a8d4ff,#b9f5dc,#ffe3a6,#ffb3d9)",
+     bg:"radial-gradient(40% 50% at 18% 22%,#ffb3d9,#ffb3d900),radial-gradient(45% 55% at 82% 18%,#9fd0ff,#9fd0ff00),radial-gradient(50% 50% at 70% 85%,#b9f5dc,#b9f5dc00),radial-gradient(45% 45% at 20% 85%,#ffe3a6,#ffe3a600),linear-gradient(#e4e8f1,#e4e8f1)"}
+};
 let look=LOOKS[localStorage.getItem("look")]?localStorage.getItem("look"):"D";
 if(localStorage.getItem("look")&&!LOOKS[localStorage.getItem("look")]) localStorage.removeItem("look"); // looks A and B were removed (Dec 2026)
 function liquid(stops,{seed=4,freq="0.0019 0.0024",scale=640,band=.11,spec=.9}={}){
@@ -25,13 +28,18 @@ const stageDir=()=>look==="E"?"stage/red/":dark()?"stage/dark/":"stage/";
 function applyLook(){
   const L=LOOKS[look],dk=dark(),pg=look==="E"?L.meta:dk?"#101010":L.meta;document.body.className=look==="E"?"t-D dark red":"t-"+look+(dk?" dark":"");
   if(!L.paper) L.bg??=`url("data:image/svg+xml,${encodeURIComponent(liquid(L.stops,L.o))}")`; // D is paper: no liquid
-  $(".liquid").style.backgroundImage=L.bg;
+  const lq=$(".liquid");lq.style.backgroundImage=L.bg;delete lq.dataset.bg; // look G: render() then tints it (glassTint)
   document.querySelector('meta[name=theme-color]').content=pg;
   document.documentElement.style.background=pg; // on <html>, not <body>: a body background would cover the liquid layer
   document.querySelectorAll(".stage img.lay").forEach(i=>i.setAttribute("src",i.getAttribute("src").replace(/^stage\/((dark|red)\/)?/,stageDir()))); // an open album view swaps its hands too
 }
 applyLook();
 
+function glassTint(){ // look G: the page's colour field is the album in view (the open album, else this week's first), blurred in CSS
+  if(look!=="G") return;const rt=route(),id=["album","edit"].includes(rt.p)?rt.id:null;
+  const r=id?reviews.find(x=>x.id===id):weekRows(thisWeek()).find(x=>safeUrl(x.album?.cover));let u=safeUrl(r?.album?.cover);
+  try{u=u&&new URL(u).href}catch{u=""} // href percent-encodes quotes, so it is safe inside url("")
+  const bg=(u?`url("${u}"),`:"")+LOOKS.G.bg,el=$(".liquid");if(el.dataset.bg!==bg){el.dataset.bg=bg;el.style.backgroundImage=bg}}
 mq.addEventListener("change",()=>{if(look==="D"&&!localStorage.getItem("lookDMode")){applyLook();render()}});
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg>',
   SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
@@ -176,7 +184,7 @@ function render(){
   if(LIVE){const b=$("#auth");b.onclick=me?async()=>{setMenu(false);await sb.auth.signOut();load()}:()=>{setMenu(false);signIn()}}
   if(fk){const e=bar.querySelector(fk);if(e) e.focus()}
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
-  $("#npask").hidden=true;updateNP();
+  $("#npask").hidden=true;updateNP();glassTint();glassFx();
   if(rt.p==="album") return albumPage(reviews.find(x=>x.id===rt.id));
   if(rt.p==="edit"||rt.p==="new"){const e=$("#ed");if(e&&e.dataset.key===location.hash.slice(2)&&e.dataset.lang===lang) return; // an open editor survives a re-render (look switch, reload of data)
     if(rt.p==="edit"){const r=reviews.find(x=>x.id===rt.id);if(!r||!(!LIVE||isMember()&&me&&r.user_id===me.id)) return albumPage(r);if(LIVE) viewing=me.id;return editor(r.week?wk(r.week):null,r)}
