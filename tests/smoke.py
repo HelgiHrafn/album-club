@@ -395,6 +395,9 @@ async def test_mode(b, name, width):
     await pg.evaluate("() => { const r = weekRows(thisWeek())[0] || reviews[0]; r.album.cover = 'https://i.scdn.co/image/big'; render() }")
     assert "i.scdn.co/image/big" in await pg.evaluate(bg), await pg.evaluate(bg)
     assert (await pg.evaluate("getComputedStyle(document.querySelector('.hero')).backdropFilter")).startswith("blur")
+    if name == "pc":   # one thumb under the selected tab; lens filters on small glass (Chromium)
+        await expect(pg.locator("#bar .seg.nav > .thumb")).to_have_count(1)
+        assert await pg.evaluate("document.documentElement.classList.contains('lens') && document.querySelectorAll('[data-lens]').length > 0 && !!document.querySelector('svg filter[id^=lg] feDisplacementMap')")
     await pg.screenshot(path=f"{OUT}/{name}-look-G.png")
     await pg.click(".looks [data-look=C]"); assert "i.scdn.co" not in await pg.evaluate(bg)
     await pg.click(".looks [data-look=G]"); assert "i.scdn.co/image/big" in await pg.evaluate(bg)   # back to G: tinted again

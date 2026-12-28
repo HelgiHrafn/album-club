@@ -184,7 +184,7 @@ function render(){
   if(LIVE){const b=$("#auth");b.onclick=me?async()=>{setMenu(false);await sb.auth.signOut();load()}:()=>{setMenu(false);signIn()}}
   if(fk){const e=bar.querySelector(fk);if(e) e.focus()}
   if(!note&&LIVE&&me&&!isMember()&&!localStorage.getItem("invite")) $("#note").textContent=t("notMember");
-  $("#npask").hidden=true;updateNP();glassTint();
+  $("#npask").hidden=true;updateNP();glassTint();glassFx();
   if(rt.p==="album") return albumPage(reviews.find(x=>x.id===rt.id));
   if(rt.p==="edit"||rt.p==="new"){const e=$("#ed");if(e&&e.dataset.key===location.hash.slice(2)&&e.dataset.lang===lang) return; // an open editor survives a re-render (look switch, reload of data)
     if(rt.p==="edit"){const r=reviews.find(x=>x.id===rt.id);if(!r||!(!LIVE||isMember()&&me&&r.user_id===me.id)) return albumPage(r);if(LIVE) viewing=me.id;return editor(r.week?wk(r.week):null,r)}

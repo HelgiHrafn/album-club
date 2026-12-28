@@ -19,7 +19,7 @@ body.t-G{
   --lift:0 1px 0 #ffffffcc inset,0 0 0 1px #ffffff1f inset,0 24px 60px -18px #1a1f3a59,0 2px 6px #1a1f3a14;
 }
 /* the colour field: a cover or the mesh, blurred to colour; the veil keeps text readable over dark covers */
-.t-G .liquid{inset:-18%;background-size:cover;background-position:center;filter:blur(64px) saturate(1.45) brightness(1.06);transition:background-image .9s}
+.t-G .liquid{animation:none;will-change:auto;inset:-18%;background-size:cover;background-position:center;filter:blur(64px) saturate(1.45) brightness(1.06);transition:background-image .9s}
 @media (max-width:600px){.t-G .liquid{filter:blur(44px) saturate(1.45) brightness(1.06)}}
 .t-G .sp,.t-G .orb{display:none}
 .t-G h1{letter-spacing:-.055em}
@@ -103,3 +103,33 @@ body.t-G{
   .t-G .alb h2{font-size:12.5px;font-weight:650;letter-spacing:-.035em;overflow-wrap:normal;hyphens:auto}
   .t-G .glass{border-radius:24px}
 }
+
+/* ---------- motion (js/glass.js sets --spring, a damped spring) ---------- */
+/* the selected segment is one thumb that springs between buttons */
+.t-G .seg.has-thumb{position:relative}
+.t-G .seg>.thumb{position:absolute;z-index:0;border-radius:999px;pointer-events:none;will-change:transform;
+  background:#fffffff2;box-shadow:0 1px 0 #fff inset,0 3px 10px #1a1f3a29,0 0 0 .5px #1a1f3a14}
+.t-G .seg.has-thumb>button{position:relative;z-index:1}
+.t-G .seg.has-thumb>button[aria-pressed=true]{background:none;box-shadow:none}
+/* presses squish and spring back; tiles and rows lift under the pointer */
+.t-G button:not(.cov,.utile,.prow,.arow,.more){transition:transform .55s var(--spring,ease-out),filter .15s,background .2s,box-shadow .2s,color .2s}
+.t-G button:not(.cov,.utile,.prow,.arow,.more):active{transform:scale(.94);transition-duration:.1s;transition-timing-function:ease-out}
+.t-G .seg>button:active{transform:scale(.9)}
+.t-G .prow,.t-G .utile .cov,.t-G .atile .cov,.t-G .alb .cov,.t-G .mem{transition:transform .6s var(--spring,ease-out),filter .15s}
+@media (hover:hover){
+  .t-G .prow:hover,.t-G .mem:hover{transform:translateY(-2px)}
+  .t-G .utile:hover .cov,.t-G .atile:hover .cov,.t-G .alb .cov:hover{transform:translateY(-3px) scale(1.025)}
+}
+.t-G .prow:active,.t-G .utile:active .cov,.t-G .alb .cov:active{transform:scale(.97);transition-duration:.1s}
+@media (prefers-reduced-motion:reduce){
+  .t-G *{transition-duration:0s!important}
+  .t-G .prow:hover,.t-G .mem:hover,.t-G .utile:hover .cov,.t-G .atile:hover .cov,.t-G .alb .cov:hover{transform:none}
+}
+
+/* ---------- lens (Chromium only: html.lens; --lens is a per-size SVG filter from js/glass.js) ---------- */
+/* small glass goes clearer so the bent backdrop shows; a light frost after the bend keeps it soft */
+.lens .t-G :is(#bar .seg,#menuBtn,.uarr button,.pen,.tg,#np,.xclose){backdrop-filter:var(--lens,) blur(3px) saturate(1.8) brightness(1.06);-webkit-backdrop-filter:none}
+.lens .t-G #bar .seg,.lens .t-G #menuBtn{background:#ffffff26}
+.lens .t-G .cov .pill{background:#ffffff4d;color:#0d0e12;text-shadow:0 0 8px #fff,0 0 2px #fff;
+  backdrop-filter:var(--lens,) blur(1.5px) saturate(1.7) brightness(1.18);box-shadow:inset 0 1px 0 #ffffffd9,inset 0 -1px 0 #ffffff59,0 2px 8px #1a1f3a33}
+.lens .t-G .cov .pill.pl{background:#ffffff33;border-color:#ffffffb3}
