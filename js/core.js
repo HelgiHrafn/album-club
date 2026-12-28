@@ -31,6 +31,7 @@ function applyLook(){
   const lq=$(".liquid");lq.style.backgroundImage=L.bg;delete lq.dataset.bg; // look G: render() then tints it (glassTint)
   document.querySelector('meta[name=theme-color]').content=pg;
   document.documentElement.style.background=pg; // on <html>, not <body>: a body background would cover the liquid layer
+  document.querySelectorAll(".stage").forEach(st=>st.classList.toggle("bare",!gloved())); // an open album view or editor drops or gets its gloves too
   document.querySelectorAll(".stage img.lay").forEach(i=>i.setAttribute("src",i.getAttribute("src").replace(/^stage\/((dark|red)\/)?/,stageDir()))); // an open album view swaps its hands too
 }
 applyLook();
@@ -90,7 +91,7 @@ const isAdmin=()=>LIVE&&!!me&&club.admin===me.id;
 // the gloved hands on the album stage are a secret mode, switched per member by the admin. club.gloves lists the members it is on for;
 // the admin is the other way round (on unless listed), so the admin keeps the hands until switching them off
 const hasGloves=id=>!!id&&(id===club.admin)!==club.gloves.includes(id);
-const gloved=()=>!LIVE||!!me&&hasGloves(me.id);
+const gloved=()=>latex()&&(!LIVE||!!me&&hasGloves(me.id)); // only the Latex lace looks (D, its dark mode, E) have gloves
 const norm=r=>({...r,status:r.status||"listened",
   thoughts:r.thoughts??[r.first_impression,r.verdict].filter(Boolean).join("\n\n"),
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
