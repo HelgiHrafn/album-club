@@ -1,6 +1,11 @@
 /* ---------- Spotify playlists: "Album Club — Listened" and "— Favourites" in the member's own account ---------- */
 const PLN={listened:"Album Club — Listened",fav:"Album Club — Favourites"};
 const plOnNow=()=>store.get("plOn",false)===true;
+const PLC={listened:"covers/listened.jpg",fav:"covers/favourites.jpg"}; // Listened: black star on white; Favourites: red star on black
+async function plCover(id,k){ // a playlist the club has just made gets its cover; needs ugc-image-upload (tokens from before it skip this) and never stops a sync
+  if(!hasScope("ugc-image-upload")) return;
+  try{const b=new Uint8Array(await (await fetch(PLC[k])).arrayBuffer());let s="";for(let i=0;i<b.length;i+=8192) s+=String.fromCharCode(...b.subarray(i,i+8192));
+    await spSend("PUT",`/playlists/${encodeURIComponent(id)}/images`,btoa(s),"image/jpeg")}catch{}}
 const plCan=()=>hasScope("playlist-modify-private")&&hasScope("playlist-read-private");
 let plBusy=false,plAgain=false,plLast="";
 class PlErr extends Error{constructor(code,st){super(code);this.code=code;this.st=st}}
@@ -78,7 +83,7 @@ async function plRun(){
     if(!id){
       id=await plFind(PLN[k],meId);
       if(id) items=await plItems(id);
-      else{const j=plOk(await spSend("POST","/me/playlists",{name:PLN[k],public:false,description:t("plDesc")}));if(!j.id) throw new PlErr("fail",0);id=j.id;items=[]}
+      else{const j=plOk(await spSend("POST","/me/playlists",{name:PLN[k],public:false,description:t("plDesc")}));if(!j.id) throw new PlErr("fail",0);id=j.id;items=[];await plCover(id,k)}
     }
     pl[k]=id;save();
     const have=new Set(items),wantS=new Set(want0),add=want0.filter(u=>!have.has(u)),rem=uniq(items.filter(u=>managed.has(u)&&!wantS.has(u)));

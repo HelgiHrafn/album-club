@@ -76,7 +76,7 @@ the link can read. A friend or two may get their own logins later.
 
 **Load order.** The js files are plain classic scripts (no modules, `defer` or `async`) that share one global scope, loaded in the order above; the order matters. A function or constant used by a statement that runs at load (not inside a function) must be declared in the same file or an earlier one. Functions used only inside other functions can live anywhere. New code: put it in the file for its section and keep the sections in this order.
 
-**Cache-buster.** Every local css/js link in `index.html` ends in `?v=27` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
+**Cache-buster.** Every local css/js link in `index.html` ends in `?v=29` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
 
 ## Decisions
 - External static hosting: a claude.ai page can't fetch from Spotify.
@@ -117,6 +117,7 @@ Endpoints used (Personal tier, after the Feb/Dec 2026 changes):
 - Read `GET /playlists/{id}/items?limit=50` (uri at `item.uri`, older `track.uri` also accepted). Add `POST .../items` `{uris}` (max 100). Remove `DELETE .../items` `{items:[{uri}]}` (max 100; `tracks:[{uri}]` only as a fallback after a 400).
 - Album tracks `GET /albums/{id}/tracks?limit=50`. Search `GET /search?type=album&limit=5&q=album:"x" artist:"y"` (limit max is now 10). Resolved ids for MusicBrainz/manual albums are cached in `sp_alb` (key `name|artist`); not-found is not cached.
 - Scopes added: `playlist-modify-private playlist-read-private`. Members must reconnect Spotify once (Connect Spotify on the profile page).
+- Covers: a playlist the sync creates gets `covers/listened.jpg` (black latex star on white) or `covers/favourites.jpg` (red latex star on black) via `PUT /playlists/{id}/images` (body: base64 JPEG, `Content-Type: image/jpeg`, max 256 KB; scope `ugc-image-upload`). Only on creation, never on a found playlist (the member may have changed it). Tokens without the scope skip it; a failed upload never stops the sync (`plCover()`).
 - Recently played `GET /me/player/recently-played?limit=50[&after=<ms>]` (scope `user-read-recently-played`): items `{track:{id,album:{id}},played_at}`, newest first; `after` is a Unix ms cursor (we keep the newest `played_at` seen) so later polls only return newer plays. Used by listening progress (`js/progress.js`).
 - Quota is per developer account (all members of the app share it); a 429 (QUOTA_EXCEEDED) stops the sync and says "try again later". Requests run one after another.
 Sync rules (`plSync()`, in the profile's "Spotify playlists" section; also quietly after an editor save when the switch `plOn` is on):
