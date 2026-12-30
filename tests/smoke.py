@@ -212,11 +212,11 @@ async def test_mode(b, name, width):
     await expect(pg.locator("[name=thoughts]")).to_have_value("Sounds big\n\nSample verdict")
     await expect(pg.locator("#status [aria-pressed=true]")).to_have_attribute("data-s", "listened")
     await expect(pg.locator("#first [aria-pressed=true]")).to_have_count(0)
-    await pg.click("#first [data-v=true]")
-    await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "true")
-    await pg.click("#first [data-v=true]")
+    await pg.click("#first [data-v='0']")
+    await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "0")
+    await pg.click("#first [data-v='0']")
     await expect(pg.locator("#first [aria-pressed=true]")).to_have_count(0)
-    await pg.click("#first [data-v=true]")
+    await pg.click("#first [data-v='0']")
     await pg.locator("#rater .stars").focus()
     await pg.keyboard.press("ArrowLeft")
     await expect(pg.locator("#rater .stars")).to_have_attribute("aria-valuetext", "3½")
@@ -231,7 +231,8 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#hero .fold.open .more")).to_have_text("Show less")
     await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await pg.click("#hero .cov"); await expect(pg.locator("#hero .apage")).to_be_visible(); await pg.click("#aedit")   # the cover opens the album page; its owner edits from there
-    await expect(pg.locator("#ed #first [aria-pressed=true]")).to_have_attribute("data-v", "true")
+    await expect(pg.locator("#ed #first [aria-pressed=true]")).to_have_attribute("data-v", "0")
+    await expect(pg.locator("#ed #first button")).to_have_text(["First listen", "Heard before", "Know it well"])
     await pg.click("#ed .x"); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
 
     # Second album in the same week, marked planned
@@ -243,8 +244,8 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#ed [name=thoughts]")).to_be_visible(); await expect(pg.locator(".tg.fav")).not_to_have_count(0)  # notes and tracks while listening
     await expect(pg.locator("#phint")).to_contain_text("write notes and mark tracks")
     await pg.click("#status [data-s=listened]")
-    await pg.click("#first [data-v=false]")
-    await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "false")
+    await pg.click("#first [data-v='2']")
+    await expect(pg.locator("#first [aria-pressed=true]")).to_have_attribute("data-v", "2")
     for i in ("0", "3", "5"): await pg.click(f".tg.fav[data-i='{i}']")
     await pg.click(".tg.fav[data-i='6']")
     await expect(pg.locator(".tg.fav.on")).to_have_count(4)   # no limit on picks
@@ -253,6 +254,8 @@ async def test_mode(b, name, width):
     await pg.fill("[name=picked_by]", "Anna"); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero .alb")).to_have_count(2)
     await expect(pg.locator("#hero .alb.planned .pill")).to_have_text("Planned")
+    fams = await pg.evaluate("JSON.parse(localStorage.getItem('demo')).map(r=>[r.familiarity,r.first_listen])")
+    assert [0, True] in fams and [2, False] in fams, fams   # familiarity saved, first_listen kept in step
     await pg.screenshot(path=f"{OUT}/{name}-3-two.png")
 
     # The editor is a page, not a dialog: Close leaves it, and so does the browser's Back
@@ -569,7 +572,7 @@ async def signed_in(b, name, width):
     await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
     await expect(pg.locator("#hero h2")).to_have_text("Fake Second Album")
     # mark it listened with a rating, so the profile has stats
-    await pg.click("#open"); await pg.click("#status [data-s=listened]"); await pg.click("#first [data-v=true]")
+    await pg.click("#open"); await pg.click("#status [data-s=listened]"); await pg.click("#first [data-v='0']")
     await pg.locator("#rater .stars").focus(); await pg.keyboard.press("End"); await pg.keyboard.press("ArrowLeft"); await pg.keyboard.press("ArrowLeft")
     await pg.fill("[name=thoughts]", "Better than expected."); await pg.click("#save"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(300)
 
@@ -580,7 +583,7 @@ async def signed_in(b, name, width):
     await pg.click(".mem")
     await expect(pg.locator(".phead h2")).to_have_text("Helgi")
     st = await pg.locator(".stat b").all_inner_texts()
-    assert st[0] == "1" and "4.0" in st[1] and st[2].startswith("100%") and st[3] == "Fake Band", st
+    assert st[0] == "1" and "4.0" in st[1] and st[2].startswith("100%") and st[3].startswith("0%") and st[4] == "Fake Band", st
     await expect(pg.locator("[data-sec=secWeek] .pi")).to_have_count(1)
     await expect(pg.locator("[data-sec=secReviews] .pi")).to_have_count(1)
     await expect(pg.locator("[data-sec=secReviews] .quote")).to_have_text("Better than expected.")
@@ -842,6 +845,7 @@ async def spotify_feature(b, name, width):
     await expect(pg.locator("#hero h2").first).to_have_text("Stats")
     tot = await pg.locator("#totals .stat b").all_inner_texts()
     assert tot[0] == "9" and tot[1] == "4" and tot[2].strip() == "2.9" and tot[3].startswith("57%") and "(4 of 7)" in tot[3], tot   # 9 listened, avg 53/9=5.89 -> 2.9 stars
+    assert await pg.locator("#fam .hn").all_inner_texts() == ["4", "3", "0"]   # old first_listen rows read as levels 0 and 1
     cols = await pg.locator(".chart .n").all_inner_texts()
     assert cols == ["", "1", "1", "1", "1", "1", "2", "", "1", "1"], cols
     await expect(pg.locator(".chart .col")).to_have_count(10)
@@ -850,7 +854,7 @@ async def spotify_feature(b, name, width):
     await pg.select_option("#distSel", "")
     await expect(pg.locator(".hrow").first).to_contain_text("Artist X")
     await expect(pg.locator(".hrow .hn").first).to_have_text("3")                    # Alpha x2 + Gamma
-    await expect(pg.locator(".hrow")).to_have_count(5)
+    await expect(pg.locator(".hrow:not([data-f])")).to_have_count(5)
     await expect(pg.locator(".mrow")).to_have_count(4)
     await expect(pg.locator(".mrow", has_text="Anna")).to_contain_text("Rate it to see")   # Epsilon is Anna's best but Helgi has not rated it
     await expect(pg.locator("#disagree .drow")).to_have_count(1)

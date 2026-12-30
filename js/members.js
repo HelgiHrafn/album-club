@@ -1,10 +1,10 @@
 /* ---------- members and profile pages (they replace the home content) ---------- */
 const mono=(m,cls="")=>`<span class="mono ${cls}" aria-hidden="true">${esc([...(m.name||"").trim()][0]?.toUpperCase()||"?")}</span>`;
 function stats(m){
-  const rs=rowsOf(m).filter(r=>!planned(r)&&r.week),sc=rs.filter(r=>r.score),fl=rs.filter(r=>r.first_listen!=null),arts={};
+  const rs=rowsOf(m).filter(r=>!planned(r)&&r.week),sc=rs.filter(r=>r.score),fl=rs.filter(r=>fam(r)!=null),arts={};
   rs.forEach(r=>{const a=r.album?.artist;if(a) arts[a]=(arts[a]||0)+1});
   const fav=Object.entries(arts).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]))[0];
-  return{n:rs.length,nsc:sc.length,avg:sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,fl:fl.length,first:fl.filter(r=>r.first_listen===true).length,fav:fav?fav[0]:""};
+  return{n:rs.length,nsc:sc.length,avg:sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,fl:fl.length,first:fl.filter(r=>fam(r)===0).length,well:fl.filter(r=>fam(r)===2).length,fav:fav?fav[0]:""};
 }
 function page(title,html){
   document.title=title+" · "+t("club");$("#weeks").innerHTML="";$("#hero").innerHTML=html;arm($("#hero"));
@@ -35,6 +35,7 @@ function profilePage(m){
    <div class="stats"><div class="stat"><div class="lab">${t("albumsListened")}</div><b>${s.n}</b></div>
     <div class="stat"><div class="lab">${t("avgRating")}</div><b>${s.nsc?`${starsHTML(s.avg,"sm")} ${(s.avg/2).toFixed(1)}`:"–"}</b></div>
     <div class="stat"><div class="lab">${t("firstShare")}</div><b>${s.fl?`${Math.round(100*s.first/s.fl)}% <span class="sub sm">(${t("ofN",s.first,s.fl)})</span>`:"–"}</b></div>
+    <div class="stat"><div class="lab">${t("knowWellShare")}</div><b>${s.fl?`${Math.round(100*s.well/s.fl)}% <span class="sub sm">(${t("ofN",s.well,s.fl)})</span>`:"–"}</b></div>
     <div class="stat"><div class="lab">${t("favArtist")}</div><b>${s.fav?esc(s.fav):"–"}</b></div></div>
    <div class="pact"><button type="button" id="vw">${own?t("viewMine"):t("viewWeeks")}</button>
    ${!own&&isAdmin()&&latex()?`<button type="button" role="switch" class="sw" id="glsw" aria-checked="${hasGloves(m.user_id)}" title="${esc(t("glovesHint"))}"><span class="tr" aria-hidden="true"></span>${t("glovesSwitch")}</button>`:""}

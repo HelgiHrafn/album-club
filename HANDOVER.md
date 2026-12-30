@@ -67,7 +67,7 @@ the link can read. A friend or two may get their own logins later.
 | `config.js` | Supabase URL, publishable key, Spotify client ID (all public by design) |
 | `schema.sql` | Full schema for a new project |
 | `favicon.*`, `apple-touch-icon.png`, `icon-*.png` | Tab and home-screen icons (black record, red label, on white), drawn by `tools/make-icons.py` |
-| `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing, 008 club settings |
+| `migrations/002-…sql` … `007-…sql` | Upgrades in order: 002 stars/tracks/themes, 003 planned status, 004 no track limit, 005 first-listen, 006 profiles/invites/queue, 007 now playing, 008 club settings, 009 gloves, 010 familiarity |
 | `manifest.webmanifest`, `icon-*.png` | Add to Home Screen |
 | `tests/smoke.py` | Playwright smoke test in test mode with a fake Spotify; `--only=test,signed,join,spotify,header,weeks,desktop` runs just those parts (`desktop`: a fake `window.__TAURI__`) |
 | `README.md` | Setup steps |
@@ -76,7 +76,7 @@ the link can read. A friend or two may get their own logins later.
 
 **Load order.** The js files are plain classic scripts (no modules, `defer` or `async`) that share one global scope, loaded in the order above; the order matters. A function or constant used by a statement that runs at load (not inside a function) must be declared in the same file or an earlier one. Functions used only inside other functions can live anywhere. New code: put it in the file for its section and keep the sections in this order.
 
-**Cache-buster.** Every local css/js link in `index.html` ends in `?v=29` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
+**Cache-buster.** Every local css/js link in `index.html` ends in `?v=30` (one value, the same everywhere). Bump it in all of them when a change touches those files, because GitHub Pages caches about 10 minutes and old and new files could otherwise load together. (`config.js` has no `?v=`: the smoke test routes it by exact name.)
 
 ## Decisions
 - External static hosting: a claude.ai page can't fetch from Spotify.
@@ -139,3 +139,6 @@ Sync rules (`plSync()`, in the profile's "Spotify playlists" section; also quiet
 - Only the first page of an album's tracks is loaded (up to 50).
 - Duplicate track names on one album count as one for favourites.
 - Not a blind rating: members see each other's scores once they have rated the same album (hidden in the app only, see State).
+
+## Familiarity (migration 010)
+`reviews.familiarity` (smallint 0-2, null = not said): 0 first listen, 1 heard before (once or a few times; relistening to form an opinion), 2 know it well. The editor's "Heard it before?" row sets it; the album page shows it as a tag. `fam(r)` in core.js reads it, falling back to the old `first_listen` boolean (true = 0, false = 1) for rows saved before 010. Saves still write `first_listen` (true only at 0) so pages loaded before the deploy keep working; drop that column in a later migration. Stats: "First listens" tile (level 0 share), the "How well we knew them" card (count and average rating per level, `famHTML()`), and a "Knew it well" tile on profiles.

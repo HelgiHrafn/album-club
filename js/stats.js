@@ -23,8 +23,13 @@ function agreeCard(groups){ // albums rated by me and at least one other member:
   const sec=(lab,l)=>l.length?`<div class="lab agh">${lab}</div><div class="agl">${l.map(row).join("")}</div>`:"";
   return statCard(t("agreement"),el.length?sec(t("agreedMost"),agreed)+sec(t("splitMost"),split):`<p class="sub sm">${t("agreeHint")}</p>`).replace('class="scard"','class="scard" id="agreement"');
 }
+function famHTML(fl){ // how well members knew the albums: share of each level, and its average rating (does knowing it raise the score?)
+  return`<div id="fam">${FAM.map((k,v)=>{const rs=fl.filter(r=>fam(r)===v),sc=rs.filter(r=>r.score),a=sc.length?sc.reduce((x,r)=>x+r.score,0)/sc.length:0;
+    return`<div class="hrow" data-f="${v}"><span class="hl">${t(k)}</span><span class="ht"><i style="width:${Math.round(rs.length/fl.length*100)}%${rs.length?"":";min-width:0"}"></i></span><span class="hn">${rs.length}</span></div>
+     <div class="sub sm favg">${sc.length?`${t("avgRating")}: ${(a/2).toFixed(1)} ★`:t("avgRating")+": –"}</div>`}).join("")}</div>`;
+}
 function statsPage(){
-  const rows=reviews.filter(r=>!planned(r)&&r.week),sc=rows.filter(r=>r.score),fl=rows.filter(r=>r.first_listen!=null);
+  const rows=reviews.filter(r=>!planned(r)&&r.week),sc=rows.filter(r=>r.score),fl=rows.filter(r=>fam(r)!=null);
   const mineIn=g=>!LIVE||(!!me&&g.sc.has(me.id)),avg=sc.length?sc.reduce((a,r)=>a+r.score,0)/sc.length:0,groups=groupAlbums(rows),rated=groups.filter(g=>g.v.length);
   let h=`<a class="back" href="#/">‹ ${t("home")}</a><h2 class="c">${t("stats")}</h2><div class="psec"><h3 class="c">${t("clubStats")}</h3>`;
   if(!rows.length) h+=`<p class="sub" id="nostats">${t("noStats")}</p></div>`;
@@ -32,7 +37,7 @@ function statsPage(){
     h+=`<div class="stats" id="totals"><div class="stat"><div class="lab">${t("albumsListened")}</div><b>${rows.length}</b></div>
       <div class="stat"><div class="lab">${t("members")}</div><b>${members.length}</b></div>
       <div class="stat"><div class="lab">${t("avgRating")}</div><b>${sc.length?`${starsHTML(avg,"sm")} ${(avg/2).toFixed(1)}`:"–"}</b></div>
-      <div class="stat"><div class="lab">${t("firstShare")}</div><b>${fl.length?`${Math.round(100*fl.filter(r=>r.first_listen===true).length/fl.length)}% <span class="sub sm">(${t("ofN",fl.filter(r=>r.first_listen===true).length,fl.length)})</span>`:"–"}</b></div></div>`;
+      <div class="stat"><div class="lab">${t("firstShare")}</div><b>${fl.length?`${Math.round(100*fl.filter(r=>fam(r)===0).length/fl.length)}% <span class="sub sm">(${t("ofN",fl.filter(r=>fam(r)===0).length,fl.length)})</span>`:"–"}</b></div></div>`;
     const sel=members.length>1?`<select class="sel" id="distSel" aria-label="${t("members")}"><option value="">${t("allMembers")}</option>${[...members].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<option value="${esc(m.user_id)}"${m.user_id===statUser?" selected":""}>${esc(m.name)}</option>`).join("")}</select>`:"";
     const arts=new Map();rows.forEach(r=>{const a=(r.album?.artist||"").trim();if(!a) return;const k=a.toLowerCase(),e=arts.get(k)||{a,n:0};e.n++;arts.set(k,e)});
     const topA=[...arts.values()].sort((x,y)=>y.n-x.n||x.a.localeCompare(y.a)).slice(0,5),mxA=topA[0]?.n||1;
@@ -43,6 +48,7 @@ function statsPage(){
     h+=`<div class="sgrid">${statCard(t("ratingDist"),`${sel?`<div class="fsel">${sel}</div>`:""}<div id="dist">${distHTML(rows,statUser)}</div>`)}
       ${statCard(t("topArtists"),topA.map(e=>`<div class="hrow"><span class="hl">${esc(e.a)}</span><span class="ht"><i style="width:${Math.round(e.n/mxA*100)}%"></i></span><span class="hn" title="${t("reviewsN",e.n)}">${e.n}</span></div>`).join(""))}
       ${statCard(t("perMember"),per.map(({m,s,best})=>`<div class="mrow"><a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a><span class="sub sm">${t("albumsN",s.n)} · ${s.nsc?(s.avg/2).toFixed(1)+" ★":"–"}</span>${best?`<div class="sub sm mb">${t("highest")}: ${canSee(best)?`${esc(best.album.name)} (${half(best.score)} ★)`:lockTag(best)}</div>`:""}</div>`).join(""))}
+      ${fl.length?statCard(t("famTitle"),famHTML(fl)):""}
       ${top.length?statCard(t("topAlbums"),top.map(albRow).join("")):""}
       ${bottom.length?statCard(t("bottomAlbums"),bottom.map(albRow).join("")):""}
       ${LIVE&&isMember()?agreeCard(groups):""}
