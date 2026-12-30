@@ -255,7 +255,7 @@ async def test_mode(b, name, width):
     await expect(pg.locator("#hero .alb")).to_have_count(2)
     await expect(pg.locator("#hero .alb.planned .pill")).to_have_text("Planned")
     fams = await pg.evaluate("JSON.parse(localStorage.getItem('demo')).map(r=>[r.familiarity,r.first_listen])")
-    assert [0, True] in fams and [2, False] in fams, fams   # familiarity saved, first_listen kept in step
+    assert [0, None] in fams and [2, None] in fams, fams   # familiarity saved; first_listen no longer written (dropped in 011)
     await pg.screenshot(path=f"{OUT}/{name}-3-two.png")
 
     # The editor is a page, not a dialog: Close leaves it, and so does the browser's Back
@@ -1086,6 +1086,10 @@ async def header_tests(b):
     cur = lambda: pg.locator("#bar [aria-current=page]")
     await expect(cur()).to_have_id("homeBtn")
     await pg.click("#statsBtn"); await expect(cur()).to_have_id("statsBtn")
+    await pg.click("#membersBtn"); await expect(cur()).to_have_id("membersBtn")
+    await pg.click("header h1 .home"); await expect(cur()).to_have_id("homeBtn"); assert pg.url.endswith("#/"), pg.url   # the title goes home
+    await pg.evaluate("scrollTo(0,400)"); await pg.click("header h1 .home"); await pg.wait_for_timeout(900)
+    assert await pg.evaluate("scrollY") == 0 and pg.url.endswith("#/")   # on home it scrolls back up
     await pg.click("#membersBtn"); await expect(cur()).to_have_id("membersBtn")
     await pg.evaluate("location.hash='#/u/helgi'"); await pg.wait_for_timeout(300)
     await expect(cur()).to_have_count(1)

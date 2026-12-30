@@ -211,7 +211,7 @@ function editor(w,r,prefill,draft){
     q("#first").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===String(first)));
   });
 
-  const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,familiarity:first,fav_tracks:fav,least_tracks:least});
+  const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,familiarity:first,fav_tracks:fav,least_tracks:least});
   async function fetchIt(){
     const link=q("#link").value.trim(),id=albumId(link);
     if(!id) return smsg(t("badLink"));
@@ -285,7 +285,7 @@ function editor(w,r,prefill,draft){
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
     if(!sel&&status==="listened") return msg(t("queueListened"));
-    const row={week:sel||null,album,status,familiarity:first,first_listen:first==null?null:first===0,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
+    const row={week:sel||null,album,status,familiarity:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
       picked_by:f.get("picked_by").trim()||null,fav_tracks:fav,least_tracks:least,updated_at:new Date().toISOString()};
     btn.disabled=true;btn.textContent=t("saving");
     if(LIVE){const {error}=r.id?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,user_id:me.id});
