@@ -84,7 +84,7 @@ function albumPage(r){
     <section class="aleft glass">${stageHTML(a)}
      <div class="ameta"><div class="kick">${w?`${t("week")} ${w.n} · ${esc(range(w))}`:t("queue")}${m?` · <a href="#/u/${encodeURIComponent(m.handle)}">${esc(m.name)}</a>`:""}</div>
       <h2 class="atitle"><span class="c">${esc(a.name)}</span></h2><div class="sub">${esc(a.artist)}${a.year?" · "+esc(a.year):""}</div>
-      <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:vl?"":r.score?starsHTML(r.score,"lg"):""}${!hide&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}${r.first_listen===true?`<span class="tag">${t("firstListen")}</span>`:r.first_listen===false?`<span class="tag">${t("heardBefore")}</span>`:""}</div>
+      <div class="vrate">${pl?`<span class="pill pl">${t("planned")}</span>`:vl?"":r.score?starsHTML(r.score,"lg"):""}${!hide&&r.replay?`<span class="tag">${t("replay")} ${t(r.replay)}</span>`:""}${fam(r)!=null?`<span class="tag">${t(FAM[fam(r)])}</span>`:""}</div>
       ${lpSlot(r)}${linkLine(a)}${r.picked_by?`<div class="sub sm">${t("pickedBy")}: ${esc(r.picked_by)}</div>`:""}
       <div class="foot">${own?`<button type="button" class="primary" id="aedit">${t("editReview")}</button>`:""}${w&&!vl?`<button type="button" id="ashare">${t("share")}</button>`:""}</div></div></section>
     <div class="aright"><section class="abox glass" aria-label="${t("thoughts")}"><div class="lab">${t("thoughts")}</div>${review}${chips("favs",fav)+chips("leasts",least)}</section>
@@ -115,7 +115,7 @@ function editor(w,r,prefill,draft){
   let album=r.album,full=r.album,trim=false,score=src.score||0,replay=src.replay||"",fav=[...(src.fav_tracks||[])],least=[...(src.least_tracks||[])];
   let status=w?src.status||"planned":"planned";
   const home=w?w.date:"",back0=w?w.date:thisWeek().date;let sel=typeof draft?.week==="string"&&(draft.week===""||wk(draft.week))?draft.week:home;
-  let first=src.first_listen??null;
+  let first=fam(src);
   const man=r.album?.source==="manual"?r.album:{};
   const stored=store.get("albumSource",null),osrc=r.album?.source;
   let pane=osrc==="musicbrainz"?"search":osrc==="manual"?"manual":r.album||prefill||draft?"spotify":!C.SPOTIFY_CLIENT_ID?"search":["spotify","search","manual"].includes(stored)?stored:"spotify";
@@ -149,8 +149,8 @@ function editor(w,r,prefill,draft){
    <div id="club"></div>
   </div>
   <div class="sub sm" id="phint" style="margin-top:10px">${t("plannedHint")}</div>
-  <div><div class="lab">${t("firstListen")}?</div><div class="seg" id="first">
-  ${[[true,"firstListen"],[false,"heardBefore"]].map(([v,k])=>`<button type="button" data-v="${v}" aria-pressed="${first===v}">${t(k)}</button>`).join("")}
+  <div><div class="lab">${t("famQ")}</div><div class="seg" id="first">
+  ${FAM.map((k,v)=>`<button type="button" data-v="${v}" aria-pressed="${first===v}">${t(k)}</button>`).join("")}
   </div></div>
   <label>${t("pickedBy")}<input name="picked_by" value="${esc(src.picked_by)}" autocomplete="off"></label></div></section>
   <div class="efoot"><div class="msg" role="status"></div>
@@ -206,12 +206,12 @@ function editor(w,r,prefill,draft){
   q("#replay").querySelectorAll("button").forEach(b=>b.onclick=()=>{replay=replay===b.dataset.v?"":b.dataset.v;
     q("#replay").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===replay))});
   q("#first").querySelectorAll("button").forEach(b=>b.onclick=()=>{
-    const value=b.dataset.v==="true";
+    const value=+b.dataset.v;
     first=first===value?null:value;
     q("#first").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===String(first)));
   });
 
-  const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,fav_tracks:fav,least_tracks:least});
+  const draftNow=()=>({week:sel,thoughts:q("[name=thoughts]").value,picked_by:q("[name=picked_by]").value,score,replay,status,first_listen:first,familiarity:first,fav_tracks:fav,least_tracks:least});
   async function fetchIt(){
     const link=q("#link").value.trim(),id=albumId(link);
     if(!id) return smsg(t("badLink"));
@@ -285,7 +285,7 @@ function editor(w,r,prefill,draft){
     if(!album) return msg(t("loadFirst"));
     const f=new FormData(e.target),btn=q("#save");
     if(!sel&&status==="listened") return msg(t("queueListened"));
-    const row={week:sel||null,album,status,first_listen:first,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
+    const row={week:sel||null,album,status,familiarity:first,first_listen:first==null?null:first===0,score:score||null,replay:replay||null,thoughts:f.get("thoughts").trim()||null,
       picked_by:f.get("picked_by").trim()||null,fav_tracks:fav,least_tracks:least,updated_at:new Date().toISOString()};
     btn.disabled=true;btn.textContent=t("saving");
     if(LIVE){const {error}=r.id?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,user_id:me.id});

@@ -96,6 +96,8 @@ const norm=r=>({...r,status:r.status||"listened",
   thoughts:r.thoughts??[r.first_impression,r.verdict].filter(Boolean).join("\n\n"),
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
   least_tracks:r.least_tracks??(r.skip_track?[r.skip_track]:[])});
+const FAM=["firstListen","heardBefore","knowWell"]; // familiarity levels 0-2
+const fam=r=>r.familiarity??(r.first_listen===true?0:r.first_listen===false?1:null); // rows saved before migration 010 only have first_listen
 function demoRows(){const d=store.get("demo",[]);return Array.isArray(d)?d:Object.values(d).map((r,i)=>({...r,id:i+1}))}
 const isMember=()=>!LIVE||!!(me&&members.some(m=>m.user_id===me.id));
 const mine=()=>!LIVE||(isMember()&&viewing===me.id);

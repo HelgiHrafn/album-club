@@ -18,7 +18,8 @@ create table public.reviews (
   least_tracks text[] not null default '{}',
   picked_by text,
   status text not null default 'listened' check (status in ('listened','planned')),
-  first_listen boolean,
+  first_listen boolean,                               -- old; familiarity = 0 means the same
+  familiarity smallint check (familiarity between 0 and 2), -- 0 first listen, 1 heard before, 2 know it well
   updated_at timestamptz not null default now(),
   constraint reviews_queue_planned check (week is not null or status = 'planned')
 );
