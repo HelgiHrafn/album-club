@@ -1,9 +1,9 @@
 /* ---------- Spotify scopes, now playing, sharing with the club, stats page ---------- */
-const SCOPE="user-read-currently-playing user-read-recently-played user-top-read playlist-modify-private playlist-read-private";
+const SCOPE="user-read-currently-playing user-read-recently-played user-top-read playlist-modify-private playlist-read-private ugc-image-upload";
 const hasScope=s=>(store.get("sp_tok",null)?.scope||"").split(" ").includes(s);
 let spForbidden=false,spUntil=0;
-async function spCall(method,path,body){ // Spotify request with one token refresh; {status,json}. 204 = nothing, 403 = not on the app's user list, 429 = back off
-  const go=tk=>fetch("https://api.spotify.com/v1"+path,{method,headers:{Authorization:"Bearer "+tk.access,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+async function spCall(method,path,body,type){ // Spotify request with one token refresh; {status,json}. 204 = nothing, 403 = not on the app's user list, 429 = back off. With `type`, body is sent as is (a playlist cover)
+  const go=tk=>fetch("https://api.spotify.com/v1"+path,{method,headers:{Authorization:"Bearer "+tk.access,...(body?{"Content-Type":type||"application/json"}:{})},body:body?(type?body:JSON.stringify(body)):undefined});
   try{
     let tk=store.get("sp_tok",null);if(!tk) return{status:401};
     const refresh=()=>token({grant_type:"refresh_token",refresh_token:tk.refresh});
@@ -17,7 +17,7 @@ async function spCall(method,path,body){ // Spotify request with one token refre
     return{status:res.status,json:await res.json().catch(()=>null)};
   }catch{return{status:0}}
 }
-const spGet=path=>spCall("GET",path),spSend=(method,path,body)=>spCall(method,path,body);
+const spGet=path=>spCall("GET",path),spSend=(method,path,body,type)=>spCall(method,path,body,type);
 const imgOf=(im,i=1)=>safeUrl(((im||[])[i]||(im||[])[0]||{}).url);
 const eqHTML=on=>`<span class="eq${on?" on":""}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 

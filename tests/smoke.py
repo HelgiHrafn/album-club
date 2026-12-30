@@ -101,6 +101,10 @@ class FakeSp:
                 return 201, {"id": pid, "name": body["name"]}, {}
             items, nxt = s.page([{"id": x["id"], "name": x["name"], "owner": {"id": x["owner"]}} for x in s.pls.values()], qs, p)
             return 200, {"items": items, "next": nxt}, {}
+        m = re.match(r"/playlists/([^/]+)/images$", p)
+        if m and method == "PUT":   # body: base64 JPEG (max 256 KB)
+            if m.group(1) not in s.pls: return 404, None, {}
+            s.pls[m.group(1)]["cover"] = body; return 202, None, {}
         m = re.match(r"/playlists/([^/]+)/items$", p)
         if m:
             pl = s.pls.get(m.group(1))
@@ -170,7 +174,7 @@ async def page(b, width, config, sb_js=""):
         path = u.split("/v1", 1)[1] if "/v1" in u else ""
         if r.request.method == "OPTIONS": return r.fulfill(status=204, headers=CORS, body="")
         if re.match(r"/(me$|me/playlists|playlists/|search|albums/[^/?]+/tracks)", path):
-            st, js, hd = pg.fk.handle(r.request.method, path, r.request.post_data_json if r.request.post_data else None)
+            st, js, hd = pg.fk.handle(r.request.method, path, (r.request.post_data if "/images" in path else r.request.post_data_json) if r.request.post_data else None)
             return r.fulfill(status=st, json=js, headers={**CORS, **hd}) if js is not None else r.fulfill(status=st, body="", headers={**CORS, **hd})
         return r.fulfill(json=FAKE)
     pg.fk = FakeSp()
@@ -945,6 +949,7 @@ async def playlists(b, name, width):
     assert fav["items"] == [fk.uri("ALPHA", 0), fk.uri("ALPHA", 1), fk.uri("BETA", 1)], fav["items"]   # case/trim and "- Remastered" tolerant, Alpha before Beta
     assert fk.pls["DECOY"]["items"] == ["spotify:track:keep"], "touched someone else's playlist"
     assert [x["public"] for m, p, x in fk.log if m == "POST" and p == "/me/playlists"] == [False, False]
+    assert not any(p.endswith("/images") for m, p, x in fk.log), "cover without ugc-image-upload"
     assert any(m == "POST" and p.endswith("/items") and len(x["uris"]) == 100 for m, p, x in fk.log), "100 per request"
     assert any('album:"Beta" artist:"Beta Band"' == q for q in fk.search_q) and any(q.startswith('album:"Gamma"') for q in fk.search_q), fk.search_q
     assert json.loads(await pg.evaluate("localStorage.getItem('sp_alb')")) == {"Beta|Beta Band": "BETA"}
@@ -1027,6 +1032,20 @@ async def playlists(b, name, width):
             await sec(pg).scroll_into_view_if_needed(); await sec(pg).screenshot(path=f"{OUT}/{name}-pl-is.png")
         assert await pg.evaluate("document.documentElement.scrollWidth") <= width, f"overflow {look}"
         assert not errs, errs; await pg.close()
+
+    # 10. With ugc-image-upload: new playlists get the club covers (Listened black on white, Favourites red on black); found ones are left alone
+    pg, errs = await page(b, width, cfg); fk = pg.fk; pl_world(fk)
+    await pg.add_init_script(seed + TOKEN_PL.replace("playlist-read-private'", "playlist-read-private ugc-image-upload'"))
+    await pg.goto(URL); await pg.wait_for_timeout(900)
+    await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_contain_text("added", timeout=15000)
+    cov = lambda f: base64.b64encode(open(f"{ROOT}/covers/{f}", "rb").read()).decode()
+    assert fk.by_name(LISTENED).get("cover") == cov("listened.jpg") and fk.by_name(FAVS).get("cover") == cov("favourites.jpg"), "covers"
+    assert len(cov("favourites.jpg")) < 256 * 1024 and len(cov("listened.jpg")) < 256 * 1024, "over Spotify's 256 KB"
+    mark = len(fk.log); del fk.pls[fk.by_name(FAVS)["id"]]   # Favourites deleted on Spotify: made again, with its cover
+    await pg.click("#plnow"); await expect(pg.locator("#plmsg")).to_contain_text(": 3 added, 0 removed", timeout=15000)
+    assert [p for m, p, x in fk.log[mark:] if p.endswith("/images")] == [f"/playlists/{fk.by_name(FAVS)['id']}/images"], fk.log[mark:]
+    assert fk.by_name(FAVS).get("cover") == cov("favourites.jpg")
+    assert not errs, errs; await pg.close()
 
 async def header_tests(b):
     # PC: equal heights, one row, aria-current
