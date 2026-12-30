@@ -35,6 +35,7 @@ function applyLook(){
   document.querySelectorAll(".stage img.lay").forEach(i=>i.setAttribute("src",i.getAttribute("src").replace(/^stage\/((dark|red)\/)?/,stageDir()))); // an open album view swaps its hands too
 }
 applyLook();
+$("header h1 .home").addEventListener("click",e=>{if(!location.hash||location.hash==="#/"){e.preventDefault();scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}}); // the title goes home; on home it scrolls back up
 
 function glassTint(){ // look G: the page's colour field is the album in view (the open album, else this week's first), blurred in CSS
   if(look!=="G") return;const rt=route(),id=["album","edit"].includes(rt.p)?rt.id:null;
@@ -97,7 +98,7 @@ const norm=r=>({...r,status:r.status||"listened",
   fav_tracks:r.fav_tracks??(r.best_track?[r.best_track]:[]),
   least_tracks:r.least_tracks??(r.skip_track?[r.skip_track]:[])});
 const FAM=["firstListen","heardBefore","knowWell"]; // familiarity levels 0-2
-const fam=r=>r.familiarity??(r.first_listen===true?0:r.first_listen===false?1:null); // rows saved before migration 010 only have first_listen
+const fam=r=>r.familiarity??(r.first_listen===true?0:r.first_listen===false?1:null); // first_listen: test-mode data saved before migration 010 (the column is gone from the database since 011)
 function demoRows(){const d=store.get("demo",[]);return Array.isArray(d)?d:Object.values(d).map((r,i)=>({...r,id:i+1}))}
 const isMember=()=>!LIVE||!!(me&&members.some(m=>m.user_id===me.id));
 const mine=()=>!LIVE||(isMember()&&viewing===me.id);
